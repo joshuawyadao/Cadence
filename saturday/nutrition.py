@@ -1,8 +1,7 @@
 """Read the health and nutrition portions of a MacroFactor spreadsheet.
 
-The reader only opens the Quick Export and Food Log sheets. It leaves workout
-sheets and the source file untouched. Food Log entries are summed by date so a
-day's intake is represented once, even when it contains many foods.
+The reader accepts either the older Quick Export and Food Log layout or the
+all-time layout with separate daily sheets. It leaves workout sheets untouched.
 """
 
 from __future__ import annotations
@@ -38,6 +37,28 @@ _CANONICAL = {
     "carbs": "g",
     "fat": "g",
     "fiber": "g",
+    "body_fat": "%",
+    "waist": "in",
+}
+
+# Exact sheet and column names keep the daily layout separate from other
+# workbook tables, such as exercise metrics and food entries.
+_DAILY_COLUMNS = {
+    "caloriesmacros": {
+        "calorieskcal": ("calories", "kcal"),
+        "fatg": ("fat", "g"),
+        "carbsg": ("carbs", "g"),
+        "proteing": ("protein", "g"),
+    },
+    "scaleweight": {
+        "weightlb": ("weight", "lb"),
+        "weightkg": ("weight", "kg"),
+        "fatpercent": ("body_fat", "%"),
+    },
+    "steps": {"steps": ("steps", "count")},
+    "expenditure": {"expenditure": ("expenditure", "kcal")},
+    "micronutrients": {"fiberg": ("fiber", "g")},
+    "bodymetrics": {"waistin": ("waist", "in")},
 }
 
 
@@ -178,11 +199,59 @@ def _sheet_samples(sheet, aliases: dict[str, tuple[str, ...]], skipped: Counter,
                      f"{day}:{metric}")
 
 
+def _daily_samples(sheet, columns: dict[str, tuple[str, str]],
+                   skipped: Counter) -> Iterator[Sample]:
+    rows = iter(sheet.iter_rows(values_only=True))
+    header = next(rows, None)
+    if not header or _normal(header[0]) != "date":
+        skipped["missing_header"] += 1
+        return
+    selected = [(index, *columns[name]) for index, raw in enumerate(header)
+                if (name := _normal(raw)) in columns]
+    if not selected:
+        skipped["missing_header"] += 1
+        return
+    source = f"MacroFactor {sheet.title}"
+    seen: set[tuple[str, str]] = set()
+    for row in rows:
+        day = _date(row[0] if row else None)
+        if day is None:
+            if any(value is not None for value in row):
+                skipped["invalid_date"] += 1
+            continue
+        values = []
+        for index, metric, unit in selected:
+            raw = row[index] if index < len(row) else None
+            if raw is None or raw == "":
+                continue
+            value = _convert(metric, raw, unit)
+            if value is None or (metric == "body_fat" and value > 100):
+                skipped["invalid_value_or_unit"] += 1
+                continue
+            values.append((metric, unit, value))
+        if _normal(sheet.title) == "caloriesmacros" and (
+            not values or all(value == 0 for _, _, value in values)
+        ):
+            skipped["unlogged_macro_day"] += 1
+            continue
+        for metric, raw_unit, value in values:
+            key = (day, metric)
+            if key in seen:
+                # Duplicate dates are ambiguous in the daily export. Keep the
+                # first value and disclose the repeated cell to the reviewer.
+                skipped["duplicate_daily_day"] += 1
+                continue
+            seen.add(key)
+            yield Sample(metric, source, day, day, value, _CANONICAL[metric],
+                         raw_unit, f"{day}:{metric}")
+
+
 def read_nutrition(path: Path, skipped: Counter) -> Iterator[Sample]:
     """Yield selected daily measures from a MacroFactor XLSX.
 
-    Missing cells create no samples. Only Food Log provides intake, avoiding
-    duplicate nutrition when the Quick Export also includes calorie columns.
+    The all-time daily layout takes priority when Calories & Macros is present.
+    Otherwise, Quick Export and Food Log retain their original behavior.
+    Missing cells create no samples. The two layouts are never combined.
     """
     try:
         from openpyxl import load_workbook
@@ -191,6 +260,16 @@ def read_nutrition(path: Path, skipped: Counter) -> Iterator[Sample]:
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         sheets = {_normal(name): name for name in workbook.sheetnames}
+        if "caloriesmacros" in sheets or (
+            not {"quickexport", "foodlog"} & sheets.keys()
+            and any(key in sheets for key in _DAILY_COLUMNS)
+        ):
+            for key, columns in _DAILY_COLUMNS.items():
+                if key in sheets:
+                    yield from _daily_samples(workbook[sheets[key]], columns, skipped)
+                else:
+                    skipped[f"missing_{key}_sheet"] += 1
+            return
         for key, aliases, is_food in (
             ("quickexport", _QUICK_COLUMNS, False),
             ("foodlog", _FOOD_COLUMNS, True),

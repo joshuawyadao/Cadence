@@ -24,6 +24,19 @@ XML = b'''<?xml version="1.0" encoding="UTF-8"?>
 
 
 class AppleImportTests(unittest.TestCase):
+    def test_percentage_points_and_nested_food_records(self):
+        timestamp = 'startDate="2024-01-01 12:00:00 +0000" endDate="2024-01-01 12:01:00 +0000"'
+        food = (f'<Record type="HKQuantityTypeIdentifierDietaryEnergyConsumed" '
+                f'unit="Cal" value="240" {timestamp}/>')
+        body = (f'<Record type="HKQuantityTypeIdentifierBodyFatPercentage" '
+                f'unit="%" value="0.24" {timestamp}/>')
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "export.xml"
+            path.write_text(f'<HealthData>{food}<Correlation>{food}</Correlation>{body}</HealthData>')
+            samples = list(read_apple(path, Counter()))
+        self.assertEqual([(r.metric, r.value, r.unit) for r in samples],
+                         [("calories", 240, "kcal"), ("body_fat", 24, "%")])
+
     def test_xml_selects_and_converts_without_changing_source(self):
         with TemporaryDirectory() as temp:
             path = Path(temp) / "export.xml"

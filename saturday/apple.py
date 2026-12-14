@@ -105,6 +105,10 @@ def _sample(element: ET.Element, skipped: Counter[str]) -> Sample | None:
         except ValueError:
             skipped["invalid_value"] += 1
             return None
+        # Health XML uses fractions with the % unit. Daily scale spreadsheets
+        # already express the same measurement in percentage points.
+        if metric == "body_fat" and 0 <= value <= 1:
+            value *= 100
     if not math.isfinite(value) or value < 0 or (metric == "body_fat" and value > 100):
         skipped["invalid_value"] += 1
         return None

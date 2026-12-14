@@ -64,6 +64,32 @@ class ReviewTests(TestCase):
         self.assertIsNone(steps["weeks"][1]["average"])
         self.assertIn("Weekly evidence", render(data))
 
+    def test_daily_workbook_and_device_are_alternatives(self):
+        from openpyxl import Workbook
+
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "Steps"
+        sheet.append(["Date", "Steps"])
+        dates = [START + timedelta(weeks=i) for i in range(12)]
+        for day in dates:
+            sheet.append([day, 900])
+        path = self.folder / "daily.xlsx"
+        book.save(path)
+        book.close()
+        self.load("".join(record(day, 800) for day in dates))
+        refresh(self.db, {"nutrition": path})
+        data = review(self.db, END)
+        self.assertEqual(len(data["coverage"]), 2)
+        self.assertEqual(data["trends"]["steps"]["family"], "apple")
+        self.assertEqual(data["trends"]["steps"]["recent"]["average"], 800)
+        html = render(data)
+        self.assertIn("900 (6d)", html)
+        self.assertIn("800 (6d)", html)
+        self.assertIn("No usable data this period", html)
+        sparse = self.load(record(END, 700))
+        self.assertEqual(sparse["trends"]["steps"]["family"], "nutrition")
+
     def test_sleep_union_and_html_escaping(self):
         def sleep(start, end):
             return (f'<Record type="HKCategoryTypeIdentifierSleepAnalysis" '

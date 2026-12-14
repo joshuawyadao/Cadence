@@ -6,7 +6,9 @@ from pathlib import Path
 
 PRIMARY = ("weight", "steps", "calories", "protein")
 LABELS = {"resting_hr": "Resting heart rate", "hrv": "HRV (SDNN)", "vo2_max": "VO₂ max",
-          "distance": "Walking + running distance", "expenditure": "Estimated expenditure"}
+          "distance": "Walking + running distance", "expenditure": "Estimated expenditure",
+          "body_fat": "Body fat estimate", "sleep": "Sleep by interval end date",
+          "soccer_duration": "Soccer per logged day", "run_duration": "Running per logged day"}
 
 
 def label(metric):
@@ -35,8 +37,9 @@ def card(metric, item, start):
     if item["compare"]:
         diff = recent["average"] - prior["average"]
         delta = f"{diff:+,.0f}" if metric in {"steps", "calories"} else f"{diff:+,.2f}"
+        change_unit = "percentage points" if unit == "%" else unit
         summary = (f'<strong>{display(recent["average"])} <small>{unit}</small></strong>'
-                   f'<p>{delta} {unit} from {display(prior["average"])} {unit}</p>'
+                   f'<p>{delta} {change_unit} from {display(prior["average"])} {unit}</p>'
                    f'<p>Logged days · {prior["days"]}/42 → {recent["days"]}/42</p>')
     else:
         index = max(i for i, w in enumerate(weeks) if w["days"])
@@ -44,7 +47,8 @@ def card(metric, item, start):
         last = start + timedelta(days=index * 7 + 6)
         summary = (f'<strong>{display(week["average"])} <small>{unit}</small></strong>'
                    f'<p>Snapshot · week ending {last}</p>'
-                   f'<p>{week["days"]}/7 days · too few weeks to compare</p>')
+                   f'<p>{week["days"]}/7 days · {84-item["gaps"]}/84 overall</p>'
+                   '<p>Too few weeks to compare</p>')
     maximum = max(w["average"] or 0 for w in weeks) or 1
     bars, evidence = [], []
     for i, w in enumerate(weeks):
@@ -101,21 +105,30 @@ def inventory(data):
     rows = []
     for s in data["coverage"]:
         chosen = " · displayed" if data["trends"].get(s["metric"]) is s else ""
+        halves = " → ".join(
+            f'{number(half["average"])} ({half["days"]}d)' if half["days"] else "—"
+            for half in (s["prior"], s["recent"])
+        ) if s["compare"] else "Insufficient weeks"
         rows.append(f"""<tr><th scope="row">{label(s['metric'])} · {escape(s['unit'])}
             <p>{source(s)}{chosen}</p></th>
             <td>{s['first']} – {s['last']}<p>{s['logged']} days · {s['records']:,} records
             · {escape(s['original'])}</p></td>
             <td>{84-s['gaps']}/84 usable · {s['gaps']} gaps<p>{s['withheld']} withheld</p></td>
+            <td>{halves}</td>
             <td>{s['duplicates']} repeated · {s['conflicts']} conflicting</td></tr>""")
+    missing = [label(key) for key in ("weight", "steps", "calories", "protein", "body_fat",
+               "waist", "sleep", "resting_hr", "hrv", "vo2_max", "run_duration", "soccer_duration")
+               if key not in data["trends"]]
+    gaps = f'<p>No usable data this period · {", ".join(missing)}</p>' if missing else ""
     warnings = [f"{escape(family)} · {escape(key.replace('_',' '))} · {count}"
                 for family, skipped in data["files"].items() for key, count in skipped.items()]
     return f"""<h2>Coverage</h2><article>Loaded snapshots · {", ".join(sorted(data["files"]))}
-        <p>{"<br>".join(warnings)}</p>
+        {gaps}<p>{"<br>".join(warnings)}</p>
         <p>Missing days stay unknown. Overlapping sources are kept separate. Partial weeks
         use logged days only. A comparison requires observations in at least three weeks
         of each half. Repeats and conflicts cover the entire export.</p>
         <div class="scroll"><table><thead><tr><th>Metric and source</th><th>Full history</th>
-        <th>Review period</th><th>Identity checks</th></tr></thead>
+        <th>Review period</th><th>Six-week averages (days)</th><th>Identity checks</th></tr></thead>
         <tbody>{"".join(rows)}</tbody></table></div></article>""" if rows else (
         "<h2>Coverage</h2><article>Workout history only. Add Apple Health or MacroFactor nutrition "
         "to review health trends.</article>")

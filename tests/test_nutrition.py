@@ -90,6 +90,106 @@ class NutritionReaderTests(unittest.TestCase):
         self.assertEqual(skipped["missing_quickexport_sheet"], 1)
         self.assertEqual(skipped["missing_foodlog_sheet"], 1)
 
+    def test_all_time_daily_sheets_and_unlogged_zero_days(self):
+        path = self._workbook({
+            "Calories & Macros": [
+                ["Date", "Calories (kcal)", "Fat (g)", "Carbs (g)", "Protein (g)"],
+                [date(2025, 2, 1), 2010, 70, 210, 130],
+                [date(2025, 2, 2), 0, 0, 0, 0],
+                [date(2025, 2, 3), None, None, None, None],
+                [date(2025, 2, 4), None, None, 45, None],
+            ],
+            "Scale Weight": [
+                ["Date", "Weight (lb)", "Fat Percent"],
+                [date(2025, 2, 1), 182, 24],
+                [date(2025, 2, 2), 181, None],
+            ],
+            "Steps": [
+                ["Date", "Steps"], [date(2025, 2, 1), 6100],
+                [date(2025, 2, 2), 0],
+            ],
+            "Expenditure": [
+                ["Date", "Expenditure"], [date(2025, 2, 1), 2650],
+            ],
+            "Micronutrients": [
+                ["Date", "Fiber (g)", "Vitamin C (mg)"],
+                [date(2025, 2, 1), 19, 90],
+            ],
+            "Body Metrics": [
+                ["Date", "Waist (in)"], [date(2025, 2, 1), 34],
+            ],
+            "Food Log": [
+                ["Date", "Calories (kcal)"], [date(2025, 2, 1), 999],
+            ],
+            "Quick Export": [
+                ["Date", "Steps"], [date(2025, 2, 1), 999],
+            ],
+            "Workouts": [
+                ["Date", "Exercise", "Weight (lb)"], [date(2025, 2, 1), "Fictional", 120],
+            ],
+        })
+        skipped = Counter()
+        rows = list(read_nutrition(path, skipped))
+        values = {(s.start, s.metric): s.value for s in rows}
+        self.assertEqual(values[("2025-02-01", "calories")], 2010)
+        self.assertEqual(values[("2025-02-01", "steps")], 6100)
+        self.assertEqual(values[("2025-02-01", "body_fat")], 24)
+        self.assertEqual(values[("2025-02-01", "waist")], 34)
+        self.assertEqual(values[("2025-02-01", "fiber")], 19)
+        self.assertEqual(values[("2025-02-01", "expenditure")], 2650)
+        self.assertEqual(values[("2025-02-02", "steps")], 0)
+        self.assertNotIn(("2025-02-02", "calories"), values)
+        self.assertNotIn(("2025-02-03", "calories"), values)
+        self.assertEqual(values[("2025-02-04", "carbs")], 45)
+        self.assertEqual(skipped["unlogged_macro_day"], 2)
+        self.assertEqual({s.source for s in rows}, {
+            "MacroFactor Calories & Macros", "MacroFactor Scale Weight",
+            "MacroFactor Steps", "MacroFactor Expenditure",
+            "MacroFactor Micronutrients", "MacroFactor Body Metrics",
+        })
+
+    def test_all_time_invalid_duplicate_and_missing_sheet(self):
+        path = self._workbook({
+            "Calories & Macros": [
+                ["Date", "Calories (kcal)", "Protein (g)"],
+                [date(2025, 2, 1), 2000, 120],
+                [date(2025, 2, 1), 2100, 130],
+                [date(2025, 2, 2), -5, "unknown"],
+            ],
+            "Scale Weight": [
+                ["Date", "Weight (kg)", "Fat Percent"],
+                [date(2025, 2, 1), 80, 150],
+            ],
+        })
+        skipped = Counter()
+        values = {(s.start, s.metric): s.value for s in read_nutrition(path, skipped)}
+        self.assertEqual(values[("2025-02-01", "calories")], 2000)
+        self.assertAlmostEqual(values[("2025-02-01", "weight")], 176.36981, places=4)
+        self.assertNotIn(("2025-02-01", "body_fat"), values)
+        self.assertEqual(skipped["duplicate_daily_day"], 2)
+        self.assertEqual(skipped["invalid_value_or_unit"], 3)
+        self.assertEqual(skipped["unlogged_macro_day"], 1)
+        self.assertEqual(skipped["missing_steps_sheet"], 1)
+
+    def test_auxiliary_daily_sheet_does_not_override_legacy_layout(self):
+        path = self._workbook({
+            "Quick Export": [
+                ["Date", "Steps"], [date(2025, 2, 1), 4000],
+            ],
+            "Food Log": [
+                ["Date", "Calories (kcal)"], [date(2025, 2, 1), 1800],
+            ],
+            "Steps": [
+                ["Date", "Steps"], [date(2025, 2, 1), 9000],
+            ],
+        })
+        skipped = Counter()
+        rows = list(read_nutrition(path, skipped))
+        self.assertEqual({s.metric: s.value for s in rows},
+                         {"steps": 4000, "calories": 1800})
+        self.assertEqual({s.source for s in rows},
+                         {"MacroFactor Quick Export", "MacroFactor Food Log"})
+
 
 if __name__ == "__main__":
     unittest.main()

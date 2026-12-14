@@ -29,10 +29,22 @@ Open `~/Library/Application Support/Saturday/Saturday.html` locally. The default
 | File | What Saturday uses |
 | --- | --- |
 | [Apple Health export](https://support.apple.com/guide/iphone/iph5ede58c3d/ios) | In Health on iPhone, choose Summary → profile → Export All Health Data. Transfer the ZIP to the Mac. The reader streams the single `export.xml` without extracting the archive. Raw XML also works. |
-| MacroFactor nutrition XLSX | Include Quick Export for measured weight, steps and estimated expenditure, plus Food Log for intake and macros. Use explicit weight and energy units. Other sheets, including workouts, are ignored. |
+| MacroFactor nutrition XLSX | Use the all-time workbook with separate daily sheets, or Quick Export plus Food Log. Saturday ignores workouts in the workbook and uses the separate validated CSV for sets. |
 | MacroFactor Workouts granular CSV | Export all time in pounds. Keep exercise base weight, reps, set type and reps in reserve (RIR). Bridge validates the CSV. Saturday joins base weight by row and preserves repeated sets. |
 
 Apple Health coverage includes supported weight, body fat, waist, food energy and macros, walking and running distance, steps, active and basal energy, resting heart rate, SDNN heart rate variability, VO₂ max, asleep intervals, running and soccer duration, and running distance when recorded as a workout total. Distance for walking and running combined cannot establish running pace. Values depend on what contributing apps actually shared. Review units, sources and gaps before interpreting a change.
+
+### Reading the all-time workbook
+
+Saturday reads daily totals from Calories & Macros, Scale Weight, Steps and Expenditure. It also reads fiber from Micronutrients and waist from Body Metrics. The bare Expenditure column on the dedicated sheet is treated as estimated kcal per day. Scale body fat is an estimate in percentage points. Apple Health fractions tagged with the percent unit are converted to percentage points.
+
+Calories & Macros selects the daily layout even when older sheets are present. Otherwise Quick Export or Food Log selects the older layout. A workbook with only supported daily sheets also works. Saturday never adds the two layouts together. In daily sheets it keeps the first valid value per date and metric and counts repeated cells. Entirely blank or all-zero macro totals are ambiguous and excluded. A zero alongside other positive macros is retained.
+
+### Reading the coverage table
+
+The displayed source supplies the entire card. Compare the other rows to see where devices disagree. A day with a record can still have incomplete wear time or food logging. A gap means the source had no usable observation on that date. For activities like soccer, the averages describe participating days only. Step totals from a single device or app can differ from another app’s combined totals.
+
+Apple Health can include a food record on its own and again inside a correlation. Only top-level records are read. The repeat count describes duplicate identities among those records, not nested entries or cross-source overlap. Reports created with an earlier reader can be rebuilt from all original files in a fresh local database if needed.
 
 ## What happens on import
 
