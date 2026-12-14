@@ -73,3 +73,9 @@ DerivedData/
 .build/
 .swiftpm/
 /build/
+
+# Local Python environment and test caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/

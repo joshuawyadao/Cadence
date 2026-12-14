@@ -1,0 +1,2 @@
+# Only needed for MacroFactor nutrition workbooks and their tests
+openpyxl>=3.1.5,<4
