@@ -1,6 +1,6 @@
 # Contributing to Saturday
 
-Read the [design brief](docs/Design.md) before proposing a change. Saturday is still in planning. There is no app build or test suite yet.
+Read the [design brief](docs/Design.md) and [local history guide](docs/History.md) before proposing a change. Install the workbook dependency and run `python3 -m unittest discover -v`. Set `PYTHONPATH` to a trusted Bridge checkout’s `src` directory to include the workout import integration test.
 
 ## Work with synthetic data
 

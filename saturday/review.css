@@ -1,0 +1,34 @@
+* { box-sizing: border-box }
+:root { color-scheme: light dark; --paper: #fff; --ink: #193448; --sub: #496272;
+  --rule: #d8e1e6; --accent: #35796e; background: #f1f5f6; color: var(--ink);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, sans-serif }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1a2935; --ink: #eff4f7; --sub: #b2c6d2; --rule: #415667;
+    --accent: #7ccfba; background: #0f1b27 }
+}
+main { max-width: 1120px; margin: 24px auto; padding: 0 12px }
+svg { width: 100%; height: auto }
+header, footer { margin: 22px 0 4px; font-weight: 600; color: var(--sub) }
+h1, h2, h3, p, ul { margin: 0 }
+h1 { font-size: clamp(1.7rem, 5vw, 2.7rem); letter-spacing: -.04em }
+h2 { margin: 28px 0 10px; font-size: 1.3rem }
+h3 { font-size: 1rem; margin-bottom: 6px }
+strong { display: block; font-size: 1.4rem; letter-spacing: -.02em }
+small, p, footer { color: var(--sub); font-size: .9rem; font-weight: 400 }
+article { background: var(--paper); border: 1px solid var(--rule); border-radius: 16px;
+  padding: 18px; overflow-wrap: anywhere; min-width: 0 }
+section { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px }
+summary { color: var(--accent); cursor: pointer; padding: 12px 0; font-weight: 600 }
+.bars { height: 54px; display: flex; gap: 4px; align-items: end; margin: 16px 0 8px }
+i { background: var(--accent); flex: 1; border-radius: 3px }
+i:nth-child(-n+6) { opacity: .55 }
+i.gap { background: var(--rule) }
+ul { padding: 0; list-style: none; font-size: .85rem }
+.lifts { font-size: 1rem; margin: 14px 0 }
+.lifts li { display: flow-root; border-top: 1px solid var(--rule); padding: 12px 0 }
+.lifts p { clear: both }
+span { display: inline-block; color: var(--accent); font-weight: 600; float: right }
+.scroll { overflow: auto }
+table { font-size: .9rem; text-align: left; width: 100%; border-collapse: collapse; min-width: 670px }
+th, td { padding: 12px 10px 12px 0; border-bottom: 1px solid var(--rule) }
+@media (max-width: 720px) { span { float: none; display: block } }

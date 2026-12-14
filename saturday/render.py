@@ -1,0 +1,143 @@
+"""Self-contained Saturday review. No network requests or executable content."""
+
+from datetime import date, timedelta
+from html import escape
+from pathlib import Path
+
+PRIMARY = ("weight", "steps", "calories", "protein")
+LABELS = {"resting_hr": "Resting heart rate", "hrv": "HRV (SDNN)", "vo2_max": "VO₂ max",
+          "distance": "Walking + running distance", "expenditure": "Estimated expenditure"}
+
+
+def label(metric):
+    return LABELS.get(metric, metric.replace("_", " ").capitalize())
+
+
+def number(value):
+    return f"{value:,.2f}".rstrip("0").rstrip(".")
+
+
+def source(item):
+    name = escape(item["source"])
+    return f"Apple Health · {name}" if item["family"] == "apple" else name
+
+
+def card(metric, item, start):
+    heading = f'<h3>{label(metric)}</h3>'
+    if not item:
+        return f'<article>{heading}<strong>—</strong><p>No usable days in this period</p></article>'
+    unit = "steps" if metric == "steps" else escape(item["unit"])
+    def display(value):
+        return f"{value:,.0f}" if metric in {"steps", "calories"} else number(value)
+
+    prior, recent = item["prior"], item["recent"]
+    weeks = item["weeks"]
+    if item["compare"]:
+        diff = recent["average"] - prior["average"]
+        delta = f"{diff:+,.0f}" if metric in {"steps", "calories"} else f"{diff:+,.2f}"
+        summary = (f'<strong>{display(recent["average"])} <small>{unit}</small></strong>'
+                   f'<p>{delta} {unit} from {display(prior["average"])} {unit}</p>'
+                   f'<p>Logged days · {prior["days"]}/42 → {recent["days"]}/42</p>')
+    else:
+        index = max(i for i, w in enumerate(weeks) if w["days"])
+        week = weeks[index]
+        last = start + timedelta(days=index * 7 + 6)
+        summary = (f'<strong>{display(week["average"])} <small>{unit}</small></strong>'
+                   f'<p>Snapshot · week ending {last}</p>'
+                   f'<p>{week["days"]}/7 days · too few weeks to compare</p>')
+    maximum = max(w["average"] or 0 for w in weeks) or 1
+    bars, evidence = [], []
+    for i, w in enumerate(weeks):
+        day = start + timedelta(days=i * 7)
+        value = w["average"]
+        height = 100 * (value or 0) / maximum
+        bars.append(f'<i style="height:{max(2, height):.2f}%" class="{"gap" if value is None else ""}"></i>')
+        text = "No data" if value is None else f"{display(value)} {unit}"
+        evidence.append(f'<li>{day} · {text} · {w["days"]}/7 days</li>')
+    return (f'<article>{heading}{summary}<div class="bars" aria-hidden="true">{"".join(bars)}</div>'
+            f'<p>{source(item)}</p><details><summary>Weekly evidence</summary>'
+            f'<ul>{"".join(evidence)}</ul><p>Usable dates · {", ".join(item["dates"])}</p>'
+            '</details></article>')
+
+
+def strength(data):
+    rows = []
+    counts = [0, 0, 0]
+    for lift in data["lifts"]:
+        a, b = lift["prior"], lift["recent"]
+        direction = 0 if b > a else 1 if a == b else 2
+        counts[direction] += 1
+        before, after = lift["prior_n"], lift["recent_n"]
+        base = "unreported" if lift["base"] is None else number(lift["base"]) + " lb"
+        note = " · Limited evidence" if min(before, after) == 1 else ""
+        rows.append(f"""<li><b>{escape(lift['name'])}</b>
+            <span>{number(a)} → {number(b)} lb · {(b/a-1):+.1%}</span>
+            <p>{number(lift['reps'])} reps · {number(lift['rir'])} RIR · Base {base}
+            · {before} → {after} sessions{note}</p></li>""")
+    heading = (f"{counts[0]} higher · {counts[1]} unchanged · {counts[2]} lower"
+               if rows else "No matched lifts in this period")
+    workout = data["workouts"]
+    meta = ""
+    if workout["records"]:
+        days = sum(data["training"])
+        weeks = []
+        for index, count in enumerate(data["training"]):
+            sunday = data["start"] + timedelta(weeks=index)
+            saturday = sunday + timedelta(days=6)
+            note = " · Partial" if saturday >= date.today() else ""
+            result = f"{count} logged days" if count else "No logged days"
+            weeks.append(f"<li>{sunday} – {saturday} · {result}{note}</li>")
+        meta = (f'<p>MacroFactor · {workout["records"]:,} sets across {workout["logged"]} dates '
+                f'from {workout["first"]} to {workout["last"]}. '
+                f'{days} training days in this review. The export cannot confirm week completeness.</p>'
+                f'<details><summary>Training dates by week</summary><ul>{"".join(weeks)}</ul></details>')
+    return f"""<h2>Strength</h2><article><strong>{heading}</strong>
+        <p>Median of each day’s heaviest comparable standard set. One session means one date.
+        A single date in either half limits the comparison.</p>
+        <ul class="lifts">{"".join(rows)}</ul>{meta}</article>"""
+
+
+def inventory(data):
+    rows = []
+    for s in data["coverage"]:
+        chosen = " · displayed" if data["trends"].get(s["metric"]) is s else ""
+        rows.append(f"""<tr><th scope="row">{label(s['metric'])} · {escape(s['unit'])}
+            <p>{source(s)}{chosen}</p></th>
+            <td>{s['first']} – {s['last']}<p>{s['logged']} days · {s['records']:,} records
+            · {escape(s['original'])}</p></td>
+            <td>{84-s['gaps']}/84 usable · {s['gaps']} gaps<p>{s['withheld']} withheld</p></td>
+            <td>{s['duplicates']} repeated · {s['conflicts']} conflicting</td></tr>""")
+    warnings = [f"{escape(family)} · {escape(key.replace('_',' '))} · {count}"
+                for family, skipped in data["files"].items() for key, count in skipped.items()]
+    return f"""<h2>Coverage</h2><article>Loaded snapshots · {", ".join(sorted(data["files"]))}
+        <p>{"<br>".join(warnings)}</p>
+        <p>Missing days stay unknown. Overlapping sources are kept separate. Partial weeks
+        use logged days only. A comparison requires observations in at least three weeks
+        of each half. Repeats and conflicts cover the entire export.</p>
+        <div class="scroll"><table><thead><tr><th>Metric and source</th><th>Full history</th>
+        <th>Review period</th><th>Identity checks</th></tr></thead>
+        <tbody>{"".join(rows)}</tbody></table></div></article>""" if rows else (
+        "<h2>Coverage</h2><article>Workout history only. Add Apple Health or MacroFactor nutrition "
+        "to review health trends.</article>")
+
+
+def render(data):
+    root = Path(__file__).resolve().parent
+    banner = (root.parent / "docs/sunrise.svg").read_text()
+    css = (root / "review.css").read_text()
+    start, end = data["start"], data["end"]
+    warning = " · Partial week" if end >= date.today() else ""
+    trends = data["trends"]
+    primary = "".join(card(m, trends.get(m), start) for m in PRIMARY)
+    extra = "".join(card(m, trends[m], start) for m in sorted(trends.keys() - set(PRIMARY)))
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+    <title>Saturday · Weekly review</title><style>{css}</style>
+    <main>{banner}<header>Saturday · {start} – {end}{warning}</header>
+    <h1>Progress over time</h1><p>First six weeks through {start+timedelta(days=41)}
+    → last six from {start+timedelta(days=42)} · Sunday to Saturday</p>
+    <h2>Health &amp; nutrition</h2><section>{primary}</section>
+    {f'<details><summary>Activity, nutrition &amp; recovery</summary><section>{extra}</section></details>' if extra else ''}
+    {strength(data)}{inventory(data)}
+    <footer>Private local review · Coach weeks run Monday to Sunday.</footer></main></html>"""

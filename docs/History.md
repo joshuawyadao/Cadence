@@ -1,0 +1,50 @@
+# Local history on Mac
+
+Saturday reads historical files and builds one private, offline HTML review. It does not request HealthKit access, contact a server, run Workout Sync or write coach workbooks.
+
+## Run a review
+
+Use Python 3.11 or newer from this checkout. Keep exports outside Git. Use a trusted copy of each export, ideally covering all available history. Only the workbook reader needs openpyxl.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 -m saturday --apple "$HOME/Downloads/export.zip"
+```
+
+Each input is optional after the first import. To add nutrition or workouts, use the actual filenames on your Mac. For workouts, point Python at the trusted MacroFactor Workout Bridge source directory that provides `load_exercise_log_with_diagnostics`.
+
+```sh
+python3 -m saturday --nutrition "$HOME/Downloads/nutrition.xlsx"
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="../MacroFactor Workout Bridge/src" \
+  python3 -m saturday --workouts "$HOME/Downloads/workouts.csv"
+python3 -m saturday
+```
+
+Open `~/Library/Application Support/Saturday/Saturday.html` locally. The default window ends on the most recent Saturday, including today if Saturday. Pass `--ending YYYY-MM-DD` with an earlier Saturday to inspect a specific period. The report is replaced each time. The adjacent `history.sqlite` file contains personal records. Both are local files protected by account permissions, with no application-level encryption. Avoid syncing or sharing this directory.
+
+## Export checklist
+
+| File | What Saturday uses |
+| --- | --- |
+| [Apple Health export](https://support.apple.com/guide/iphone/iph5ede58c3d/ios) | In Health on iPhone, choose Summary → profile → Export All Health Data. Transfer the ZIP to the Mac. The reader streams the single `export.xml` without extracting the archive. Raw XML also works. |
+| MacroFactor nutrition XLSX | Include Quick Export for measured weight, steps and estimated expenditure, plus Food Log for intake and macros. Use explicit weight and energy units. Other sheets, including workouts, are ignored. |
+| MacroFactor Workouts granular CSV | Export all time in pounds. Keep exercise base weight, reps, set type and reps in reserve (RIR). Bridge validates the CSV. Saturday joins base weight by row and preserves repeated sets. |
+
+Apple Health coverage includes supported weight, body fat, waist, food energy and macros, walking and running distance, steps, active and basal energy, resting heart rate, SDNN heart rate variability, VO₂ max, asleep intervals, running and soccer duration, and running distance when recorded as a workout total. Distance for walking and running combined cannot establish running pace. Values depend on what contributing apps actually shared. Review units, sources and gaps before interpreting a change.
+
+## What happens on import
+
+- Each input family has one current snapshot. A matching SHA-256 digest leaves it unchanged. A changed file replaces that family's entire snapshot, including corrections and deletions. **A shorter export removes older observations from that snapshot.** Omitted families stay in place. Keep the originals to rebuild. A failed parse or empty import rolls back the supplied batch.
+- SQLite stores the file hash and import time, source names, original units, normalized values and available record identifiers. Apple timestamps retain their original offsets and named time zone when available. Workbook totals and workouts use source calendar dates. No time zone is inferred.
+- Within an Apple source and metric, repeated sync IDs or UUIDs count once. Without an ID the reader compares start, end, normalized value and unit. Conflicting values under one ID withhold the affected day. Without identifiers, identical events cannot be distinguished from duplicates. Different apps are never added together. The source name may represent multiple devices.
+- For each source, sum daily intake and activity, average repeated measurements, and merge overlapping intervals of sleep ending on the same date. This is sleep by interval end date, not a reconstruction of whole nights. Other samples use the start date. Withhold ambiguous overlapping movement, energy and workout intervals. Distinct Food Log rows count as individual items. For repeated Quick Export cells on a date, the last valid entry wins. Check the report for skipped records and unsupported units.
+- The report selects one source per metric. Prefer a comparable series, then more weeks in the less-covered half, then more usable days, then Apple Health. Missing days remain unknown. A weekly average or half-period average gives each logged day equal weight. The provisional minimum for comparison is data in three of six weeks in each half. Below that threshold show the latest logged week as a snapshot. Inspect day counts even when this threshold is met.
+
+## Check the result
+
+1. Run `python3 -m unittest discover -v` with the trusted Bridge source path on `PYTHONPATH` for full synthetic coverage.
+2. Compare a few source dates, units and values to the weekly evidence. Check date ranges and withheld days in Coverage. Repeat the same import and verify totals stay fixed.
+3. For strength, compare the first and last 42 days of the Sunday–Saturday window. Match exercise, logged base weight, reps and RIR. Use standard sets with positive logged load and reps. Missing base weights match only other missing bases. Choose the combination with the most dates on the thinner side, then most total dates, higher reps and lower RIR. Compare medians of the daily heaviest matching loads. Flag single-date evidence. Multiple sessions on one date count once.
+4. Coach weeks remain Monday–Sunday. Neither a Saturday export nor an empty date proves attendance. The [design brief](Design.md) describes later dashboard work.
