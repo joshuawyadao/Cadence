@@ -1,0 +1,48 @@
+# Saturday design brief
+
+Saturday is a personal health and fitness dashboard for a weekly review. It should make longer trends easy to see, show the evidence behind each conclusion, and help prepare questions for a coach. Its four guiding questions are whether strength, body composition, fitness, and recovery are improving.
+
+The initial product direction is a native Apple experience with a private local database. Historical files on Mac come first. An iPhone companion may later collect permissioned HealthKit data and support quick reviews. Platform support, permissions, health data storage rules, and any cross-device sync approach require verification before implementation. A hosted backend is outside the initial import.
+
+## Review and layout
+
+- Default to 12 weeks. Offer 4 weeks, 26 weeks and all available history. The all-history range must grow with available data.
+- Compare the first and last equal halves of a selected period. Omit a middle week when the period has an odd number of weeks.
+- Lead with weight, steps, calorie intake, and protein intake. Each card should show the recent average, a weekly chart, the prior average, a signed change with units, dates, and logging coverage.
+- Put other nutrition, activity, and recovery measures behind an expandable section. Show a one-week snapshot when history is short and mark partial weeks.
+- Keep the mountain sunrise, simple typography, restrained colors, light and dark appearances, clear controls, and responsive phone and Mac layouts. Leave day pickers and training-volume cards off the home screen.
+- Avoid an overall health score. Keep limitations close to the relevant observation. Test whether a reader can grasp the main changes in five seconds.
+
+## Strength view
+
+Use an interactive front and back muscle map to summarize higher, unchanged, and lower loads across matched lifts. Pair color with symbols and text. Provide a named muscle selector and an equivalent list so the information remains available without using the map. Selecting a group should reveal its exercises, loads, percent changes, and session counts. Keep the four-day training goal secondary.
+
+The proposed comparison matches an exercise by variant, logged base weight, and rep count. Match reported reps in reserve for the 4- and 12-week views. Disclose gaps in older effort records for the 26-week and all-history views. Choose one representative rep count per lift, favoring repeated sessions in both halves. For each date, take the heaviest matching standard set, then compare the median of those daily values between halves. Preserve variants, reps, and effort in the underlying records. Test these assumptions before treating the method as final.
+
+Assign each lift one primary muscle group for display. Opposing changes within a group produce **Mixed**. Use **No match** when comparable history is insufficient. A change in one movement describes only that movement. Equipment, effort, and programming changes can affect logged load and should remain inspectable.
+
+The dashboard week runs Sunday through Saturday. The coach workbook week runs Monday through Sunday. Label unfinished weeks clearly. An export taken on Saturday cannot establish whether every expected training session was logged.
+
+## Data and evidence
+
+Apple Health is the preferred aggregate when its coverage supports a metric. Keep a direct MacroFactor workout source for set-level detail. Candidate measures include weight, body fat, waist, calorie and macronutrient intake, estimated expenditure, steps, running distance and pace, workout frequency and duration, VO₂ max, sleep duration and consistency, resting heart rate, and heart rate variability. Verify fields, source, dates, units, and measurement methods before showing a trend. Keep scale estimates distinct from direct measurements and distinguish intake from expenditure.
+
+Treat missing values as unknown. Unlogged food days are not zero-intake days. Deduplicate overlapping device records and repeated exports, including workouts present in multiple sources. Keep source identifiers, original timestamps, time zones, units, and import provenance. Define how corrections replace or coexist with earlier records. Leave source files unchanged and keep raw health data on the user's devices.
+
+## First milestone
+
+1. Inventory available historical exports and report coverage by metric and source, including units, date range, logged days, duplicates, and gaps. Import only project-relevant metrics.
+2. Choose a local store and document record identity, source overlap, repeat imports, and corrections.
+3. Build a repeatable read-only import from unchanged source files. Verify with synthetic fixtures that repeating an import leaves totals unchanged before using personal data.
+4. Produce a real twelve-week summary through the latest suitable Saturday. Compare the first six weeks with the last six, identify partial weeks, and verify representative values against source exports.
+5. Connect one real health trend and one matched lift to the layout when coverage permits. Report gaps and never substitute simulated data in a personal view.
+
+If a complete Apple Health export is unavailable, continue with available MacroFactor files and synthetic import tests. State which export is needed for the remaining metrics and why.
+
+## Bridge and later phases
+
+MacroFactor Workout Bridge remains an independent local Mac utility for validated workout imports, workout history, and explicit coach workbook previews. Reuse its validated import path and coach safeguards where practical. Keep authentication and export acquisition separate from parsing. A future official source can feed the existing `WorkoutLogSource` interface after verification. No official API connection is assumed.
+
+Workout sync requires installation, sign-in, the correct export range and weights in pounds, macOS Accessibility permission, and a successful test export before scheduling. Scheduled operation also depends on a Mac that is awake, signed in, and unlocked. Manual sync and file import must remain available. Require an explicit coach workbook preview. Save a new copy only after approval and never send it automatically.
+
+Later phases add the dashboard and muscle map, incremental updates with stale-data warnings and retries, short evidence-backed insights, and longer monthly and annual reviews. Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.
