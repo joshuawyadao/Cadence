@@ -1,5 +1,7 @@
 """Build the native app's offline, versioned summary from reviewed data."""
 
+from datetime import date
+
 from .render import label
 from .review import all_weeks, review
 
@@ -43,7 +45,8 @@ def period(data, key, effort):
                                                "withheld", "dates")},
         )
     return dict(id=key, start=data["start"].isoformat(), end=data["end"].isoformat(),
-                training=data["training"], effort=effort, metrics=metrics,
+                training=data["training"], partial=data["end"] >= date.today(),
+                effort=effort, metrics=metrics,
                 lifts=[dict(row, group=muscle(row["name"])) for row in data["lifts"]])
 
 
