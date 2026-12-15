@@ -3,6 +3,7 @@
 import argparse
 from contextlib import closing
 from datetime import date
+import json
 import os
 from pathlib import Path
 import sqlite3
@@ -10,9 +11,20 @@ from tempfile import NamedTemporaryFile
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
+from .dashboard import snapshot
 from .render import render
 from .review import review, saturday
 from .store import connect, refresh
+
+
+def write_private(target, content):
+    with NamedTemporaryFile("w", encoding="utf-8", dir=target.parent, delete=False) as tmp:
+        try:
+            tmp.write(content)
+            tmp.flush()
+            os.replace(tmp.name, target)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
 
 
 def build(folder, inputs, end):
@@ -22,10 +34,12 @@ def build(folder, inputs, end):
     folder = folder.resolve()
     database = folder / "history.sqlite"
     report = folder / "Saturday.html"
-    if folder.is_relative_to(root) or database.is_symlink() or report.is_symlink():
+    summary = folder / "Saturday.json"
+    outputs = (database, report, summary)
+    if folder.is_relative_to(root) or any(path.is_symlink() for path in outputs):
         raise ValueError("Choose a private folder outside the repository.")
     for path in inputs.values():
-        if path.resolve().is_relative_to(root) or path.resolve() in (database, report):
+        if path.resolve().is_relative_to(root) or path.resolve() in outputs:
             raise ValueError("Keep original exports outside Git and separate from outputs.")
         if not path.is_file():
             raise ValueError("Input file missing. Check your export paths.")
@@ -35,10 +49,10 @@ def build(folder, inputs, end):
     with closing(connect(database)) as db:
         refresh(db, inputs)
         data = review(db, end)
+        encoded = json.dumps(snapshot(db, data), allow_nan=False, separators=(",", ":"))
     page = render(data)
-    with NamedTemporaryFile("w", encoding="utf-8", dir=folder, delete=False) as tmp:
-        tmp.write(page)
-    os.replace(tmp.name, report)
+    write_private(summary, encoded)
+    write_private(report, page)
     return report
 
 
