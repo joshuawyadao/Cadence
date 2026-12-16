@@ -1,6 +1,7 @@
 """Build the native app's offline, versioned summary from reviewed data."""
 
 from datetime import date
+import re
 
 from .render import label
 from .review import all_weeks, review
@@ -19,7 +20,7 @@ _GROUPS = (
     ("Biceps", ("bicep", "curl")),
     ("Shoulders", ("shoulder", "overhead press", "delt", "lateral raise", "face pull",
                    "front raise", "military press", "upright row", "reverse fly")),
-    ("Back", ("row", "pulldown", "pull up", "chin up", "pullup", "chinup", "shrug")),
+    ("Back", ("pulldown", "pull up", "chin up", "pullup", "chinup", "shrug")),
     ("Chest", ("bench press", "chest press", "incline press", "incline dumbbell press",
                "pec deck", "chest fly", "cable fly", "push up")),
 )
@@ -27,7 +28,9 @@ _GROUPS = (
 
 def muscle(exercise):
     text = " ".join(exercise.casefold().replace("-", " ").split())
-    return next((group for group, names in _GROUPS if any(n in text for n in names)), "Other")
+    return next((group for group, names in _GROUPS
+                 if any(n in text for n in names)
+                 or (group == "Back" and re.search(r"\b(?:rows?|rowing)\b", text))), "Other")
 
 
 def period(data, key, effort):

@@ -63,11 +63,7 @@ struct ReviewPeriod: Decodable, Identifiable {
         && Day.adding(weeks * 7 - 1, to: start) == end
         && Day.calendar.component(.weekday, from: end) == 7
         && training.allSatisfy { (0...7).contains($0) }
-        && metrics.values.allSatisfy { trend in
-            trend.weeks.count == weeks && trend.weeks.contains { $0.average != nil }
-            && trend.weeks.allSatisfy { (0...7).contains($0.days) && ($0.days == 0) == ($0.average == nil) }
-            && (!trend.compare || (trend.prior.average != nil && trend.recent.average != nil))
-        }
+        && metrics.values.allSatisfy { $0.hasConsistentCoverage(in: self) }
         && lifts.allSatisfy { $0.prior > 0 && $0.recent > 0 && $0.priorN > 0 && $0.recentN > 0 }
     }
     var interval: String { Day.range(start, end) }
@@ -88,6 +84,10 @@ struct ReviewPeriod: Decodable, Identifiable {
 struct Summary: Decodable {
     let average: Double?
     let days: Int
+
+    func covers(_ expected: Int) -> Bool {
+        days == expected && (expected == 0) == (average == nil)
+    }
 }
 
 struct Trend: Decodable {
@@ -97,6 +97,28 @@ struct Trend: Decodable {
     let dates: [Date]
     let compare: Bool
     let withheld: Int
+
+    // The same logged dates support the chart, evidence sheet and target indicator.
+    func hasConsistentCoverage(in period: ReviewPeriod) -> Bool {
+        guard weeks.count == period.weeks, !dates.isEmpty,
+              dates.count <= period.weeks * 7, Set(dates).count == dates.count else { return false }
+        var counts = Array(repeating: 0, count: weeks.count)
+        for date in dates {
+            guard date >= period.start, date <= period.end else { return false }
+            let day = Int(date.timeIntervalSince(period.start) / 86_400)
+            counts[day / 7] += 1
+        }
+        guard zip(weeks, counts).allSatisfy({ $0.covers($1) }) else { return false }
+
+        // The middle week of an odd range is chart-only. A single week is a snapshot.
+        let first = counts.prefix(period.half)
+        let last = counts.suffix(period.weeks == 1 ? 1 : period.half)
+        guard prior.covers(first.reduce(0, +)), recent.covers(last.reduce(0, +)) else { return false }
+        guard compare else { return true }
+        let minimum = (period.half + 1) / 2
+        return period.half > 0 && first.filter { $0 > 0 }.count >= minimum
+            && last.filter { $0 > 0 }.count >= minimum
+    }
 }
 
 struct Lift: Decodable {

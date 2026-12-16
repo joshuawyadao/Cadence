@@ -3,12 +3,13 @@
 set -eu
 output=$(mktemp -d "${TMPDIR:-/tmp}/SaturdayCheck.XXXXXX")
 python3 - "$output" <<'PY'
+from copy import deepcopy
 from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
 import sys
 
-from saturday.dashboard import snapshot
+from saturday.dashboard import period, snapshot
 from saturday.review import review
 from saturday.store import connect
 
@@ -39,8 +40,40 @@ for i in range(84):
                                            ("Chest Fly", -1), ("Squat", 0), ("Biceps Curl", -1)]):
             db.execute("INSERT INTO sets VALUES(?,?, '', ?, 'Standard',0,?,8,2)",
                        (i*10+j, day, name, 80 + (10 * change if i > 41 else 0)))
+folder = Path(sys.argv[1])
 data = snapshot(db, review(db, end))
-Path(sys.argv[1], "fixture.json").write_text(json.dumps(data))
+def write(name, review_data):
+    (folder / (name + ".json")).write_text(json.dumps(review_data))
+
+write("fixture", data)
+for weeks in (1, 5):
+    edge = deepcopy(data)
+    edge["periods"][-1] = period(review(db, end, weeks, match_effort=False), "all", False)
+    write(f"valid-{weeks}", edge)
+    if weeks == 1:
+        steps = edge["periods"][-1]["metrics"]["steps"]
+        steps["compare"] = True
+        steps["prior"] = steps["recent"]
+        write("invalid-one-week", edge)
+
+for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "sparse-comparison"):
+    bad = deepcopy(data)
+    metrics = bad["periods"][1]["metrics"]
+    steps = metrics["steps"]
+    if case == "overcount":
+        steps["recent"]["days"] = 999
+    elif case == "missing-dates":
+        steps["dates"] = []
+    elif case == "duplicate-date":
+        steps["dates"][-1] = steps["dates"][0]
+    elif case == "wrong-week":
+        metrics["weight"]["dates"][0] = steps["dates"][0]
+    else:
+        # One logged week per side is too sparse to support a six-week comparison.
+        steps["dates"] = steps["dates"][:7] + steps["dates"][-7:]
+        steps["weeks"][1:-1] = [{"days": 0, "average": None}] * 10
+        steps["prior"], steps["recent"] = steps["weeks"][0], steps["weeks"][-1]
+    write("invalid-" + case, bad)
 PY
 swiftc Dashboard/History.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
     Dashboard/WeeklyTakeaway.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \

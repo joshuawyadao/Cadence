@@ -65,6 +65,7 @@ struct CheckDashboard {
         precondition(WeekMarkers(raw: markers.raw).inPeriod(period) == [0: [.cut]])
         print("Checked pins, target storage, weekly changes, sparse and partial weeks, and dated markers.")
         let folder = URL(fileURLWithPath: CommandLine.arguments[2])
+        try checkSummaryCoverage(in: folder)
         _ = NSApplication.shared
         NSApp.finishLaunching()
         checkExpansionRow()
@@ -95,6 +96,23 @@ struct CheckDashboard {
         }
     }
 
+    static func checkSummaryCoverage(in folder: URL) throws {
+        for weeks in [1, 5] {
+            let file = folder.appendingPathComponent("valid-\(weeks).json")
+            let snapshot = try DashboardSnapshot.load(file)
+            precondition(snapshot.periods.last?.weeks == weeks, "Wrong all-history length for \(weeks) weeks")
+        }
+        for name in ["overcount", "missing-dates", "duplicate-date", "wrong-week", "one-week", "sparse-comparison"] {
+            do {
+                _ = try DashboardSnapshot.load(folder.appendingPathComponent("invalid-\(name).json"))
+                preconditionFailure("Accepted inconsistent \(name) coverage")
+            } catch CocoaError.fileReadCorruptFile {
+                continue
+            }
+        }
+        print("Verified one-week and odd ranges and rejected inconsistent summary coverage.")
+    }
+
     static func checkTargets(_ period: ReviewPeriod, _ minimum: MetricTarget) {
         let legacy = CardSettings(raw: #"{"pins":["steps","weight","sleep","resting_hr"],"stepGoal":6000}"#)
         precondition(legacy.pins.first == "steps" && legacy.targets == ["steps": minimum])
@@ -117,8 +135,10 @@ struct CheckDashboard {
         precondition(legacy.targets == ["steps": minimum])
         for upper in ["", "6", "7:31", "7:60", "24:01", "7.501", "-8", "nan"] {
             draft.upper = upper
-            precondition(draft.error(unit: "h") != nil && draft.target(unit: "h") == nil)
-            precondition(legacy.applying(["sleep": draft], metrics: period.metrics) == nil)
+            precondition(draft.error(unit: "h") != nil && draft.target(unit: "h") == nil,
+                         "Accepted invalid sleep upper bound '\(upper)'")
+            precondition(legacy.applying(["sleep": draft], metrics: period.metrics) == nil,
+                         "Saved invalid sleep upper bound '\(upper)'")
         }
         draft.mode = .atLeast
         if let separator = Locale.current.groupingSeparator, !separator.isEmpty {
@@ -130,11 +150,13 @@ struct CheckDashboard {
         for (unit, value) in [("count","0"), ("count","100001"), ("count","7.5"), ("count","1e3"),
                               ("%","101"), ("lb","161.101"), ("h","7:5"), ("bpm","-1"), ("g","")] {
             draft.value = value
-            precondition(draft.error(unit: unit) != nil && draft.target(unit: unit) == nil)
+            precondition(draft.error(unit: unit) != nil && draft.target(unit: unit) == nil,
+                         "Accepted invalid \(unit) target '\(value)'")
         }
         for (unit, value) in [("count","7500"), ("%","15.4"), ("lb","161.12"), ("h","7.5"), ("mi","1.25")] {
             draft.value = value
-            precondition(draft.error(unit: unit) == nil && draft.target(unit: unit) != nil)
+            precondition(draft.error(unit: unit) == nil && draft.target(unit: unit) != nil,
+                         "Rejected valid \(unit) target '\(value)'")
         }
 
         func measurement(_ value: Double, unit: String = "h", days: Int = 7, stale: Bool = false) -> Trend {

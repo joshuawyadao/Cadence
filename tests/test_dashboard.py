@@ -18,6 +18,17 @@ class DashboardTests(unittest.TestCase):
         ]:
             self.assertEqual(muscle(name), group)
 
+    def test_row_terms_match_whole_words(self):
+        for name, group in [
+            ("Seated Cable Row", "Back"), ("Bent-Over Rows", "Back"),
+            ("Rowing Machine", "Back"), ("Pull-Up", "Back"),
+            ("Upright Row", "Shoulders"), ("Upright Rows", "Shoulders"),
+            ("Bench Press (Narrow Grip)", "Chest"),
+            ("Narrow Grip Bench Press", "Chest"), ("Ball Throw", "Other"),
+        ]:
+            with self.subTest(exercise=name):
+                self.assertEqual(muscle(name), group)
+
     def test_private_summary_contains_no_raw_records(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)
