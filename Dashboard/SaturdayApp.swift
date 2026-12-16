@@ -99,13 +99,16 @@ struct Guide: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Weeks run Sunday through Saturday. All starts with your first workout, or the first health record when no workouts are available. The middle week of an odd range stays on the chart and is omitted from both averages.")
-                    Text("Health & nutrition").font(.headline)
+                    Text("Health & recovery").font(.headline)
+                    Text("Customize lets you pin four measures and optionally set a daily steps target. Colors identify the measures. Only a target you set adds a green or red steps label.")
                     Text("Each measure uses a single source. A comparison needs logged days in at least half of the weeks on both sides. Otherwise you’ll see the latest logged week. A missing day stays unknown. A logged day may still be incomplete.")
+                    Text("Select the weekly takeaway for its source and dates. It compares the last two weeks only with at least five logged days in each and a finished week. Otherwise you may see one week’s average. Select a card for the full range.")
+                    Text("Week markers add flags to the charts. Open a card to see each flag’s label. To remove one, open Week markers, choose Edit for that week and uncheck it, then Save.")
                     Text("Strength").font(.headline)
                     Text("We match the exercise, equipment base weight and reps, favoring repeat dates. Short ranges also match reps in reserve (RIR). We compare the median of each day’s heaviest matching standard set. One session means one training date.")
                     Text("Muscle groups are estimates based on exercise names. Mixed means comparable lifts moved in opposing directions. No match means too little comparable data. Coach weeks still run Monday through Sunday.")
                     Text("Privacy").font(.headline)
-                    Text("This is a local snapshot. Keep the file private. Generate a new summary after importing more history.")
+                    Text("This is a local snapshot. Keep the file private. Generate a new summary after importing more history. Pins, targets and week markers are saved separately on this device and apply across reviews.")
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }

@@ -32,11 +32,13 @@ struct CheckDashboard {
         var settings = CardSettings(raw: "invalid")
         precondition(settings.pins == ["weight", "steps", "sleep", "resting_hr"] && settings.stepGoal == nil)
         precondition(settings.secondary(Array(period.metrics.keys)) == ["expenditure", "calories", "protein"])
+        precondition(period.expenditurePreview(pins: settings.pins)?.contains("kcal/day · Last 6 weeks") == true)
         settings.replace(at: 0, with: "steps")
         settings.replace(at: 1, with: "expenditure")
         settings.replace(at: 3, with: "unknown")
         settings.stepGoal = 6000
         precondition(settings.pins == ["steps", "expenditure", "sleep", "resting_hr"])
+        precondition(period.expenditurePreview(pins: settings.pins) == nil)
         precondition(settings.secondary(Array(period.metrics.keys)) == ["calories", "protein", "weight"])
         precondition(CardSettings(raw: settings.raw) == settings)
         precondition(CardSettings(raw: #"{"pins":["steps","steps","weight","sleep"]}"#).pins == CardSettings.defaults)
@@ -87,7 +89,8 @@ struct CheckDashboard {
     static func checkExpansionRow() {
         var expanded = false
         let binding = Binding(get: { expanded }, set: { expanded = $0 })
-        let row = ExpansionRow(title: "Activity, nutrition & recovery", icon: "waveform.path.ecg", expanded: binding)
+        let row = ExpansionRow(title: "Activity, nutrition & recovery", icon: "waveform.path.ecg",
+                               expanded: binding, preview: "Estimated expenditure · 2,500 kcal/day · Last 6 weeks")
             .frame(width: 720, height: 46)
         let host = NSHostingView(rootView: row)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 46),
@@ -98,7 +101,7 @@ struct CheckDashboard {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
         host.layoutSubtreeIfNeeded()
         window.display()
-        for x in [70, 440, 700] {
+        for x in [70, 300, 600, 700] {
             let old = expanded
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: 23),
@@ -112,12 +115,13 @@ struct CheckDashboard {
             precondition(expanded != old, "Disclosure did not toggle at x = \(x)")
         }
         window.orderOut(nil)
-        print("Verified disclosure clicks on text, empty space and the chevron.")
+        print("Verified disclosure clicks on text, empty space, the estimate and the chevron.")
     }
 
     static func checkTakeaways(_ period: ReviewPeriod) {
         let weekly = WeeklyTakeaway.make(period: period, pins: CardSettings.defaults)
         precondition(weekly?.key == "steps" && weekly!.headline.contains("more steps"))
+        precondition(weekly?.evidenceWeeks == 10..<12)
         precondition(weekly!.detail.contains("Jun 22, 2024") && weekly!.detail.contains("Jun 29, 2024"))
         precondition(WeeklyTakeaway.make(period: period, pins: ["weight"])?.key == "weight")
         precondition(WeeklyTakeaway.make(period: period, pins: ["absent"]) == nil)
@@ -136,6 +140,7 @@ struct CheckDashboard {
         precondition(sleep(0, 7)!.detail.contains("Week ending"))
         precondition(sleep(7, 1)!.detail.contains("limited data"))
         precondition(sleep(7, 7, partial: true)!.detail.contains("partial week"))
+        precondition(sleep(7, 7, partial: true)!.evidenceWeeks == 1..<2)
         precondition(sleep(7, 0) == nil)
     }
 }

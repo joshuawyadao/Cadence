@@ -1,5 +1,14 @@
 import SwiftUI
 
+extension ReviewPeriod {
+    func expenditurePreview(pins: [String]) -> String? {
+        guard !pins.contains("expenditure"), let trend = metrics["expenditure"],
+              trend.compare, let value = trend.recent.average else { return nil }
+        let span = half == 1 ? "Last week" : "Last \(half) weeks"
+        return "Estimated expenditure · \(trend.formatted(value))/day · \(span)"
+    }
+}
+
 extension Trend {
     var precision: Int {
         switch unit {
@@ -187,6 +196,7 @@ struct Evidence: View {
     let trend: Trend
     let period: ReviewPeriod
     let marked: [Int: [WeekTag]]
+    let takeaway: WeeklyTakeaway?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -196,20 +206,25 @@ struct Evidence: View {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
-            Text(trend.source).font(.headline)
-            Text(period.interval + " · \(trend.dates.count)/\(period.weeks*7) days")
-            if trend.compare {
-                Text("First \(period.half) weeks · \(trend.prior.days) days logged\nLast \(period.half) weeks · \(trend.recent.days) days logged")
-            } else {
-                Text("Showing the latest logged week. There aren’t enough weeks with data in both halves to compare.")
-            }
-            if trend.withheld > 0 {
-                Text("\(trend.withheld) days excluded due to conflicting or overlapping samples.")
-            }
-            Divider()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    ForEach(trend.weeks.indices.reversed(), id: \.self) { i in
+                    Text(trend.source).font(.headline)
+                    if let takeaway {
+                        Text(takeaway.headline).font(.headline)
+                        Text(takeaway.detail).font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text(period.interval + " · \(trend.dates.count)/\(period.weeks*7) days")
+                        if trend.compare {
+                            Text("First \(period.half) weeks · \(trend.prior.days) days logged\nLast \(period.half) weeks · \(trend.recent.days) days logged")
+                        } else {
+                            Text("Showing the latest logged week. There aren’t enough weeks with data in both halves to compare.")
+                        }
+                    }
+                    if trend.withheld > 0 {
+                        Text("\(trend.withheld) days excluded across the full review due to conflicting or overlapping samples.")
+                    }
+                    Divider()
+                    ForEach((takeaway?.evidenceWeeks ?? trend.weeks.indices).reversed(), id: \.self) { i in
                         week(i)
                         Divider()
                     }
@@ -239,7 +254,7 @@ struct Evidence: View {
             } else {
                 Text("No logged days").foregroundStyle(.secondary)
             }
-            if period.weeks > 1 && period.weeks % 2 == 1 && i == period.half {
+            if takeaway == nil && period.weeks > 1 && period.weeks % 2 == 1 && i == period.half {
                 Text("Middle week · excluded from comparison").font(.caption)
             }
         }

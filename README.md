@@ -10,7 +10,9 @@ Saturday is a local-first dashboard for Mac and iPhone. It brings training, nutr
 
 ## The weekly review
 
-Start with weight, steps, calorie intake and protein. Compare the most recent six weeks with the previous six, then inspect the dates and logging gaps behind each average. The strength section compares loads at matched reps and effort.
+The app starts with weight, steps, sleep and resting heart rate. Choose **Customize** to pin different measures or change their order. Open the weekly takeaway to inspect its dates and source. The cards compare the most recent six weeks with the previous six by default.
+
+Mark a cut or deload on the charts with **Week markers**. Expand **Activity, nutrition & recovery** for estimated expenditure, calories, protein and other available measures. The strength section compares loads at matched reps and effort.
 
 Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the front or back map, or from the equivalent list, to inspect matching sessions. The [design brief](docs/Design.md) explains how Saturday works alongside the independent MacroFactor Workout Bridge.
 

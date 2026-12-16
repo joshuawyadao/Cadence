@@ -1,10 +1,11 @@
 import Foundation
 
 /// One observation grounded in the two most recent displayed weeks.
-struct WeeklyTakeaway {
+struct WeeklyTakeaway: Hashable {
     let key: String
     let headline: String
     let detail: String
+    let evidenceWeeks: Range<Int>
 
     static func make(period: ReviewPeriod, pins: [String]) -> WeeklyTakeaway? {
         guard period.weeks > 0 else { return nil }
@@ -37,7 +38,9 @@ struct WeeklyTakeaway {
                     headline = "\(title) averaged \(amount) \(direction) than the week before."
                 }
                 let detail = "Weeks ending \(Day.long.string(from: priorEnd)) and \(Day.long.string(from: latestEnd)) · \(previous.days)/7 and \(current.days)/7 days logged"
-                return (abs(change) / threshold, WeeklyTakeaway(key: key, headline: headline, detail: detail))
+                let takeaway = WeeklyTakeaway(key: key, headline: headline, detail: detail,
+                                              evidenceWeeks: (latestIndex - 1)..<period.weeks)
+                return (abs(change) / threshold, takeaway)
             }
             // Score represents the size of a change relative to that metric's display threshold.
             if let selected = candidates.max(by: { $0.score < $1.score }) {
@@ -59,8 +62,9 @@ struct WeeklyTakeaway {
             let partial = period.partial == true ? " · partial week" : ""
             return WeeklyTakeaway(
                 key: key,
-                headline: "\(title) averaged \(trend.formatted(value)) in the latest week on the chart.",
-                detail: "Week ending \(Day.long.string(from: latestEnd)) · \(week.days)/7 logged days\(qualifier)\(partial)"
+                headline: "\(title) averaged \(trend.formatted(value)) for the week.",
+                detail: "Week ending \(Day.long.string(from: latestEnd)) · \(week.days)/7 logged days\(qualifier)\(partial)",
+                evidenceWeeks: latestIndex..<period.weeks
             )
         }
         return nil

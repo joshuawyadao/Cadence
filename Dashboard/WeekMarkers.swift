@@ -94,7 +94,11 @@ struct WeekMarkersSheet: View {
                 ForEach(WeekTag.allCases, id: \.self) { tag in
                     Toggle(tag.rawValue, isOn: Binding(
                         get: { draft.tags(ending: date).contains(tag) },
-                        set: { _ in draft.toggle(tag, ending: date) }
+                        set: { selected in
+                            if draft.tags(ending: date).contains(tag) != selected {
+                                draft.toggle(tag, ending: date)
+                            }
+                        }
                     ))
                 }
             }

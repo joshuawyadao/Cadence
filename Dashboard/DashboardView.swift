@@ -80,23 +80,41 @@ struct ExpansionRow: View {
     let title: String
     let icon: String
     @Binding var expanded: Bool
+    var preview: String?
+
+    private var label: some View {
+        Text(title).font(.headline)
+    }
+
+    private var detail: String? { expanded ? nil : preview }
 
     var body: some View {
         Button { expanded.toggle() } label: {
             HStack(spacing: 10) {
                 Image(systemName: icon).foregroundStyle(.secondary)
-                Text(title).font(.headline).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+                if let detail {
+                    let summary = Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    ViewThatFits(in: .horizontal) {
+                        HStack { label.fixedSize(); Spacer(); summary.fixedSize() }
+                        VStack(alignment: .leading, spacing: 4) { label; summary }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else {
+                    label
+                    Spacer(minLength: 0)
+                }
                 Image(systemName: expanded ? "chevron.up" : "chevron.down")
                     .font(.subheadline.bold()).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
             .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .accessibilityLabel([title, detail].compactMap { $0 }.joined(separator: ". "))
         .accessibilityValue(expanded ? "Expanded" : "Collapsed")
         .accessibilityHint(expanded ? "Hide details" : "Show details")
     }
@@ -112,7 +130,7 @@ struct DashboardContent: View {
     @Binding var markersRaw: String
     @Environment(\.dynamicTypeSize) private var size
     private enum Sheet: Hashable, Identifiable {
-        case settings, markers, evidence(String)
+        case settings, markers, evidence(String, WeeklyTakeaway? = nil)
         var id: Self { self }
     }
     @State private var sheet: Sheet?
@@ -163,7 +181,8 @@ struct DashboardContent: View {
             }
             grid(settings.pins, goal: settings.stepGoal, marked: marked)
             if !secondary.isEmpty {
-                ExpansionRow(title: "Activity, nutrition & recovery", icon: "waveform.path.ecg", expanded: $expanded)
+                ExpansionRow(title: "Activity, nutrition & recovery", icon: "waveform.path.ecg",
+                             expanded: $expanded, preview: period.expenditurePreview(pins: settings.pins))
                 if expanded { grid(secondary, goal: settings.stepGoal, marked: marked) }
             }
             StrengthSection(period: period, compact: tight || size.isAccessibilitySize)
@@ -179,9 +198,9 @@ struct DashboardContent: View {
                 CardSettingsSheet(settings: settings, metrics: available) { settingsRaw = $0.raw }
             case .markers:
                 WeekMarkersSheet(period: period, draft: markers) { markersRaw = $0.raw }
-            case .evidence(let key):
+            case .evidence(let key, let takeaway):
                 if let trend = period.metrics[key] {
-                    Evidence(trend: trend, period: period, marked: marked)
+                    Evidence(trend: trend, period: period, marked: marked, takeaway: takeaway)
                 }
             }
         }
@@ -201,7 +220,7 @@ struct DashboardContent: View {
     }
 
     private func observation(_ takeaway: WeeklyTakeaway) -> some View {
-        Button { sheet = .evidence(takeaway.key) } label: {
+        Button { sheet = .evidence(takeaway.key, takeaway) } label: {
             HStack(spacing: 12) {
                 Image(systemName: "calendar").font(.title2).foregroundStyle(.blue)
                 VStack(alignment: .leading, spacing: 4) {
