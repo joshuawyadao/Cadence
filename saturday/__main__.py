@@ -7,11 +7,13 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 from tempfile import NamedTemporaryFile
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
 from .dashboard import snapshot
+from .healthkit import apply_update, revision
 from .render import render
 from .review import review, saturday
 from .store import connect, refresh
@@ -27,7 +29,7 @@ def write_private(target, content):
             Path(tmp.name).unlink(missing_ok=True)
 
 
-def build(folder, inputs, end):
+def _prepare(folder, inputs, end, *, receiving=False):
     if end.weekday() != 5 or end > date.today():
         raise ValueError("Choose a Saturday no later than today.")
     root = Path(__file__).resolve().parents[1]
@@ -43,16 +45,50 @@ def build(folder, inputs, end):
             raise ValueError("Keep original exports outside Git and separate from outputs.")
         if not path.is_file():
             raise ValueError("Input file missing. Check your export paths.")
-    if not inputs and not database.exists():
+    if not inputs and not database.exists() and not receiving:
         raise ValueError("Provide at least one export for your first review.")
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with closing(connect(database)) as db:
-        refresh(db, inputs)
+    return database, report, summary
+
+
+def _generate(db, end, report, summary, payload=None):
+    with db:
+        if payload is not None:
+            db.execute("BEGIN IMMEDIATE")
+            accepted = apply_update(db, payload)
         data = review(db, end)
-        encoded = json.dumps(snapshot(db, data), allow_nan=False, separators=(",", ":"))
-    page = render(data)
+        result = snapshot(db, data)
+        encoded = json.dumps(result, allow_nan=False, separators=(",", ":"))
+        page = render(data)
     write_private(summary, encoded)
     write_private(report, page)
+    if payload is not None:
+        return json.dumps({"revision": accepted, "review": result}, allow_nan=False,
+                          separators=(",", ":")).encode()
+
+
+def build(folder, inputs, end):
+    database, report, summary = _prepare(folder, inputs, end)
+    with closing(connect(database)) as db:
+        refresh(db, inputs)
+        _generate(db, end, report, summary)
+    return report
+
+
+def receive_review(folder, address, end):
+    from .receiver import receive
+    from .pairing import present, wifi_address
+
+    if not address:
+        address = wifi_address()
+    database, report, summary = _prepare(folder, {}, end, receiving=True)
+    with closing(connect(database)) as db:
+        try:
+            receive(address, revision(db),
+                    lambda body: _generate(db, end, report, summary, body), present)
+        finally:
+            if sys.stdout.isatty():
+                print("\033[?1049l", end="", flush=True)
     return report
 
 
@@ -61,14 +97,21 @@ def main():
     parser.add_argument("--apple", type=Path, help="Complete Apple Health ZIP or export.xml")
     parser.add_argument("--nutrition", type=Path, help="MacroFactor nutrition XLSX")
     parser.add_argument("--workouts", type=Path, help="All-time granular workout CSV in pounds")
+    parser.add_argument("--receive", metavar="MAC_IP", nargs="?", const="",
+                        help="Receive one HealthKit update on this Mac's private IPv4 address")
     parser.add_argument("--ending", type=date.fromisoformat, default=saturday(date.today()),
                         help="Review through Saturday YYYY-MM-DD")
     args = parser.parse_args()
     os.umask(0o077)
     folder = Path.home() / "Library/Application Support/Saturday"
-    inputs = {k: v for k, v in vars(args).items() if k != "ending" and v is not None}
+    inputs = {k: v for k, v in vars(args).items() if k in {"apple", "workouts", "nutrition"} and v}
     try:
-        print(build(folder, inputs, args.ending))
+        if args.receive is not None:
+            if inputs:
+                parser.error("Run manual imports separately from --receive.")
+            print(receive_review(folder, args.receive, args.ending))
+        else:
+            print(build(folder, inputs, args.ending))
     except (OSError, ValueError, BadZipFile, ParseError, RuntimeError, sqlite3.Error) as exc:
         parser.error(str(exc))
 

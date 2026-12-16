@@ -1,4 +1,4 @@
-"""Local snapshots. A new export replaces only its own source family."""
+"""Full export snapshots and a separate incremental HealthKit history."""
 
 import hashlib
 import json
@@ -27,6 +27,28 @@ def connect(path):
             PRIMARY KEY(family, metric, source, identity)
         );
         CREATE INDEX IF NOT EXISTS by_day ON samples(day);
+        CREATE UNIQUE INDEX IF NOT EXISTS live_id ON samples(identity) WHERE family='healthkit';
+        CREATE TABLE IF NOT EXISTS health_updates (
+            id TEXT PRIMARY KEY, digest TEXT NOT NULL, imported TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS health_ids (id TEXT PRIMARY KEY, metric TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS health_days (
+            metric TEXT, source TEXT, day TEXT, PRIMARY KEY(metric,source,day)
+        );
+        -- A source's live day replaces its XML day, even when XML lacks UUIDs.
+        -- Retain untouched history in the same series. Never sum different sources.
+        CREATE TEMP VIEW review_samples AS
+            SELECT CASE WHEN family='healthkit' THEN 'apple' ELSE family END AS family,
+                   family='healthkit' AS live, metric, source, start, end, day, value,
+                   unit, raw_unit, duplicates, conflict
+            FROM samples s
+            WHERE family != 'apple' OR (
+                NOT EXISTS (SELECT 1 FROM health_days d
+                            WHERE d.metric=s.metric AND d.source=s.source AND d.day=s.day)
+                AND NOT EXISTS (SELECT 1 FROM health_ids h
+                                WHERE h.metric=s.metric AND h.id=lower(substr(s.identity,4))
+                                  AND s.identity LIKE 'id:%')
+            );
         CREATE TABLE IF NOT EXISTS sets (
             row_number INTEGER PRIMARY KEY, day TEXT, workout TEXT, exercise TEXT,
             kind TEXT, base REAL, load REAL, reps REAL, rir REAL
@@ -55,6 +77,8 @@ def refresh(db, inputs):
     """Refresh all supplied snapshots together or roll the entire batch back."""
     with db:
         for family, path in inputs.items():
+            if family not in {"apple", "nutrition", "workouts"}:
+                raise ValueError("Unsupported input type.")
             digest = _digest(path)
             if db.execute("SELECT 1 FROM files WHERE family=? AND sha256=?",
                           (family, digest)).fetchone():
@@ -70,10 +94,8 @@ def refresh(db, inputs):
             else:
                 if family == "apple":
                     from .apple import read_apple as reader
-                elif family == "nutrition":
-                    from .nutrition import read_nutrition as reader
                 else:
-                    raise ValueError("Unsupported input type.")
+                    from .nutrition import read_nutrition as reader
                 count = db.executemany("""
                     INSERT INTO samples
                         (family,metric,source,start,end,day,value,unit,raw_unit,identity,zone)

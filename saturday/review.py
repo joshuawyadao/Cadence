@@ -56,20 +56,22 @@ def health(db, start, end):
         SELECT family, metric, source, unit, group_concat(DISTINCT raw_unit) AS original,
                min(day) AS first, max(day) AS last, count(DISTINCT day) AS logged,
                sum(duplicates) AS duplicates, sum(conflict) AS conflicts, count(*) AS records
-        FROM samples GROUP BY family, metric, source, unit ORDER BY metric, source
+        FROM review_samples GROUP BY family, metric, source, unit ORDER BY metric, source
     """):
         key = (row["family"], row["metric"], row["source"])
-        series[key] = dict(row, days=[None] * period_days, withheld=0)
+        series[key] = dict(row, days=[None] * period_days, withheld=0, live=False)
 
     rows = db.execute("""
-        SELECT * FROM samples WHERE day BETWEEN ? AND ?
+        SELECT * FROM review_samples WHERE day BETWEEN ? AND ?
         ORDER BY day, family, metric, source
     """, (start.isoformat(), end.isoformat()))
     for (day, family, metric, source), group in groupby(
         rows, lambda r: (r["day"], r["family"], r["metric"], r["source"])
     ):
         item = series[family, metric, source]
-        value = daily(metric, list(group))
+        records = list(group)
+        value = daily(metric, records)
+        item["live"] |= any(row["live"] for row in records)
         item["days"][(date.fromisoformat(day) - start).days] = value
         item["withheld"] += int(value is None)
 
@@ -91,7 +93,7 @@ def health(db, start, end):
         item["compare"] = bool(half_weeks and min(counts) >= ceil(half_weeks / 2))
         usable_days = len(item["dates"])
         item["gaps"] = period_days - usable_days
-        rank = (item["compare"], min(counts), usable_days, item["family"] == "apple")
+        rank = (item["compare"], min(counts), usable_days, item["family"] == "apple", item["live"])
         metric = item["metric"]
         if usable_days and (metric not in selected or rank > selected[metric][0]):
             selected[metric] = rank, item
@@ -103,7 +105,7 @@ def all_weeks(db, end):
     earliest = db.execute("SELECT min(day) FROM sets WHERE day<=?",
                           (end.isoformat(),)).fetchone()[0]
     if earliest is None:
-        earliest = db.execute("SELECT min(day) FROM samples WHERE day<=?",
+        earliest = db.execute("SELECT min(day) FROM review_samples WHERE day<=?",
                               (end.isoformat(),)).fetchone()[0]
     if earliest is None:
         return 1

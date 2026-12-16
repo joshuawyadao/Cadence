@@ -1,2 +1,4 @@
 # Only needed for MacroFactor nutrition workbooks and their tests
 openpyxl>=3.1.5,<4
+# Optional. Render single-use HealthKit pairing codes in Terminal.
+qrcode>=8.2,<9

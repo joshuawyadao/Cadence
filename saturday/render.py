@@ -21,6 +21,8 @@ def number(value):
 
 def source(item):
     name = escape(item["source"])
+    if item["live"]:
+        return f"Apple Health (HealthKit) · {name}"
     return f"Apple Health · {name}" if item["family"] == "apple" else name
 
 
@@ -130,7 +132,7 @@ def inventory(data):
         <div class="scroll"><table><thead><tr><th>Metric and source</th><th>Full history</th>
         <th>Review period</th><th>Six-week averages (days)</th><th>Identity checks</th></tr></thead>
         <tbody>{"".join(rows)}</tbody></table></div></article>""" if rows else (
-        "<h2>Coverage</h2><article>Workout history only. Add Apple Health or MacroFactor nutrition "
+        "<h2>Coverage</h2><article>No health records. Add Apple Health or MacroFactor nutrition "
         "to review health trends.</article>")
 
 
