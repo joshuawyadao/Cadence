@@ -8,10 +8,11 @@ Refine the native Saturday check-in around recovery, a short evidence-backed wee
 
 ## Action items
 - [x] Inspect the existing dashboard, summary schema, docs/Design.md, docs/Dashboard.md and native test harness.
-- [ ] Default to weight, steps, sleep and resting heart rate. Support pinning, ordering and resetting four cards on each device.
-- [ ] Make the activity row clickable throughout and put estimated expenditure first when unpinned.
-- [ ] Link a local weekly takeaway to the measurements behind it, handling partial and sparse weeks explicitly.
-- [ ] Add local training and nutrition markers to weekly charts and evidence, with editing and removal.
+- [x] Default to weight, steps, sleep and resting heart rate. Support pinning, ordering and resetting four cards on each device.
+- [x] Make the activity row clickable throughout and put estimated expenditure first when unpinned.
+- [x] Link a local weekly takeaway to the measurements behind it, handling partial and sparse weeks explicitly.
+- [x] Add local training and nutrition markers to weekly charts and evidence, with editing and removal.
+- [ ] Preview estimated expenditure in the collapsed row when a comparison is available. Give the weekly takeaway a focused view of the weeks it cites.
 - [ ] Update README.md, docs/Design.md and docs/Dashboard.md with the revised controls and storage boundaries.
 - [ ] Exercise synthetic edge cases, run sh tests/check_dashboard.sh and python3 -m unittest discover, and build the Mac and simulator targets.
 - [ ] Verify the release app, review compact and wide previews, and check git diff --check and the public file list before pushing the branch.

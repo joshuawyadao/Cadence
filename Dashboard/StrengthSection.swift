@@ -4,6 +4,7 @@ struct StrengthSection: View {
     let period: ReviewPeriod
     let compact: Bool
     @State private var list = false
+    @State private var showTraining = false
     @State private var selected = ""
 
     private var group: String { selected.isEmpty ? period.lifts.first?.group ?? "Chest" : selected }
@@ -58,7 +59,9 @@ struct StrengthSection: View {
                 }.padding(compact ? 12 : 18).panel()
             }
             if period.training.contains(where: { $0 > 0 }) {
-                DisclosureGroup {
+                ExpansionRow(title: "Training goal · \(period.training.filter { $0 >= 4 }.count) of \(period.weeks) weeks with 4+ days",
+                             icon: "calendar", expanded: $showTraining)
+                if showTraining {
                     ForEach(period.training.indices.reversed(), id: \.self) { i in
                         HStack {
                             Text("Week ending " + Day.short.string(from: Day.adding(i * 7 + 6, to: period.start)))
@@ -67,9 +70,6 @@ struct StrengthSection: View {
                         }.font(.callout).padding(.vertical, 3)
                     }
                     Text("An export can’t confirm every session was logged.").font(.caption)
-                } label: {
-                    Text("Training goal · \(period.training.filter { $0 >= 4 }.count) of \(period.weeks) weeks with 4+ days")
-                        .frame(minHeight: 36)
                 }
             }
         }

@@ -4,6 +4,8 @@ struct DashboardView: View {
     let snapshot: DashboardSnapshot
     @State private var selection = "12"
     @State private var expanded = false
+    @AppStorage("overviewSettings") private var settingsRaw = ""
+    @AppStorage("weekMarkers") private var markersRaw = ""
 
     var body: some View {
         GeometryReader { geo in
@@ -11,7 +13,8 @@ struct DashboardView: View {
             if let period = snapshot.periods.first(where: { $0.id == selection }) {
                 ScrollView {
                     DashboardContent(period: period, periods: snapshot.periods, width: width,
-                                     selection: $selection, expanded: $expanded)
+                                     selection: $selection, expanded: $expanded,
+                                     settingsRaw: $settingsRaw, markersRaw: $markersRaw)
                         .frame(width: width)
                         .frame(maxWidth: .infinity)
                 }
@@ -73,16 +76,50 @@ struct ChoiceBar<Value: Hashable>: View {
     }
 }
 
+struct ExpansionRow: View {
+    let title: String
+    let icon: String
+    @Binding var expanded: Bool
+
+    var body: some View {
+        Button { expanded.toggle() } label: {
+            HStack(spacing: 10) {
+                Image(systemName: icon).foregroundStyle(.secondary)
+                Text(title).font(.headline).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    .font(.subheadline.bold()).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+            .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+        .accessibilityHint(expanded ? "Hide details" : "Show details")
+    }
+}
+
 struct DashboardContent: View {
     let period: ReviewPeriod
     let periods: [ReviewPeriod]
     let width: CGFloat
     @Binding var selection: String
     @Binding var expanded: Bool
+    @Binding var settingsRaw: String
+    @Binding var markersRaw: String
     @Environment(\.dynamicTypeSize) private var size
-    @State private var evidence: String?
+    private enum Sheet: Hashable, Identifiable {
+        case settings, markers, evidence(String)
+        var id: Self { self }
+    }
+    @State private var sheet: Sheet?
 
-    private let primary = ["weight", "steps", "calories", "protein"]
+    private var available: [String: Trend] {
+        periods.reduce(into: [:]) { $0.merge($1.metrics) { first, _ in first } }
+    }
     private var tight: Bool { width < 720 }
     private var columns: Int {
         if size.isAccessibilitySize || width < 345 { return 1 }
@@ -90,6 +127,10 @@ struct DashboardContent: View {
     }
 
     var body: some View {
+        let settings = CardSettings(raw: settingsRaw)
+        let markers = WeekMarkers(raw: markersRaw)
+        let marked = markers.inPeriod(period)
+        let secondary = settings.secondary(Array(period.metrics.keys))
         VStack(alignment: .leading, spacing: tight ? 12 : 16) {
             Sunrise(period: period, compact: tight)
             ViewThatFits(in: .horizontal) {
@@ -109,16 +150,22 @@ struct DashboardContent: View {
             if period.weeks > 1 && !period.weeks.isMultiple(of: 2) {
                 Text("Middle week shown on charts only.").font(.caption).foregroundStyle(.secondary)
             }
-            Text("Health & nutrition").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            grid(primary)
-            DisclosureGroup(isExpanded: $expanded) {
-                grid(period.metrics.keys.filter { !primary.contains($0) }.sorted())
-                    .padding(.top, 8)
-            } label: {
-                Label("Activity, nutrition & recovery", systemImage: "waveform.path.ecg")
-                    .font(.headline).frame(minHeight: 36)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    title.fixedSize()
+                    Spacer()
+                    controls.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 6) { title; controls }
             }
-            .disabled(period.metrics.keys.allSatisfy { primary.contains($0) })
+            if let takeaway = WeeklyTakeaway.make(period: period, pins: settings.pins) {
+                observation(takeaway)
+            }
+            grid(settings.pins, goal: settings.stepGoal, marked: marked)
+            if !secondary.isEmpty {
+                ExpansionRow(title: "Activity, nutrition & recovery", icon: "waveform.path.ecg", expanded: $expanded)
+                if expanded { grid(secondary, goal: settings.stepGoal, marked: marked) }
+            }
             StrengthSection(period: period, compact: tight || size.isAccessibilitySize)
                 .id(period.id)
             Label("Private summary  ·  Through " + Day.long.string(from: period.end),
@@ -126,11 +173,51 @@ struct DashboardContent: View {
         }
         .padding(.horizontal, tight ? 14 : 26)
         .padding(.vertical, 18)
-        .sheet(isPresented: Binding(get: { evidence != nil }, set: { if !$0 { evidence = nil } })) {
-            if let key = evidence, let trend = period.metrics[key] {
-                Evidence(trend: trend, period: period)
+        .sheet(item: $sheet) { item in
+            switch item {
+            case .settings:
+                CardSettingsSheet(settings: settings, metrics: available) { settingsRaw = $0.raw }
+            case .markers:
+                WeekMarkersSheet(period: period, draft: markers) { markersRaw = $0.raw }
+            case .evidence(let key):
+                if let trend = period.metrics[key] {
+                    Evidence(trend: trend, period: period, marked: marked)
+                }
             }
         }
+    }
+
+    private var title: some View {
+        Text("Health & recovery").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 10) {
+            Button { sheet = .markers } label: { Label("Week markers", systemImage: "flag") }
+            Button { sheet = .settings } label: { Label("Customize", systemImage: "slider.horizontal.3") }
+        }
+        .buttonStyle(.bordered)
+        .font(.subheadline)
+    }
+
+    private func observation(_ takeaway: WeeklyTakeaway) -> some View {
+        Button { sheet = .evidence(takeaway.key) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "calendar").font(.title2).foregroundStyle(.blue)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(takeaway.headline).font(.headline)
+                    Text(takeaway.detail).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .background(.blue.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Show weekly evidence and source")
     }
 
     private var picker: some View {
@@ -144,13 +231,15 @@ struct DashboardContent: View {
             .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
     }
 
-    private func grid(_ keys: [String]) -> some View {
+    private func grid(_ keys: [String], goal: Int?, marked: [Int: [WeekTag]]) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
             ForEach(keys, id: \.self) { key in
-                Button { evidence = key } label: {
-                    TrendCard(key: key, trend: period.metrics[key], period: period, compact: tight)
+                Button { sheet = .evidence(key) } label: {
+                    TrendCard(key: key, trend: period.metrics[key], period: period, compact: tight,
+                              stepGoal: key == "steps" ? goal : nil, marked: marked)
                 }
                 .buttonStyle(.plain)
+                .multilineTextAlignment(.leading)
                 .disabled(period.metrics[key] == nil)
                 .accessibilityHint("Show weekly averages, dates and source")
             }

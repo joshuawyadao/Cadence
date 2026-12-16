@@ -3,7 +3,7 @@
 set -eu
 output=$(mktemp -d "${TMPDIR:-/tmp}/SaturdayCheck.XXXXXX")
 python3 - "$output" <<'PY'
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
 import sys
@@ -18,15 +18,22 @@ end = date(2024, 6, 29)
 for i in range(84):
     day = (end - timedelta(days=83-i)).isoformat()
     for metric, value, unit in [
-        ("steps", 4200 + 27*i + 250*(i//7 % 3), "count"),
+        ("steps", 4200 + 27*i + 250*(i//7 % 3) + (800 if i >= 77 else 0), "count"),
         ("weight", 164 + i % 3, "lb"), ("protein", 123 + i % 7, "g"),
-        ("calories", 2100 + i % 3 * 60, "kcal"), ("sleep", 7 + i % 2, "h"),
+        ("calories", 2100 + i % 3 * 60, "kcal"),
+        ("sleep", 7 + (i % 11) / 12 + (i // 28) / 6, "h"),
+        ("resting_hr", 64 - i // 14 + i % 5, "bpm"),
+        ("expenditure", 2500 + i % 9 * 20, "kcal"),
     ]:
-        if metric in {"weight", "protein"} and i < 79:
+        if (metric == "weight" and i < 49) or (metric == "protein" and i < 79):
             continue
+        start = finish = day
+        if metric == "sleep":
+            wake = datetime.fromisoformat(day + "T07:00:00")
+            start, finish = (wake - timedelta(hours=value)).isoformat(), wake.isoformat()
         db.execute("""INSERT INTO samples(family,metric,source,start,end,day,value,unit,raw_unit,identity,zone)
                       VALUES('apple',?,'Sample',?,?,?,?,?,?,?,'')""",
-                   (metric,day,day,day,value,unit,unit,day))
+                   (metric,start,finish,day,value,unit,unit,day))
     if i % 7 == 1:
         for j, (name, change) in enumerate([("Cable Row", 1), ("Bench Press", 1),
                                            ("Chest Fly", -1), ("Squat", 0), ("Biceps Curl", -1)]):
@@ -36,6 +43,7 @@ data = snapshot(db, review(db, end))
 Path(sys.argv[1], "fixture.json").write_text(json.dumps(data))
 PY
 swiftc Dashboard/History.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
+    Dashboard/WeeklyTakeaway.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
     Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift \
     -o "$output/check"
 "$output/check" "$output/fixture.json" "$output"

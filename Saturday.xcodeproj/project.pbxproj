@@ -8,15 +8,21 @@
 
 /* Begin PBXBuildFile section */
 		1AE6C40328C8E0172034D141 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978245EEDA1E8D10AFBB1534 /* DashboardView.swift */; };
+		25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0677A21EAD131D6D1E3F7684 /* CardSettings.swift */; };
 		408360788A9F216255897BE1 /* StrengthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */; };
 		4523902EA92B86B078E5BA26 /* Anatomy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2D360152D5AA429BA8A501 /* Anatomy.swift */; };
 		497BF64405F23826DFA896EA /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19BD1BF2E192C7894F28DCD2 /* History.swift */; };
 		49CFD6440676C55BB6246826 /* SaturdayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */; };
 		8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2F5C89D033AD6C57283C9B /* TrendCard.swift */; };
+		B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051385D2D108061EB340371D /* WeekMarkers.swift */; };
+		C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		051385D2D108061EB340371D /* WeekMarkers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeekMarkers.swift; sourceTree = "<group>"; };
+		0677A21EAD131D6D1E3F7684 /* CardSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CardSettings.swift; sourceTree = "<group>"; };
 		0A2D360152D5AA429BA8A501 /* Anatomy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Anatomy.swift; sourceTree = "<group>"; };
+		1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeeklyTakeaway.swift; sourceTree = "<group>"; };
 		19BD1BF2E192C7894F28DCD2 /* History.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 		1AB2AB104BD80CD9CD31574A /* Saturday.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Saturday.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8C2F5C89D033AD6C57283C9B /* TrendCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrendCard.swift; sourceTree = "<group>"; };
@@ -45,6 +51,9 @@
 				C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */,
 				B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */,
 				8C2F5C89D033AD6C57283C9B /* TrendCard.swift */,
+				0677A21EAD131D6D1E3F7684 /* CardSettings.swift */,
+				1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */,
+				051385D2D108061EB340371D /* WeekMarkers.swift */,
 			);
 			name = Dashboard;
 			path = Dashboard;
@@ -142,6 +151,9 @@
 				49CFD6440676C55BB6246826 /* SaturdayApp.swift in Sources */,
 				408360788A9F216255897BE1 /* StrengthSection.swift in Sources */,
 				8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */,
+				25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */,
+				C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */,
+				B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
