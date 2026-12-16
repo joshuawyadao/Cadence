@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import http.client
+import io
 import queue
 import socket
 import ssl
@@ -10,11 +11,32 @@ import threading
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import MagicMock, patch
 
+from saturday.pairing import present
 from saturday.receiver import MAX_BODY, _certificate, _receive
 
 
 class ReceiverTests(unittest.TestCase):
+    def test_pairing_is_terminal_only_and_small_windows_have_a_fallback(self):
+        with patch("sys.stdout", new_callable=io.StringIO) as redirected:
+            with self.assertRaises(ValueError):
+                present("synthetic-code")
+            self.assertEqual(redirected.getvalue(), "")
+
+        library = MagicMock()
+        qr = library.QRCode.return_value
+        qr.get_matrix.return_value = [None] * 57
+        with patch.dict("sys.modules", qrcode=library), patch("sys.stdout") as terminal:
+            terminal.isatty.return_value = True
+            with patch("shutil.get_terminal_size", return_value=(80, 24)):
+                present("synthetic-code")
+                qr.print_ascii.assert_not_called()
+                terminal.write.assert_any_call("synthetic-code")
+            with patch("shutil.get_terminal_size", return_value=(100, 50)):
+                present("synthetic-code")
+                qr.print_ascii.assert_called_once_with(tty=True)
+
     def start_receiver(self, accept=lambda body: b'{"version":1}', lifetime=8):
         ready = queue.Queue()
         errors = queue.Queue()

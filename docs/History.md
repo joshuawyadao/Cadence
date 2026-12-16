@@ -1,6 +1,6 @@
 # Local history on Mac
 
-Saturday reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). It does not request HealthKit access, contact a server, run Workout Sync or write coach workbooks.
+Saturday reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. The optional [HealthKit receiver](HealthSync.md) accepts one update from iPhone and regenerates the same reports. Neither path runs Workout Sync or writes coach workbooks.
 
 ## Run a review
 
@@ -48,11 +48,12 @@ Apple Health can include a food record on its own and again inside a correlation
 
 ## What happens on import
 
-- Each input family has one current snapshot. A matching SHA-256 digest leaves it unchanged. A changed file replaces that family's entire snapshot, including corrections and deletions. **A shorter export removes older observations from that snapshot.** Omitted families stay in place. Keep the originals to rebuild. A failed parse or empty import rolls back the supplied batch.
-- SQLite stores the file hash and import time, source names, original units, normalized values and available record identifiers. Apple timestamps retain their original offsets and named time zone when available. Workbook totals and workouts use source calendar dates. No time zone is inferred.
+- Each manual input family has one current snapshot. A matching SHA-256 digest leaves it unchanged. A changed file replaces that family's entire snapshot, including corrections and deletions. **A shorter export removes older observations from that snapshot.** Omitted families stay in place. Keep the originals to rebuild. A failed parse or empty import rolls back the supplied batch.
+- HealthKit changes are separate from full imports. For each metric, source name and day with live samples, the live records take precedence over XML. A day remains covered even after deletion of its final live sample. Matching UUIDs also suppress stale XML rows after a move or deletion. Other XML days stay available. Keep the original exports for older dates and additional metrics.
+- SQLite stores the file hash and import time, source names, original units, normalized values and available record identifiers. Apple XML timestamps retain their original offsets and named time zone when available. HealthKit uses sample time zone metadata or the phone’s current zone. Workbook totals and workouts use source calendar dates without an inferred time zone.
 - Within an Apple source and metric, repeated sync IDs or UUIDs count once. Without an ID the reader compares start, end, normalized value and unit. Conflicting values under one ID withhold the affected day. Without identifiers, identical events cannot be distinguished from duplicates. Different apps are never added together. The source name may represent multiple devices.
 - For each source, sum daily intake and activity, average repeated measurements, and merge overlapping intervals of sleep ending on the same date. This is sleep by interval end date, not a reconstruction of whole nights. Other samples use the start date. Withhold ambiguous overlapping movement, energy and workout intervals. Distinct Food Log rows count as individual items. For repeated Quick Export cells on a date, the last valid entry wins. Check the report for skipped records and unsupported units.
-- The report selects one source per metric. Prefer a comparable series, then more weeks in the less-covered half, then more usable days, then Apple Health. Missing days remain unknown. A weekly average or half-period average gives each logged day equal weight. The provisional minimum for comparison is data in three of six weeks in each half. Below that threshold show the latest logged week as a snapshot. Inspect day counts even when this threshold is met.
+- The report selects one source per metric. Prefer a comparable series, then more weeks in the less-covered half, then more usable days, then Apple Health and finally a series with live data in this period. Missing days remain unknown. A weekly average or half-period average gives each logged day equal weight. The provisional minimum for comparison is data in three of six weeks in each half. Below that threshold show the latest logged week as a snapshot. Inspect day counts even when this threshold is met.
 
 ## Check the result
 

@@ -1,6 +1,6 @@
 # Saturday dashboard
 
-Saturday is a SwiftUI app for macOS 14+ and iOS 17+. It reads a private summary generated on the Mac. It has no network service or live HealthKit connection.
+Saturday is a SwiftUI app for macOS 14+ and iOS 17+. It reads a private summary generated on the Mac. You can open the summary manually or receive it on iPhone during an [Apple Health sync](HealthSync.md).
 
 ## Mac
 
@@ -16,7 +16,11 @@ open .build/DerivedData/Build/Products/Release/Saturday.app
 
 ## iPhone
 
-Choose an iPhone simulator in Xcode, or select your signing team for your own physical device. Run the Saturday target. Use **Choose summary** to open a copy of Saturday.json in Files. Transfer only to a device you control and choose local storage for the copy. A manually opened file stays in memory for that session. Reopen it after relaunching. There is no automatic device transfer.
+Choose an iPhone simulator in Xcode, or select your signing team for your own physical device. Run the Saturday target.
+
+For HealthKit, follow the [pairing guide](HealthSync.md). Use **Sync Apple Health** on the opening screen or the heart icon in the toolbar. A successful transfer opens the updated review. The Mac app can reload it with ⌘R. Both manual and received summaries pass the same coverage checks.
+
+For a manual transfer, use **Choose summary** to open a copy of Saturday.json in Files. Transfer only to a device you control and choose local storage for the copy. Both kinds of review stay in memory for that session. After relaunching, open a file or sync again.
 
 The summary contains personal information, including dates, source labels, weekly averages, training counts, exercise names and matched loads. Keep it outside Git alongside the private database and HTML review. The app has no built-in sample history. An unreadable or incompatible file leaves the previous review intact. The private summary is generated with account-only permissions on the Mac. Protect any additional copies you make.
 
@@ -65,8 +69,10 @@ Run `python3 -m unittest discover -v` in the [history environment](History.md). 
 ```sh
 xcodebuild -project Saturday.xcodeproj -scheme Saturday -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/DerivedData \
-  CODE_SIGNING_ALLOWED=NO build
+  build
 ```
+
+Keep simulator signing enabled when testing HealthKit so Xcode embeds the simulated app identifier and entitlement. Run `sh tests/check_health_sync.sh` for a local encrypted transfer with synthetic changes.
 
 The native check exercises clicks on charts, target indicators and the full disclosure row in a transparent AppKit test window. It checks pin swaps, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories using synthetic inputs. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
 

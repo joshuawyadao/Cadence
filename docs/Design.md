@@ -2,7 +2,7 @@
 
 Saturday is a personal health and fitness dashboard for a weekly review. It should make longer trends easy to see, show the evidence behind each conclusion, and help prepare questions for a coach. Its four guiding questions are whether strength, body composition, fitness, and recovery are improving.
 
-The initial product direction is a native Apple experience with a private local database. Historical files on Mac come first. An iPhone companion may later collect permissioned HealthKit data and support quick reviews. Platform support, permissions, health data storage rules, and any cross-device sync approach require verification before implementation. A hosted backend is outside the initial import.
+The native app uses a private local database on Mac. The iPhone reads four optional HealthKit measures and exchanges changes for a weekly review through a [user-started local connection](HealthSync.md). The Mac keeps raw history and the phone keeps protected query progress. No hosted service or cloud storage is required.
 
 ## Review and layout
 
@@ -48,4 +48,4 @@ MacroFactor Workout Bridge remains an independent local Mac utility for validate
 
 Workout sync requires installation, sign-in, the correct export range and weights in pounds, macOS Accessibility permission, and a successful test export before scheduling. Scheduled operation also depends on a Mac that is awake, signed in, and unlocked. Manual sync and file import must remain available. Require an explicit coach workbook preview. Save a new copy only after approval and never send it automatically.
 
-Later phases add the dashboard and muscle map, incremental updates with stale-data warnings and retries, short evidence-backed insights, and longer monthly and annual reviews. Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.
+Later work adds scheduled updates, stale-data warnings and retries, short evidence-backed insights, and longer monthly and annual reviews. Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.

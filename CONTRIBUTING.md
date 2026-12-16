@@ -26,9 +26,9 @@ the range in `requirements.txt` when updating their wheel hashes.
 
 ## Work with synthetic data
 
-Run `sh tests/check_dashboard.sh` on Mac for the Swift summary checks and synthetic layouts. See the [dashboard guide](docs/Dashboard.md) for the native build steps.
+Run `sh tests/check_dashboard.sh` on Mac for the Swift summary checks and synthetic layouts. Run `sh tests/check_health_sync.sh` to exercise the Swift client against a temporary Python TLS receiver on loopback. The Python suite also needs loopback sockets and `/usr/bin/openssl`. See the [dashboard guide](docs/Dashboard.md) for the native build steps.
 
-- Keep all personal files outside the checkout, including the original project handoff, previews, device exports, generated reports and coach workbooks.
+- Keep all personal files outside the checkout, including the original project handoff, previews, device exports, generated reports and coach workbooks. Never share a pairing code or paste one into a bug report.
 - Invent examples from scratch. Even a small extract with names removed can reveal personal details through timestamps, routes or device identifiers.
 - Use fictional values in bug reports and screenshots. Describe coverage problems with a small example, such as two records representing the same workout or a day with no food log.
 - Preserve the independent Bridge workflow. Workbook changes must remain subject to explicit review and approval.

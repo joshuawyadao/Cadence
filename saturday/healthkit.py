@@ -5,10 +5,11 @@ from hashlib import sha256
 import json
 import math
 import re
+import unicodedata
 from uuid import UUID
 
 UNITS = {"steps": "count", "weight": "lb", "resting_hr": "bpm", "sleep": "h"}
-STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)")
+STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d\d:[0-5]\d)")
 
 
 def revision(db):
@@ -58,8 +59,8 @@ def _changes(batch):
                 continue
             for name in ("source", "zone"):
                 text = row[name]
-                _require(isinstance(text, str) and 0 < len(text) <= 256
-                         and text.strip() and text.isprintable())
+                _require(isinstance(text, str) and 0 < len(text) <= 256 and text.strip()
+                         and all(c.isprintable() or unicodedata.category(c) == "Zs" for c in text))
             start, end = _timestamp(row["start"]), _timestamp(row["end"])
             value = row["value"]
             _require(end >= start and row["unit"] == UNITS[metric]
@@ -80,6 +81,7 @@ def apply_update(db, payload):
              {"version", "id", "parent", "samples", "deleted"})
     _require(type(batch["version"]) is int and batch["version"] == 1)
     _require(isinstance(batch["samples"], list) and isinstance(batch["deleted"], list))
+    _require(len(batch["samples"]) + len(batch["deleted"]) <= 200_000)
     current = revision(db)
     key = _identifier(batch["id"])
     digest = sha256(payload).hexdigest()

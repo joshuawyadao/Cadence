@@ -1,5 +1,6 @@
 """Keep one-time pairing credentials off disk and out of redirected output."""
 
+import shutil
 import subprocess
 import sys
 
@@ -16,8 +17,8 @@ def present(pairing):
     if not sys.stdout.isatty():
         raise ValueError("Run --receive in a private terminal without redirecting its output.")
     print("\033[?1049h\033[H", end="")
-    print("On your iPhone, open Saturday → Apple Health → Scan code.")
-    print("Only pair your own devices. This code gives access to the review for five minutes.")
+    print("On iPhone, open Saturday → Sync Apple Health.")
+    print("Keep this code private. It grants access to the review for five minutes.")
     try:
         import qrcode
     except ImportError:
@@ -25,5 +26,11 @@ def present(pairing):
     else:
         qr = qrcode.QRCode(border=4)
         qr.add_data(pairing)
-        qr.print_ascii(tty=True)
+        side = len(qr.get_matrix())
+        width, height = shutil.get_terminal_size()
+        rows = (side + 1) // 2 + 6
+        if width >= max(80, side) and height >= rows:
+            qr.print_ascii(tty=True)
+        else:
+            print(f"Paste the code below, or resize to 80 columns × {rows} rows and restart for QR.")
     print(pairing, flush=True)

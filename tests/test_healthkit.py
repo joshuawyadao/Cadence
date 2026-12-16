@@ -92,7 +92,8 @@ class HealthKitTests(unittest.TestCase):
                    b'{"id":"x","id":"y"}', b"{"]
         for changes in (dict(value=float("nan")), dict(value=-1), dict(unit="kg"), dict(zone=""),
                         dict(value=True), dict(metric="bogus"), dict(start="2024-03-30T05:00:00"),
-                        dict(end="2024-01-01T00:00:00Z"), dict(source="bad\nsource"), dict(id="bad")):
+                        dict(start="2024-03-30T05:00:00+00:60"), dict(end="2024-01-01T00:00:00Z"),
+                        dict(source="bad\nsource"), dict(id="bad")):
             invalid.append(batch(current, [a, sample(**changes)]))
         for payload in invalid:
             with self.subTest(payload=payload), self.assertRaises(ValueError):
@@ -118,7 +119,7 @@ class HealthKitTests(unittest.TestCase):
 
     def test_review_is_private_and_failed_generation_does_not_advance(self):
         report, summary = self.folder / "Saturday.html", self.folder / "Saturday.json"
-        row = sample(source="Example’s iPhone")
+        row = sample(source="Example’s\u00a0iPhone")
         payload = batch(samples=[row])
         with patch("saturday.__main__.snapshot", side_effect=ValueError("bad summary")):
             with self.assertRaises(ValueError):
