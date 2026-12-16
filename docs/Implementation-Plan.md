@@ -1,19 +1,18 @@
 # Plan
 
-Support MacroFactor’s all-time workbook and verify the private Saturday review against both historical exports.
+Run Saturday’s synthetic import and dashboard checks on GitHub so broken changes are visible before merge.
 
 ## Scope
-- In: Daily workbook sheets, Apple Health coverage, source selection, local refresh and independent checks.
-- Out: Changes to Bridge, live sync, medical interpretation and publishing records or reports.
+- In: Read-only push and pull request CI, Python 3.11, workbook support, pinned public Bridge parser source and contributor instructions.
+- Out: Private data, real integrations, deployments, changes to Bridge and changes to repository rules.
 
 ## Action items
-- [x] Inspect the workbook layout, existing readers, docs/History.md and synthetic tests.
-- [x] Read daily totals separately from individual food entries and skip ambiguous empty days.
-- [x] Check source overlap, dates, partial periods and gaps before displaying trends.
-- [x] Extend synthetic tests for the new layout, duplicate sources and missing values.
-- [x] Update docs/History.md with format support, assumptions and limitations.
-- [x] Run the full unittest suite, refresh private SQLite and HTML, compare source values and repeat the import.
-- [x] Review git diff --check and publication scope before saving only code, docs and synthetic tests.
+- [x] Review docs/Design.md, docs/History.md, CONTRIBUTING.md and the synthetic tests.
+- [x] Pin GitHub actions, public Bridge source and the workbook reader used in CI.
+- [x] Run discovery with temporary storage outside Git and fail on an empty or skipped suite.
+- [x] Exercise the existing synthetic cases and verify missing Bridge support fails CI. Reuse the application tests because only CI behavior changes.
+- [x] Document the local equivalent and privacy limits in CONTRIBUTING.md.
+- [x] Verify the diff, push the branch and check the exact hosted run before recommending enforcement.
 
 ## Open questions
 - None

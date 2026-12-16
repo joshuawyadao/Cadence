@@ -1,0 +1,39 @@
+name: Saturday
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: CI Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the public workout parser
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: joshuawyadao/MacroFactor-Workout-Bridge
+          ref: 61713ac793bdad58a5ea7cc95e55c0ab9348b1d7
+          path: .ci-bridge
+          sparse-checkout: src/macrofactor_bridge
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Install verified workbook dependencies
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt
+          python -m pip check
+      - name: Run synthetic imports and dashboard tests
+        env:
+          TMPDIR: ${{ runner.temp }}
+          PYTHONPATH: ${{ github.workspace }}/.ci-bridge/src
+        run: |
+          python -m compileall -q saturday tests tools
+          python -B -m tools.verify
