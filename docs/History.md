@@ -1,6 +1,6 @@
 # Local history on Mac
 
-Saturday reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. The optional [HealthKit receiver](HealthSync.md) accepts one update from iPhone and regenerates the same reports. Neither path runs Workout Sync or writes coach workbooks.
+Saturday reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. With [automatic HealthKit sync](HealthSync.md), the Mac app receives changes from a paired iPhone and updates the same database and reports. Neither path runs Workout Sync or writes coach workbooks.
 
 ## Run a review
 
@@ -23,6 +23,8 @@ python3 -m saturday
 ```
 
 Open `~/Library/Application Support/Saturday/Saturday.html` locally. The default window ends on the most recent Saturday, including today if Saturday. Pass `--ending YYYY-MM-DD` with an earlier Saturday to inspect a specific period. Saturday replaces the HTML report and the adjacent `Saturday.json` summary each time. The `history.sqlite` database also contains personal records. All three files are protected by account permissions, with no application-level encryption. Avoid syncing or sharing this directory.
+
+An unchanged sync keeps the current revision and reuses up-to-date reports. If reports are missing, outdated or set to an earlier Saturday, the next sync rebuilds them through the latest Saturday. Save any past review you want to keep in a separate private location. Quit Saturday on the Mac before making a backup or running a manual import to avoid overlapping updates. Reopen it afterward to resume sync.
 
 ## Export checklist
 

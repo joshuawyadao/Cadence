@@ -4,9 +4,10 @@ Saturday is a SwiftUI app for macOS 14+ and iOS 17+. It reads a private summary 
 
 ## Mac
 
-1. Follow the [history guide](History.md) to import exports. With an existing Saturday database, run `python3 -m saturday` in this checkout to regenerate both reports. Use `--ending YYYY-MM-DD` to choose a past Saturday.
-2. Open `Saturday.xcodeproj` in Xcode, choose the Saturday scheme and My Mac, then Run. For a local command-line build, use the commands below.
-3. The local Mac build opens `~/Library/Application Support/Saturday/Saturday.json`. Use **Open summary** (⌘O) for another file. **Load latest local review** (⌘R) returns to the default file after a new import. Reloading never runs an import.
+1. Open `Saturday.xcodeproj` in Xcode, choose the Saturday scheme and My Mac, then Run. The commands below are an optional local build alternative.
+2. For automatic updates, choose **iPhone sync → Pair iPhone** and follow the [pairing guide](HealthSync.md). The Mac app includes the history code and uses an installed Python 3.11 or newer. **Open Saturday when I log in** is optional.
+3. For manual imports, follow the [history guide](History.md). With an existing database, `python3 -m saturday` regenerates both reports. Use `--ending YYYY-MM-DD` to choose a past Saturday.
+4. The Mac opens `~/Library/Application Support/Saturday/Saturday.json` and refreshes it after a paired update. **Open summary** (⌘O) keeps another file on screen until you return to **Load latest local review** (⌘R). Reloading never runs an import.
 
 ```sh
 xcodebuild -project Saturday.xcodeproj -scheme Saturday -configuration Release \
@@ -18,9 +19,9 @@ open .build/DerivedData/Build/Products/Release/Saturday.app
 
 Choose an iPhone simulator in Xcode, or select your signing team for your own physical device. Run the Saturday target.
 
-For HealthKit, follow the [pairing guide](HealthSync.md). Use **Sync Apple Health** on the opening screen or the heart icon in the toolbar. A successful transfer opens the updated review. The Mac app can reload it with ⌘R. Both manual and received summaries pass the same coverage checks.
+On a signed iPhone, use **Sync Apple Health** on the opening screen or the toolbar heart. Scan the code shown in the Mac app and choose **Pair and sync automatically**. The latest verified review opens on both devices and stays available offline on iPhone. Open the heart to see **Last sync**, **Sync now** or **Disconnect Mac**. See the [pairing guide](HealthSync.md) for background timing and recovery.
 
-For a manual transfer, use **Choose summary** to open a copy of Saturday.json in Files. Transfer only to a device you control and choose local storage for the copy. Both kinds of review stay in memory for that session. After relaunching, open a file or sync again.
+For a manual transfer, use **Choose summary** to open a copy of Saturday.json in Files. Transfer only to a device you control and choose local storage for the copy. A manually opened file stays on screen for the session. Choose **Open synced review** in Apple Health to return to the paired review. All summaries pass the same coverage checks.
 
 The summary contains personal information, including dates, source labels, weekly averages, training counts, exercise names and matched loads. Keep it outside Git alongside the private database and HTML review. The app has no built-in sample history. An unreadable or incompatible file leaves the previous review intact. The private summary is generated with account-only permissions on the Mac. Protect any additional copies you make.
 
@@ -72,7 +73,7 @@ xcodebuild -project Saturday.xcodeproj -scheme Saturday -configuration Debug \
   build
 ```
 
-Keep simulator signing enabled when testing HealthKit so Xcode embeds the simulated app identifier and entitlement. Run `sh tests/check_health_sync.sh` for a local encrypted transfer with synthetic changes.
+Keep simulator signing enabled so Xcode embeds the simulated app identifier and HealthKit entitlements. Run `sh tests/check_paired_sync.sh` and `sh tests/check_health_sync.sh` for encrypted transfers with synthetic changes. Verify HealthKit background delivery on a physical device.
 
 The native check exercises clicks on charts, target indicators and the full disclosure row in a transparent AppKit test window. It checks pin swaps, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories using synthetic inputs. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
 

@@ -26,7 +26,7 @@ the range in `requirements.txt` when updating their wheel hashes.
 
 ## Work with synthetic data
 
-Run `sh tests/check_dashboard.sh` on Mac for the Swift summary checks and synthetic layouts. Run `sh tests/check_health_sync.sh` to exercise the Swift client against a temporary Python TLS receiver on loopback. The Python suite also needs loopback sockets and `/usr/bin/openssl`. See the [dashboard guide](docs/Dashboard.md) for the native build steps.
+On Mac, run `sh tests/check_dashboard.sh` for Swift summary checks and synthetic layouts. Run `sh tests/check_paired_sync.sh` for Bonjour discovery, encrypted pairing, scheduling, reconnects, offline review recovery and revocation. It uses ephemeral credentials, a temporary home and the bundled history code with Python 3.11+. Allow local networking for this test. Run `sh tests/check_health_sync.sh` for the one-time Python TLS receiver on loopback. The Python suite also needs loopback sockets and `/usr/bin/openssl`. See the [dashboard guide](docs/Dashboard.md) for native builds and the [pairing guide](docs/HealthSync.md#verify) for physical-device checks.
 
 - Keep all personal files outside the checkout, including the original project handoff, previews, device exports, generated reports and coach workbooks. Never share a pairing code or paste one into a bug report.
 - Invent examples from scratch. Even a small extract with names removed can reveal personal details through timestamps, routes or device identifiers.

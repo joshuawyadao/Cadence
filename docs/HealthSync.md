@@ -1,45 +1,52 @@
 # Sync Apple Health with Saturday
 
-Use this when your iPhone and Mac are on the same trusted Wi-Fi network. You start each transfer. Saturday reads the measures you allow, updates local Mac history and opens the returned review on your phone. **Keep the pairing code private.** Someone who can use it can change the Mac history and receive the entire review, including nutrition and lifts.
+Pair once in Saturday. Your iPhone reads the Apple Health measures you allow and sends changes to the Mac. The Mac updates your history and returns the weekly review, including any workouts and nutrition already imported. Both dashboards refresh automatically. The iPhone keeps the last verified review available offline.
 
-## First setup
+## Pair once
 
-1. On Mac, follow the [history guide](History.md) to create and activate a Python 3.11+ virtual environment. Run `python3 -m pip install -r requirements.txt` in it for terminal QR codes. The receiver uses macOS OpenSSL. A first sync can start an empty database. Existing files and older records can be imported separately.
-2. Open `Saturday.xcodeproj` in Xcode. For your iPhone, select a signing team and an app identifier provisioned for HealthKit. Keep the iOS HealthKit entitlement and privacy descriptions enabled. Build and run Saturday on your iPhone. The Mac target needs no HealthKit access.
-3. Before the first update to an existing history, keep a private local backup of `~/Library/Application Support/Saturday` with imports stopped. Avoid cloud-synced folders and this checkout.
+1. Run the [updated Saturday apps](Dashboard.md) on both devices. On Mac, install Python 3.11 or newer if needed. The app looks for `python3` in `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. It includes the history code and needs no active Terminal window or virtual environment. On iPhone, use a signing team and app identifier with [HealthKit and Background Delivery](https://developer.apple.com/documentation/Xcode/configuring-healthkit-access) enabled.
+2. Connect both devices to the same trusted Wi-Fi network. Allow local network access on each and incoming connections on the Mac if prompted. A new history can start with the first sync. If you already have history, consider making a private backup of `~/Library/Application Support/Saturday` with imports stopped.
+3. **Mac** — Choose **iPhone sync → Pair iPhone**. Keep the sheet open. The code expires after five minutes. Only show it to your own iPhone. Anyone who pairs can update your history and receive the entire review.
+4. **iPhone** — Choose **Sync Apple Health** or the toolbar heart, then **Scan code**. Allow camera access or paste the full text code from the Mac. Tap **Pair and sync automatically** and choose read access for weight, steps, sleep and resting heart rate. Clear any clipboard copy.
+5. Check **Last sync** on the phone. On the Mac, optionally enable **Open Saturday when I log in**. Approve the login item in System Settings if prompted. Keep the app in a stable location.
 
-## Update the review
+An earlier Terminal transfer used a disposable code. To upgrade, use the in-app code once with the same iPhone installation and Mac database. Your saved progress carries over.
 
-1. In a private Terminal window, activate the environment in the Saturday checkout. Run the following command.
+## When updates happen
 
-   ```sh
-   python3 -m saturday --receive
-   ```
+- Keep Saturday running on an awake Mac on the same local network. The pairing sheet can close. Saturday finds the Mac through Bonjour, including after its network address changes. Quitting the Mac app pauses transfers until it reopens.
+- Your iPhone checks when Saturday becomes active, then about every two minutes while active. A failed foreground check retries after about 30 seconds. **Sync now** starts a check immediately.
+- Saturday also requests [hourly HealthKit background delivery](https://developer.apple.com/documentation/HealthKit/HKHealthStore/enableBackgroundDelivery%28for%3Afrequency%3AwithCompletion%3A%29) for changes. iOS controls timing. A locked phone can defer access to protected data. Open Saturday on your unlocked phone to catch up after time offline or missed background delivery.
+- **Last sync** is the last successful exchange. The review ends on the most recent Saturday, inclusive. Later days appear in the next review. If you opened a file manually, return to **Open synced review** on iPhone or press **⌘R** on Mac to see the current review.
+- The initial read starts on the Sunday 26 weeks before the current week in the phone’s time zone. Further reads keep that lower bound and track changes separately for each measure. For older records, other Apple measures, workouts and nutrition, use [file imports](History.md).
 
-   Saturday tries the Mac’s `en0` address. For a different interface, pass its private IPv4 address, for example `python3 -m saturday --receive 192.168.1.20`. Allow local network access if prompted. If Terminal is too small for a QR code, paste the text code or enlarge the window and restart the receiver.
-2. On iPhone, tap **Sync Apple Health** or the toolbar heart. Choose **Scan code** and point the camera at your own Mac’s code. You can also paste the entire text code. Clear any clipboard copy afterward. Check the Mac address, then tap **Sync with Mac**.
-3. Choose read access for weight, steps, sleep and resting heart rate as desired. Allow local network access. Keep the devices awake and unlocked. The receiver closes after the update or after five minutes waiting for a transfer. Control-C stops the receiver.
-4. Check the review dates and sources on iPhone. Open Saturday on Mac or press **⌘R** to load the regenerated summary. The review ends on the latest Saturday, inclusive. More recent days enter the next review. Open a card to see logged dates and gaps.
+## Disconnect or troubleshoot
 
-Start a fresh receiver for each update. The opening date is the Sunday 26 weeks before the start of the first sync week, in the phone’s time zone. Subsequent reads use that same lower bound and a separate HealthKit query anchor for each measure. The 26 weeks limit the **initial** read. Older Apple history and additional measures still use [full exports](History.md). Workout and nutrition imports remain separate. There is no background collection or unattended listener.
+Choose **Disconnect iPhone** on Mac or **Disconnect Mac** on iPhone to stop sync. Each deletes its own pairing key. Disconnect on both devices before pairing again. The phone also stops Health observers and removes the saved review. It retains query progress for the same history. Your Mac database and reports remain intact. You can change the login item separately.
 
-## Data and recovery
+- **Waiting for your Mac.** Check that the Mac is awake, Saturday is running, and both devices allow [local network access](https://developer.apple.com/documentation/Technotes/tn3179-understanding-local-network-privacy). Some guest networks block connections between devices. Check the Mac’s **iPhone sync** panel for a runtime or database error. Use **Retry** if the receiver stopped.
+- **Interrupted update.** The phone checks the Mac’s last committed revision on the next connection. A lost or invalid response leaves the previous verified review available. If only the Mac shows a pairing after setup was interrupted, disconnect there and pair again.
+- **Different history.** One phone installation follows one Mac history. An unfamiliar revision stops sync to avoid combining unrelated histories. Check for the original database and phone installation. After reinstalling or losing sync progress, keep the old history private and use manual imports or start a separate history from the original exports with a fresh phone installation. Do not remove the old database until you have verified the replacement.
+- **Large updates.** The phone limits a batch to 200,000 changes and 64 MiB encoded. Use the manual file workflow if the limit is exceeded.
+
+## Data and privacy
+
+Saturday uses a local encrypted connection with a temporary invitation key. After pairing, a separate random key in each device’s local Keychain authenticates subsequent TLS connections. The QR code expires on use or when you close the pairing sheet. Bonjour advertises a random service identifier. Saturday uses no hosted service.
+
+The Mac keeps records, identifiers, sources, timestamps and revisions in its local database under account permissions without application-level encryption. Keep that folder private. The iPhone stores protected query progress and the latest paired review in an app folder excluded from backup. Saturday saves no camera frames, pairing codes or duplicate database of raw samples on the phone. Pins, targets and week markers stay local to each device.
 
 - **Read access.** Saturday requests no HealthKit writes. An empty result can mean no data or restricted access. Check Saturday’s access in Health. Changing access stops future reads of that type. It does not erase previously imported records. See [Apple’s authorization guidance](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data).
 - **Corrections.** The Mac validates the version, parent revision, sample UUIDs, units, finite values and offset timestamps before committing a batch. HealthKit uses pounds, counts, beats per minute and hours asleep. Sleep uses the interval end day and merges overlapping asleep stages. Other samples use the start day. The reader uses the sample’s time zone when available and otherwise the phone’s current zone. The [history guide](History.md) describes XML overlap and source selection.
 - **Missing information.** A deletion can suppress a stored UUID or a day previously covered by the live source. A deleted XML-only record without a matching UUID or a previously covered day may remain visible. [HealthKit deletion notices are temporary](https://developer.apple.com/documentation/healthkit/hkdeletedobject). Long gaps between updates can miss changes. Compare evidence against Health if dates look wrong.
-- **Interrupted transfer.** Get a fresh code from the same Mac and retry. The next pairing identifies the Mac’s committed revision even if the last response was lost. A failed review check leaves the previous phone review open. If the database committed but writing a report failed, run `python3 -m saturday` after resolving the file error.
-- **Different history.** One phone installation follows one Mac history. An unfamiliar revision stops sync to avoid combining unrelated histories. Check for the original database and phone installation. After reinstalling or losing sync progress, keep the old history private and use manual imports or start a separate history from the original exports with a fresh phone installation. Do not remove the old database until you have verified the replacement.
-- **Large updates.** The phone limits a batch to 200,000 changes and 64 MiB encoded. Use the manual file workflow if the limit is exceeded.
 
-## Privacy
+## Optional one-time transfer
 
-The receiver binds one private IPv4 address on a temporary port. Each pairing has a fresh TLS certificate and random secret. The phone checks the certificate fingerprint before uploading, refuses redirects and uses an ephemeral network session. The Mac retains the records, identifiers, source names, timestamps and revision history in its local database, protected by account permissions without application-level encryption. Keep that folder private. Saturday uses no hosted service.
+An unpaired phone can still use the [history environment](History.md) and `python3 -m saturday --receive` on Mac. Install the requirements for Terminal QR codes. The receiver uses macOS OpenSSL and tries the Mac’s `en0` address. For another interface, pass a private address such as `python3 -m saturday --receive 192.168.1.20`.
 
-The phone keeps protected query anchors and revisions in an app directory excluded from backup. The received summary stays in memory for this session. The app does not save the pairing code, camera frames or a second database of raw samples. Pins, targets and week markers stay local to each device.
+Scan or paste the Terminal code, check the address and tap **Sync once**. Each transfer uses a fresh certificate fingerprint and secret. The receiver stops after one update or five minutes waiting. Control-C stops it early. The phone keeps this review in memory for the session. Use **⌘R** to refresh the Mac dashboard. This path leaves automatic sync off.
 
 ## Verify
 
-Run `sh tests/check_health_sync.sh` on Mac for a synthetic encrypted round trip, including a wrong pin, lost response and deletion. See [Contributing](../CONTRIBUTING.md) for the Python suite.
+Run `sh tests/check_paired_sync.sh` on Mac for synthetic pairing, reconnects, retry timing, observer completions, recovery and disconnect. Run `sh tests/check_health_sync.sh` for the one-time transfer. See [Contributing](../CONTRIBUTING.md) for the Python suite.
 
-On a signed test iPhone with a separate test history, check limited permissions, an unchanged repeat, a correction, a deletion and a cancelled transfer. Confirm that unreadable measures stay missing, totals do not double, the Mac and phone agree on review dates, and manual file opening still works. Never put pairing codes or real health records in test results.
+On a signed test iPhone with a separate history, check the camera, limited read access, first pairing, a correction, a deletion and an unchanged update. Restart both apps and verify reconnection without a code. Test background delivery on the device, offline viewing, Mac sleep and wake, login launch if enabled and disconnect. Check that totals do not double, unreadable measures stay missing and both reviews agree on dates. Never include codes or personal health records in test results.
