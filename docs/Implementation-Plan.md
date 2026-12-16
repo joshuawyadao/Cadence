@@ -8,8 +8,8 @@ Let Saturday pair an iPhone and Mac once, discover the trusted Mac locally and r
 
 ## Action items
 - [x] Inspect the current transfer, history, dashboard, verification and Apple platform contracts.
-- [ ] Add a bounded, authenticated local connection with Bonjour discovery and a one-time pairing exchange that retires the displayed secret.
-- [ ] Bundle the existing local history engine for the Mac app, validate revisions and avoid generating new history on unchanged checks.
+- [x] Add a bounded, authenticated local connection with Bonjour discovery and a one-time pairing exchange that retires the displayed secret.
+- [x] Bundle the existing local history engine for the Mac app, validate revisions and avoid generating new history on unchanged checks.
 - [ ] Restore trusted connections on launch, allow revocation, show status and refresh the Mac review after accepted updates.
 - [ ] Add foreground retries and HealthKit background delivery with safe completions, protected iPhone review caching and manual fallback.
 - [ ] Test repeat sync without a code, stale and mismatched credentials, lost responses, offline recovery and revocation with synthetic inputs.
