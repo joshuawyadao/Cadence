@@ -1,22 +1,20 @@
 # Plan
 
-Address Phase 2 review findings by validating summary coverage before display and matching rowing movements without confusing unrelated words.
+Add incremental HealthKit updates to Saturday’s private history and return a refreshed review to iPhone during a user-started local transfer.
 
 ## Scope
-- In: Native summary consistency, exercise classification, regression cases and clearer target test diagnostics.
-- Out: Changes to user records, workout logging, Bridge behavior, review policy and merging into main.
+- In: Phase 3A transactional updates, corrections, deletions and replay protection alongside full imports, plus Phase 3B read-only HealthKit access for weight, steps, sleep and resting heart rate and a one-use Mac connection.
+- Out: Scheduled sync, hosted storage, HealthKit writes, MacroFactor automation, coach workflow changes and personal data in tests.
 
 ## Action items
-- [x] Trace the summary producer, Swift loader, chart and strength consumers, existing checks and docs/Dashboard.md.
-- [x] Reproduce inconsistent day counts and dates, one-week comparisons and false row matches using synthetic inputs.
-- [x] Align accepted totals, dates and comparison eligibility with the exported weekly coverage, including one-week snapshots and odd ranges.
-- [x] Correct rowing term detection and preserve common plural and hyphenated movements.
-- [x] Extend tests/CheckDashboard.swift and tests/test_dashboard.py and identify failing input values in target checks.
-- [x] Document the validation and matching behavior in docs/Dashboard.md.
-- [x] Run the Swift harness, both Xcode builds, python3 -B -m tools.verify and git diff --check before pushing for fresh CI and review.
-
-## Verification
-The Swift harness accepted one-week and five-week histories and rejected all six inconsistent summaries. Both macOS Release and iOS Simulator Debug built successfully. The Mac signature check and all 26 Python tests passed, including the Bridge integration and whole-word rowing cases.
+- [x] Inspect the dashboard, SQLite and import contracts, existing verification and Apple’s HealthKit authorization, query and local networking guidance.
+- [ ] Add a versioned change batch, atomic SQLite history and revision updates, and explicit rules for overlap with historical Apple exports.
+- [ ] Test retries, corrections, deletions, partial access, invalid batches, source selection and unchanged manual imports using synthetic records.
+- [ ] Connect iPhone read authorization and anchored queries to the dashboard, protecting per-type progress until the Mac accepts an update.
+- [ ] Add a single-use local Mac receiver with a fresh certificate, a pairing secret and a validated review response. Keep manual review loading available.
+- [ ] Exercise the Swift and Python contract, lost acknowledgments, invalid pairing and a real encrypted loopback transfer with synthetic data.
+- [ ] Update README.md, docs/Design.md, docs/History.md, docs/Dashboard.md and a focused sync guide covering setup, privacy, recovery and physical-device checks.
+- [ ] Run python3 -B -m tools.verify with Bridge, the Swift checks, both Xcode builds, entitlement and signature checks and git diff --check. Record device-only limits.
 
 ## Open questions
 - None
