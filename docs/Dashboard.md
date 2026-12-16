@@ -23,13 +23,28 @@ The summary contains personal information, including dates, source labels, weekl
 ## Reading a review
 
 - The dashboard starts at **12 weeks**. **All** starts on the Sunday of the first recorded workout week through the selected Saturday. When workouts are absent, it starts with the earliest health record through that date. The middle week of an odd range appears in weekly evidence and is excluded from both comparison averages.
-- **Health & recovery** starts with weight, steps, sleep and resting heart rate. Choose **Customize** to change a card or move it with the arrows. Choosing a measure already pinned swaps the two cards. Save to apply changes. **Reset to defaults** restores the four cards and clears the optional target when saved.
+- **Health & recovery** starts with weight, steps, sleep and resting heart rate. Choose **Customize → Cards** to change a card or move it with the arrows. Choosing a measure already pinned swaps the two cards. **Reset cards** restores the four defaults and keeps your targets. Save to apply changes.
 - Select a health card for its source, usable dates, partial weeks and logged-day counts. Weekly lines break at gaps. Each card scales to its own observed range. A comparison needs records in at least half of each side’s weeks, rounded up. Otherwise the card shows the latest logged week. Missing values stay missing.
 - Click anywhere on **Activity, nutrition & recovery** to expand or collapse it. Estimated expenditure comes first, followed by calorie intake and protein, when available and unpinned. A comparable expenditure trend also shows its recent daily average on the collapsed row.
-- Chart colors identify measures. An optional daily steps target adds a text label to the steps card. Green means the displayed average met the target and red means it fell short. The label stays neutral for partial reviews or when the displayed period averages fewer than five logged days per week. Leave the field blank to remove the target.
 - The strength counts refer to lifts. The four- and twelve-week views match reps in reserve. The longer views match reps without requiring effort, since older effort records can be sparse. Exercise and base weight must still match. Read the [comparison method](History.md) for how dates and medians are chosen.
 - Select a body region or use the named menu or List. One primary muscle is estimated per exercise using common movement terms. Unrecognized names appear under Other in the list and menu. Additional weighted exercises that meet the comparison rules remain visible. Opposing changes produce Mixed. No match means there is too little comparable evidence. Limited matches show a single-date warning.
 - The goal counts weeks with at least four distinct logged training days. The dashboard uses Sunday through Saturday. Coach weeks remain Monday through Sunday. Saturday does not change workouts or coach workbooks.
+
+## Personal targets
+
+Choose **Customize → Targets**, or select the status beneath a chart to put that measure first in the editor. Set **At least**, **At most** or **Range** and enter the values in the units shown. For durations, enter hours and minutes such as 7:30 or decimal hours such as 7.5. Range endpoints count as on target. Choose **No target** to remove one setting or **Clear targets** to clear the measures available in this review. **Save** applies changes. **Cancel** discards them.
+
+Each indicator compares the displayed average, rounded to the precision shown, with the current target. For example, a 12-week comparison uses the last six weeks. A snapshot uses its logged week. The chart keeps its own color even when the indicator changes.
+
+| Indicator | Meaning |
+| --- | --- |
+| Green check · On target | The average meets the minimum, stays under or at the maximum, or falls inside the range. |
+| Red down arrow · Below target | The average falls short of the minimum or lower bound. |
+| Red up arrow · Above target | The average exceeds the maximum or upper bound. |
+| Gray · No target set | No target has been chosen for this measure. |
+| Gray · Limited data | The review is partial, the final week has no readings, units differ, or the displayed average covers fewer than five logged days per week on average. |
+
+Existing daily steps goals carry forward as minimums. Other targets start unset. Reordering or unpinning a card preserves its target. Current targets apply to historical views too. Marking a cut or deload leaves targets unchanged.
 
 ## Weekly takeaway and context
 
@@ -39,7 +54,7 @@ Saturday divides the size of each qualifying change by its display threshold and
 
 Open **Week markers**, choose **Add** or **Edit** and select a cut, deload, new training block or travel. Uncheck a marker to remove it. Save to show a flag on every health chart and the label beside that week’s evidence. Markers leave calculations unchanged.
 
-The app calculates the takeaway locally. It stores the four pins, optional goal and markers in local app preferences. Markers follow the week-ending Saturday across ranges and files opened on that device. Keep this in mind if showing someone another summary. These preferences stay separate from the database, HTML report and Saturday.json. The app does not sync them between devices. The original HTML report retains its own layout.
+The app calculates the takeaway locally. It stores the four pins, optional targets and markers in local app preferences. Markers follow the week-ending Saturday across ranges and files opened on that device. Keep this in mind if showing someone another summary. These preferences stay separate from the database, HTML report and Saturday.json. The app does not sync them between devices. The original HTML report retains its own layout.
 
 ## Verification
 
@@ -51,6 +66,6 @@ xcodebuild -project Saturday.xcodeproj -scheme Saturday -configuration Debug \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-The native check also exercises clicks on the disclosure text, empty space, estimate and chevron in a transparent AppKit test window. It checks pin swaps, goal status, marker removal across ranges, weekly comparisons and short or incomplete histories using synthetic inputs.
+The native check exercises clicks on charts, target indicators and the full disclosure row in a transparent AppKit test window. It checks pin swaps, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories using synthetic inputs.
 
 For a manual check, switch periods, compare a weekly observation with its evidence, change a pin, add and remove a week marker, and compare a selected muscle in both Map and List. Check very large text, keyboard navigation and VoiceOver on the target devices.

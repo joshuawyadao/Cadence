@@ -100,7 +100,8 @@ struct Guide: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Weeks run Sunday through Saturday. All starts with your first workout, or the first health record when no workouts are available. The middle week of an odd range stays on the chart and is omitted from both averages.")
                     Text("Health & recovery").font(.headline)
-                    Text("Customize lets you pin four measures and optionally set a daily steps target. Colors identify the measures. Only a target you set adds a green or red steps label.")
+                    Text("Choose Customize to pin four measures or set targets. Select the status under any graph to edit that target directly. Choose At least, At most or Range. Choose No target to remove it, then Save.")
+                    Text("Chart colors identify each measure. The status compares the average shown on the card with your target. A green check means on target. A red arrow means above or below your target. Gray means no target or limited data.")
                     Text("Each measure uses a single source. A comparison needs logged days in at least half of the weeks on both sides. Otherwise you’ll see the latest logged week. A missing day stays unknown. A logged day may still be incomplete.")
                     Text("Select the weekly takeaway for its source and dates. It compares the last two weeks only with at least five logged days in each and a finished week. Otherwise you may see one week’s average. Select a card for the full range.")
                     Text("Week markers add flags to the charts. Open a card to see each flag’s label. To remove one, open Week markers, choose Edit for that week and uncheck it, then Save.")

@@ -20,23 +20,32 @@ struct CheckDashboard {
         precondition(period.metrics["steps"]?.compare == true)
         precondition(period.metrics["weight"]?.compare == false)
         precondition(period.metrics["sleep"]!.recent.average! > 7)
-        precondition(period.metrics["steps"]!.goalStatus(6000, period: period) == .met)
-        precondition(period.metrics["steps"]!.goalStatus(7000, period: period) == .below)
+        let minimum = MetricTarget(mode: .atLeast, value: 6000, unit: "count")
+        precondition(period.metrics["steps"]!.targetStatus(minimum, period: period) == .met)
+        let higher = MetricTarget(mode: .atLeast, value: 7000, unit: "count")
+        precondition(period.metrics["steps"]!.targetStatus(higher, period: period) == .below)
         let thin = Trend(title: "Steps", unit: "count", source: "Test", prior: Summary(average: nil, days: 0),
                          recent: Summary(average: 3000, days: 1), weeks: [Summary(average: 3000, days: 1)],
                          dates: [], compare: false, withheld: 0)
-        precondition(thin.goalStatus(7000, period: period) == .limited)
+        precondition(thin.targetStatus(higher, period: period) == .limited)
         precondition(Trend.duration(7.75) == "7 hr 45 min")
         precondition(Trend.duration(7.999) == "8 hr")
         checkTakeaways(period)
         var settings = CardSettings(raw: "invalid")
-        precondition(settings.pins == ["weight", "steps", "sleep", "resting_hr"] && settings.stepGoal == nil)
+        precondition(settings.pins == ["weight", "steps", "sleep", "resting_hr"] && settings.targets.isEmpty)
         precondition(settings.secondary(Array(period.metrics.keys)) == ["expenditure", "calories", "protein"])
         precondition(period.expenditurePreview(pins: settings.pins)?.contains("kcal/day · Last 6 weeks") == true)
         settings.replace(at: 0, with: "steps")
         settings.replace(at: 1, with: "expenditure")
         settings.replace(at: 3, with: "unknown")
-        settings.stepGoal = 6000
+        checkTargets(period, minimum)
+        settings.targets = [
+            "steps": minimum,
+            "sleep": MetricTarget(mode: .range, value: 8, upper: 9, unit: "h"),
+            "weight": MetricTarget(mode: .range, value: 162, upper: 168, unit: "lb"),
+            "resting_hr": MetricTarget(mode: .atMost, value: 60, unit: "bpm"),
+            "expenditure": MetricTarget(mode: .atLeast, value: 2500, unit: "kcal")
+        ]
         precondition(settings.pins == ["steps", "expenditure", "sleep", "resting_hr"])
         precondition(period.expenditurePreview(pins: settings.pins) == nil)
         precondition(settings.secondary(Array(period.metrics.keys)) == ["calories", "protein", "weight"])
@@ -59,6 +68,7 @@ struct CheckDashboard {
         _ = NSApplication.shared
         NSApp.finishLaunching()
         checkExpansionRow()
+        checkCardActions(period, minimum)
         for item in snapshot.periods {
             let content = DashboardContent(period: item, periods: snapshot.periods, width: 390,
                                            selection: .constant(item.id), expanded: .constant(true),
@@ -67,11 +77,12 @@ struct CheckDashboard {
             let image = ImageRenderer(content: content).cgImage
             precondition(image?.width == 390 && (image?.height ?? 0) > 500)
         }
-        for width in [1080, 390, 1000] {
+        settings.pins = CardSettings.defaults
+        for width in [1080, 390, 1000, 1090] {
             let custom = width == 1000
             let view = DashboardContent(period: period, periods: snapshot.periods, width: CGFloat(width),
                                         selection: .constant("12"), expanded: .constant(custom),
-                                        settingsRaw: .constant(custom ? settings.raw : ""),
+                                        settingsRaw: .constant(width == 1080 ? "" : settings.raw),
                                         markersRaw: .constant(custom ? restored.raw : ""))
                 .frame(width: CGFloat(width))
                 .background(Color.surface)
@@ -82,6 +93,94 @@ struct CheckDashboard {
             else { fatalError("Cannot render dashboard") }
             try bytes.write(to: folder.appendingPathComponent("layout-\(width).png"))
         }
+    }
+
+    static func checkTargets(_ period: ReviewPeriod, _ minimum: MetricTarget) {
+        let legacy = CardSettings(raw: #"{"pins":["steps","weight","sleep","resting_hr"],"stepGoal":6000}"#)
+        precondition(legacy.pins.first == "steps" && legacy.targets == ["steps": minimum])
+        precondition(CardSettings(raw: legacy.raw) == legacy)
+        precondition(TargetDraft(minimum).target(unit: "count") == minimum)
+        precondition(Set(CardSettings.supported.map { MetricStyle.forKey($0).color }).count == CardSettings.supported.count)
+
+        var draft = TargetDraft()
+        precondition(draft.error(unit: "h") == nil)
+        draft.mode = .range
+        draft.value = "7:31"
+        draft.upper = "8.5"
+        let sleep = draft.target(unit: "h")!
+        precondition(TargetDraft(sleep).value == "7:31" && TargetDraft(sleep).upper == "8:30")
+        precondition(TargetDraft(sleep).target(unit: "h") == sleep)
+        let edited = legacy.applying(["sleep": draft], metrics: period.metrics)!
+        precondition(edited.pins == legacy.pins && edited.targets == ["steps": minimum, "sleep": sleep])
+        let cleared = edited.applying(["steps": TargetDraft()], metrics: period.metrics)!
+        precondition(CardSettings(raw: cleared.raw).targets == ["sleep": sleep])
+        precondition(legacy.targets == ["steps": minimum])
+        for upper in ["", "6", "7:31", "7:60", "24:01", "7.501", "-8", "nan"] {
+            draft.upper = upper
+            precondition(draft.error(unit: "h") != nil && draft.target(unit: "h") == nil)
+            precondition(legacy.applying(["sleep": draft], metrics: period.metrics) == nil)
+        }
+        draft.mode = .atLeast
+        if let separator = Locale.current.groupingSeparator, !separator.isEmpty {
+            draft.value = "6\(separator)000"
+            precondition(draft.target(unit: "count") == minimum)
+            draft.value = "6\(separator)00"
+            precondition(draft.target(unit: "count") == nil)
+        }
+        for (unit, value) in [("count","0"), ("count","100001"), ("count","7.5"), ("count","1e3"),
+                              ("%","101"), ("lb","161.101"), ("h","7:5"), ("bpm","-1"), ("g","")] {
+            draft.value = value
+            precondition(draft.error(unit: unit) != nil && draft.target(unit: unit) == nil)
+        }
+        for (unit, value) in [("count","7500"), ("%","15.4"), ("lb","161.12"), ("h","7.5"), ("mi","1.25")] {
+            draft.value = value
+            precondition(draft.error(unit: unit) == nil && draft.target(unit: unit) != nil)
+        }
+
+        func measurement(_ value: Double, unit: String = "h", days: Int = 7, stale: Bool = false) -> Trend {
+            let source = Summary(average: value, days: days)
+            let gap = Summary(average: nil, days: 0)
+            return Trend(title: "Sample", unit: unit, source: "Test", prior: gap, recent: source,
+                         weeks: stale ? [source, gap] : [source], dates: [], compare: false, withheld: 0)
+        }
+        let maximum = MetricTarget(mode: .atMost, value: 60, unit: "bpm")
+        precondition(measurement(60.03, unit: "bpm").targetStatus(maximum, period: period) == .met)
+        precondition(measurement(60.1, unit: "bpm").targetStatus(maximum, period: period) == .above)
+        precondition(measurement(5999.5, unit: "count").targetStatus(minimum, period: period) == .met)
+        precondition(measurement(7.5).targetStatus(sleep, period: period) == .below)
+        precondition(measurement(451.0 / 60, days: 5).targetStatus(sleep, period: period) == .met)
+        precondition(measurement(8.5).targetStatus(sleep, period: period) == .met)
+        precondition(measurement(8.6).targetStatus(sleep, period: period) == .above)
+        precondition(measurement(8).targetStatus(nil, period: period) == .unset)
+        precondition(measurement(8).targetStatus(minimum, period: period) == .limited)
+        precondition(measurement(8, stale: true).targetStatus(sleep, period: period) == .limited)
+        precondition(measurement(8, days: 4).targetStatus(sleep, period: period) == .limited)
+        let partial = ReviewPeriod(id: "all", start: Day.adding(-6, to: period.end), end: period.end,
+                                   training: [0], effort: false, partial: true, metrics: [:], lifts: [])
+        precondition(measurement(8).targetStatus(sleep, period: partial) == .limited)
+        print("Verified target migration, clearing, validation, inclusive bounds, coverage and fixed chart colors.")
+    }
+
+    @MainActor
+    static func checkCardActions(_ period: ReviewPeriod, _ minimum: MetricTarget) {
+        var evidence = 0
+        var edits = 0
+        let card = TrendCard(key: "steps", trend: period.metrics["steps"], period: period, compact: false,
+                             target: minimum, marked: [:], showEvidence: { evidence += 1 }, editTarget: { edits += 1 })
+            .frame(width: 250)
+        let host = NSHostingView(rootView: card)
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        window.alphaValue = 0
+        window.orderFront(nil)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
+        click(window, x: 72, y: 20)
+        precondition(edits == 1 && evidence == 0)
+        click(window, x: 72, y: 110)
+        precondition(edits == 1 && evidence == 1)
+        window.orderOut(nil)
+        print("Verified separate chart evidence and target actions.")
     }
 
     // Only the test process receives events. The fixture window stays transparent.
@@ -103,19 +202,24 @@ struct CheckDashboard {
         window.display()
         for x in [70, 300, 600, 700] {
             let old = expanded
-            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: 23),
-                                               modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                               windowNumber: window.windowNumber, context: nil,
-                                               eventNumber: 0, clickCount: 1, pressure: 1)!
-                NSApp.sendEvent(event)
-                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.03))
-            }
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.04))
+            click(window, x: x, y: 23)
             precondition(expanded != old, "Disclosure did not toggle at x = \(x)")
         }
         window.orderOut(nil)
         print("Verified disclosure clicks on text, empty space, the estimate and the chevron.")
+    }
+
+    @MainActor
+    private static func click(_ window: NSWindow, x: Int, y: Int) {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y),
+                                           modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                           windowNumber: window.windowNumber, context: nil,
+                                           eventNumber: 0, clickCount: 1, pressure: 1)!
+            NSApp.sendEvent(event)
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.03))
+        }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.04))
     }
 
     static func checkTakeaways(_ period: ReviewPeriod) {

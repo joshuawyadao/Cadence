@@ -130,7 +130,7 @@ struct DashboardContent: View {
     @Binding var markersRaw: String
     @Environment(\.dynamicTypeSize) private var size
     private enum Sheet: Hashable, Identifiable {
-        case settings, markers, evidence(String, WeeklyTakeaway? = nil)
+        case settings(String?), markers, evidence(String, WeeklyTakeaway? = nil)
         var id: Self { self }
     }
     @State private var sheet: Sheet?
@@ -179,11 +179,11 @@ struct DashboardContent: View {
             if let takeaway = WeeklyTakeaway.make(period: period, pins: settings.pins) {
                 observation(takeaway)
             }
-            grid(settings.pins, goal: settings.stepGoal, marked: marked)
+            grid(settings.pins, targets: settings.targets, marked: marked)
             if !secondary.isEmpty {
                 ExpansionRow(title: "Activity, nutrition & recovery", icon: "waveform.path.ecg",
                              expanded: $expanded, preview: period.expenditurePreview(pins: settings.pins))
-                if expanded { grid(secondary, goal: settings.stepGoal, marked: marked) }
+                if expanded { grid(secondary, targets: settings.targets, marked: marked) }
             }
             StrengthSection(period: period, compact: tight || size.isAccessibilitySize)
                 .id(period.id)
@@ -194,8 +194,8 @@ struct DashboardContent: View {
         .padding(.vertical, 18)
         .sheet(item: $sheet) { item in
             switch item {
-            case .settings:
-                CardSettingsSheet(settings: settings, metrics: available) { settingsRaw = $0.raw }
+            case .settings(let key):
+                CardSettingsSheet(settings: settings, metrics: available, editingTarget: key) { settingsRaw = $0.raw }
             case .markers:
                 WeekMarkersSheet(period: period, draft: markers) { markersRaw = $0.raw }
             case .evidence(let key, let takeaway):
@@ -213,7 +213,7 @@ struct DashboardContent: View {
     private var controls: some View {
         HStack(spacing: 10) {
             Button { sheet = .markers } label: { Label("Week markers", systemImage: "flag") }
-            Button { sheet = .settings } label: { Label("Customize", systemImage: "slider.horizontal.3") }
+            Button { sheet = .settings(nil) } label: { Label("Customize", systemImage: "slider.horizontal.3") }
         }
         .buttonStyle(.bordered)
         .font(.subheadline)
@@ -250,17 +250,13 @@ struct DashboardContent: View {
             .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
     }
 
-    private func grid(_ keys: [String], goal: Int?, marked: [Int: [WeekTag]]) -> some View {
+    private func grid(_ keys: [String], targets: [String: MetricTarget], marked: [Int: [WeekTag]]) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
             ForEach(keys, id: \.self) { key in
-                Button { sheet = .evidence(key) } label: {
-                    TrendCard(key: key, trend: period.metrics[key], period: period, compact: tight,
-                              stepGoal: key == "steps" ? goal : nil, marked: marked)
-                }
-                .buttonStyle(.plain)
-                .multilineTextAlignment(.leading)
-                .disabled(period.metrics[key] == nil)
-                .accessibilityHint("Show weekly averages, dates and source")
+                TrendCard(key: key, trend: period.metrics[key], period: period, compact: tight,
+                          target: targets[key], marked: marked,
+                          showEvidence: { sheet = .evidence(key) },
+                          editTarget: { sheet = .settings(key) })
             }
         }
     }

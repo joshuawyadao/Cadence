@@ -10,7 +10,9 @@ Saturday is a local-first dashboard for Mac and iPhone. It brings training, nutr
 
 ## The weekly review
 
-The app starts with weight, steps, sleep and resting heart rate. Choose **Customize** to pin different measures or change their order. Open the weekly takeaway to inspect its dates and source. The cards compare the most recent six weeks with the previous six by default.
+The app starts with weight, steps, sleep and resting heart rate. Choose **Customize** to pin different measures, change their order or set personal targets. Each chart keeps its color. Select the status below it to set a minimum, maximum or range for the displayed average.
+
+Open the weekly takeaway to inspect its dates and source. The cards compare the most recent six weeks with the previous six by default.
 
 Mark a cut or deload on the charts with **Week markers**. Expand **Activity, nutrition & recovery** for estimated expenditure, calories, protein and other available measures. The strength section compares loads at matched reps and effort.
 

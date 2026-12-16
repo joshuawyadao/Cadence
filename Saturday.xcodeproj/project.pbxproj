@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		1AE6C40328C8E0172034D141 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978245EEDA1E8D10AFBB1534 /* DashboardView.swift */; };
+		22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9CE13790A46CECCCD005936 /* MetricTarget.swift */; };
 		25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0677A21EAD131D6D1E3F7684 /* CardSettings.swift */; };
 		408360788A9F216255897BE1 /* StrengthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */; };
 		4523902EA92B86B078E5BA26 /* Anatomy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2D360152D5AA429BA8A501 /* Anatomy.swift */; };
@@ -29,6 +30,7 @@
 		978245EEDA1E8D10AFBB1534 /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StrengthSection.swift; sourceTree = "<group>"; };
 		C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SaturdayApp.swift; sourceTree = "<group>"; };
+		E9CE13790A46CECCCD005936 /* MetricTarget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MetricTarget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -54,6 +56,7 @@
 				0677A21EAD131D6D1E3F7684 /* CardSettings.swift */,
 				1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */,
 				051385D2D108061EB340371D /* WeekMarkers.swift */,
+				E9CE13790A46CECCCD005936 /* MetricTarget.swift */,
 			);
 			name = Dashboard;
 			path = Dashboard;
@@ -154,6 +157,7 @@
 				25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */,
 				C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */,
 				B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */,
+				22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

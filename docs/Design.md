@@ -9,7 +9,8 @@ The initial product direction is a native Apple experience with a private local 
 - Default to 12 weeks. Offer 4 weeks, 26 weeks and all available history. The all-history range must grow with available data.
 - Compare the first and last equal halves of a selected period. Omit a middle week when the period has an odd number of weeks.
 - Lead the native dashboard with weight, steps, sleep and resting heart rate. Let the reader pin and reorder four cards. Each comparable card shows a recent average, a weekly chart, a prior average and a signed change with units, with dates and logging coverage available for inspection.
-- Keep chart colors stable by measure. Only color a steps result green or red against a target the reader set. Pair that color with text. Show a one-week snapshot when history is short and mark partial weeks.
+- Give each measure its own consistent chart color. Beneath the chart, pair a symbol and text with green for meeting a personal target, red for missing it and gray for unset targets or insufficient data. Show a one-week snapshot when history is short and mark partial weeks.
+- Allow a minimum, maximum or range for each measure. Compare the displayed average with the chosen target. Leave every measure neutral until the reader sets a target. Keep targets independent of card order and week markers.
 - Keep calorie and protein intake in the expandable section by default. Make the entire row clickable and preview the recent estimated expenditure there when available.
 - Link one weekly observation to its source and specific weeks. Keep this comparison separate from the longer trends. Allow local flags for cuts, deloads, training blocks and travel without inferring that an event caused a change.
 - Keep the mountain sunrise, simple typography, restrained colors, light and dark appearances, clear controls, and responsive phone and Mac layouts. Leave day pickers and training-volume cards off the home screen.

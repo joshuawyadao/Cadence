@@ -44,7 +44,7 @@ Path(sys.argv[1], "fixture.json").write_text(json.dumps(data))
 PY
 swiftc Dashboard/History.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
     Dashboard/WeeklyTakeaway.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
-    Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift \
+    Dashboard/MetricTarget.swift Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift \
     -o "$output/check"
 "$output/check" "$output/fixture.json" "$output"
 echo "Synthetic layouts and check executable in $output"
