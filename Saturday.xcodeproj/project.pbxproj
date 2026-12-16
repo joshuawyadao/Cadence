@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		104D277E3F46875B23563691 /* HealthTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 318A4250CDFC4A9E65BC60B8 /* HealthTransfer.swift */; };
 		1AE6C40328C8E0172034D141 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978245EEDA1E8D10AFBB1534 /* DashboardView.swift */; };
 		22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9CE13790A46CECCCD005936 /* MetricTarget.swift */; };
 		25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0677A21EAD131D6D1E3F7684 /* CardSettings.swift */; };
@@ -14,9 +15,13 @@
 		4523902EA92B86B078E5BA26 /* Anatomy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2D360152D5AA429BA8A501 /* Anatomy.swift */; };
 		497BF64405F23826DFA896EA /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19BD1BF2E192C7894F28DCD2 /* History.swift */; };
 		49CFD6440676C55BB6246826 /* SaturdayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */; };
+		5ECB46C6C1A9C94A3BFD4939 /* HealthSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D623FF823AB4C70A544406 /* HealthSync.swift */; };
 		8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2F5C89D033AD6C57283C9B /* TrendCard.swift */; };
+		8637784DA8796AE1F8FDD6F2 /* PairingScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71DF0FD06554913D9B833F1F /* PairingScanner.swift */; };
+		AAA8F5A8301F37F2194A7F2C /* HealthKitReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7F003E8A29AFFA174FDC19C /* HealthKitReader.swift */; };
 		B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051385D2D108061EB340371D /* WeekMarkers.swift */; };
 		C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */; };
+		F886CC314D37FBDE60AFB4BC /* HealthSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED64ED9BB01DE4B1808139A /* HealthSyncView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,11 +31,18 @@
 		1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeeklyTakeaway.swift; sourceTree = "<group>"; };
 		19BD1BF2E192C7894F28DCD2 /* History.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 		1AB2AB104BD80CD9CD31574A /* Saturday.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Saturday.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		318A4250CDFC4A9E65BC60B8 /* HealthTransfer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthTransfer.swift; sourceTree = "<group>"; };
+		4ED64ED9BB01DE4B1808139A /* HealthSyncView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthSyncView.swift; sourceTree = "<group>"; };
+		532E3F0DBC3D032A0BDF70C3 /* Saturday.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Saturday.entitlements; sourceTree = "<group>"; };
+		605B6EE01D3B232C59FD33BE /* iOS-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "iOS-Info.plist"; sourceTree = "<group>"; };
+		71DF0FD06554913D9B833F1F /* PairingScanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PairingScanner.swift; sourceTree = "<group>"; };
 		8C2F5C89D033AD6C57283C9B /* TrendCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrendCard.swift; sourceTree = "<group>"; };
+		95D623FF823AB4C70A544406 /* HealthSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthSync.swift; sourceTree = "<group>"; };
 		978245EEDA1E8D10AFBB1534 /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StrengthSection.swift; sourceTree = "<group>"; };
 		C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SaturdayApp.swift; sourceTree = "<group>"; };
 		E9CE13790A46CECCCD005936 /* MetricTarget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MetricTarget.swift; sourceTree = "<group>"; };
+		F7F003E8A29AFFA174FDC19C /* HealthKitReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthKitReader.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +69,13 @@
 				1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */,
 				051385D2D108061EB340371D /* WeekMarkers.swift */,
 				E9CE13790A46CECCCD005936 /* MetricTarget.swift */,
+				F7F003E8A29AFFA174FDC19C /* HealthKitReader.swift */,
+				95D623FF823AB4C70A544406 /* HealthSync.swift */,
+				318A4250CDFC4A9E65BC60B8 /* HealthTransfer.swift */,
+				71DF0FD06554913D9B833F1F /* PairingScanner.swift */,
+				4ED64ED9BB01DE4B1808139A /* HealthSyncView.swift */,
+				532E3F0DBC3D032A0BDF70C3 /* Saturday.entitlements */,
+				605B6EE01D3B232C59FD33BE /* iOS-Info.plist */,
 			);
 			name = Dashboard;
 			path = Dashboard;
@@ -158,6 +177,11 @@
 				C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */,
 				B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */,
 				22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */,
+				AAA8F5A8301F37F2194A7F2C /* HealthKitReader.swift in Sources */,
+				5ECB46C6C1A9C94A3BFD4939 /* HealthSync.swift in Sources */,
+				104D277E3F46875B23563691 /* HealthTransfer.swift in Sources */,
+				8637784DA8796AE1F8FDD6F2 /* PairingScanner.swift in Sources */,
+				F886CC314D37FBDE60AFB4BC /* HealthSyncView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -285,10 +309,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = Dashboard/Saturday.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				"INFOPLIST_FILE[sdk=iphone*]" = "Dashboard/iOS-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -311,10 +337,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = Dashboard/Saturday.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				"INFOPLIST_FILE[sdk=iphone*]" = "Dashboard/iOS-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
