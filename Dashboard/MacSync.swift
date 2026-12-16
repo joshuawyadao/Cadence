@@ -21,6 +21,8 @@ final class MacSync: ObservableObject {
     private var activeService: UUID?
     private var deadline: Date?
     private var expiry: Task<Void, Never>?
+    private var pairAttempt: UUID?
+    private var retry: Task<Void, Never>?
 
     init(store: PairingStore = DeviceKeychain(),
          engine: @escaping @Sendable (Data) async throws -> Data = { try await HistoryEngine.exchange($0) }) {
@@ -38,17 +40,37 @@ final class MacSync: ObservableObject {
             try await listen(link, enrolling: false)
         } catch {
             problem = "Couldn’t start automatic sync. Check Keychain and local network access, then retry."
+            scheduleRetry()
         }
+    }
+
+    private func scheduleRetry() {
+        retry?.cancel()
+        retry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(30)) } catch { return }
+            await self?.restore()
+        }
+    }
+
+    func stopListening() {
+        retry?.cancel()
+        activeService = nil
+        listener?.stop()
+        listener = nil
+        ready = false
     }
 
     func beginPairing() async {
         guard !paired, !starting, setup == nil else { return }
+        let attempt = UUID()
+        pairAttempt = attempt
         starting = true
         problem = nil
         defer { starting = false }
         do {
             guard try store.load() == nil else { throw LinkError.busy }
             let revision = try await engine(Data())
+            guard pairAttempt == attempt else { return }
             try Task.checkCancellation()
             let invite = try SyncInvitation(revision: String(decoding: revision, as: UTF8.self))
             let boot = invite.bootstrap
@@ -72,6 +94,7 @@ final class MacSync: ObservableObject {
     }
 
     func cancelPairing() {
+        pairAttempt = nil
         expiry?.cancel()
         expiry = nil
         deadline = nil
@@ -112,7 +135,13 @@ final class MacSync: ObservableObject {
             return try await self.handle(data, service: link.service)
         }
         do {
-            try await server.start()
+            try await server.start { [weak self] in
+                Task { @MainActor in
+                    guard let self, self.activeService == link.service else { return }
+                    self.stopListening()
+                    self.scheduleRetry()
+                }
+            }
             if enrolling {
                 guard let deadline, deadline > Date(), invitation != nil else { throw LinkError.expired }
                 try store.save(link)
@@ -147,10 +176,7 @@ final class MacSync: ObservableObject {
     func disconnect() {
         guard !starting else { return }
         cancelPairing()
-        activeService = nil
-        listener?.stop()
-        listener = nil
-        ready = false
+        stopListening()
         do {
             try store.remove()
             lastSync = nil
@@ -203,7 +229,7 @@ struct MacSyncView: View {
                 Text("On your iPhone, open Saturday, choose Sync Apple Health and scan this code. Only pair your own devices.")
                 if let image = qrImage(invitation.code) {
                     Image(nsImage: image).interpolation(.none).resizable().frame(width: 222, height: 222)
-                        .padding(16).background(.white, in: RoundedRectangle(cornerRadius: 12))
+                        .padding(24).background(.white, in: RoundedRectangle(cornerRadius: 12))
                         .frame(maxWidth: .infinity).accessibilityLabel("One-time pairing code")
                 }
                 DisclosureGroup("Use a text code instead") {
@@ -235,10 +261,8 @@ struct MacSyncView: View {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(code.utf8)
         guard let output = filter.outputImage else { return nil }
-        let rep = NSCIImageRep(ciImage: output)
-        let image = NSImage(size: rep.size)
-        image.addRepresentation(rep)
-        return image
+        guard let bitmap = CIContext().createCGImage(output, from: output.extent) else { return nil }
+        return NSImage(cgImage: bitmap, size: output.extent.size)
     }
 
     private func setLogin(_ enabled: Bool) {

@@ -157,13 +157,15 @@ final class PeerListener {
         self.handler = handler
     }
 
-    func start() async throws {
+    func start(onFailure: @escaping @Sendable () -> Void = {}) async throws {
         try await withCheckedThrowingContinuation { continuation in
             let done = Once<Void> { continuation.resume(with: $0) }
             listener.stateUpdateHandler = { state in
                 switch state {
                 case .ready: done.finish(.success(()))
-                case .failed(let error): done.finish(.failure(error))
+                case .failed(let error):
+                    done.finish(.failure(error))
+                    onFailure()
                 case .cancelled: done.finish(.failure(PeerTransportError.interrupted))
                 default: break
                 }

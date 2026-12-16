@@ -31,12 +31,20 @@ struct HealthKitReader {
         ]
     }
 
-    func read(from anchors: [String: Data], since: Date) async throws -> HealthChanges {
+    var observedTypes: [HKSampleType] { measures.map { $0.type } }
+
+    func authorize() async throws {
         guard Self.isAvailable else { throw ReaderError.unavailable }
-        let types = Set(measures.map { $0.type as HKObjectType })
+        let types = Set(observedTypes.map { $0 as HKObjectType })
         // HealthKit intentionally does not reveal which read permissions were denied.
         // Empty results remain unknown and are never reported as authorization success.
         try await store.requestAuthorization(toShare: [], read: types)
+    }
+
+    func read(from anchors: [String: Data], since: Date,
+              requestAccess: Bool = true) async throws -> HealthChanges {
+        guard Self.isAvailable else { throw ReaderError.unavailable }
+        if requestAccess { try await authorize() }
         var samples: [HealthSample] = []
         var deleted: [HealthDeletion] = []
         var nextAnchors: [String: Data] = [:]

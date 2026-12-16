@@ -3,6 +3,7 @@
 set -eu
 output=$(mktemp -d "${TMPDIR:-/tmp}/SaturdaySync.XXXXXX")
 swiftc -D SYNC_TESTING Dashboard/History.swift Dashboard/HealthSync.swift Dashboard/HealthTransfer.swift \
+    Dashboard/PeerTransport.swift Dashboard/SyncLink.swift \
     tests/CheckHealthSync.swift -o "$output/check"
 python3 -B - "$output" <<'PY'
 from contextlib import closing

@@ -1,13 +1,33 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+#if os(macOS)
+final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Login launches can restore the app without opening a window.
+        Task { await MacSync.shared.restore() }
+    }
+}
+#endif
+
 @main
 struct SaturdayApp: App {
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(HealthAppDelegate.self) private var delegate
+    #else
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var delegate
+    #endif
+    @Environment(\.scenePhase) private var phase
+
     var body: some Scene {
         WindowGroup("Saturday") {
             DashboardWindow()
                 #if os(macOS)
                 .frame(minWidth: 540, minHeight: 560)
+                #else
+                .task(id: phase) {
+                    if phase == .active { await PhoneSync.shared.foreground() }
+                }
                 #endif
         }
         #if os(macOS)
@@ -21,8 +41,12 @@ struct DashboardWindow: View {
     @State private var choose = false
     @State private var problem = false
     @State private var help = false
-    #if os(iOS)
     @State private var health = false
+    @State private var manualReview = false
+    #if os(iOS)
+    @ObservedObject private var phone = PhoneSync.shared
+    #else
+    @ObservedObject private var mac = MacSync.shared
     #endif
 
     private var local: URL {
@@ -41,14 +65,15 @@ struct DashboardWindow: View {
                         #if os(iOS)
                         Text("Sync Apple Health with your Mac or open a private Saturday.json from Files.")
                         #else
-                        Text("Generate Saturday.json with the local history tool on your Mac, then open the private summary here.")
+                        Text("Pair your iPhone to sync Apple Health automatically or open a private Saturday.json.")
                         #endif
                     } actions: {
                         #if os(iOS)
                         Button("Sync Apple Health") { health = true }.buttonStyle(.borderedProminent)
                         Button("Choose summary") { choose = true }
                         #else
-                        Button("Choose summary") { choose = true }.buttonStyle(.borderedProminent)
+                        Button("iPhone sync") { health = true }.buttonStyle(.borderedProminent)
+                        Button("Choose summary") { choose = true }
                         #endif
                     }
                 }
@@ -63,7 +88,9 @@ struct DashboardWindow: View {
                 #if os(iOS)
                 Button { health = true } label: { Label("Apple Health", systemImage: "heart.text.square") }
                 #else
-                Button { load(local) } label: {
+                Button { health = true } label: { Label("iPhone sync", systemImage: "iphone") }
+                    .help("iPhone sync")
+                Button { load(local, manual: false) } label: {
                     Label("Load latest local review", systemImage: "arrow.clockwise")
                 }.keyboardShortcut("r")
                 #endif
@@ -80,7 +107,7 @@ struct DashboardWindow: View {
         .onAppear {
             #if os(macOS)
             if data == nil && FileManager.default.fileExists(atPath: local.path) {
-                load(local)
+                load(local, manual: false)
             }
             #endif
         }
@@ -91,16 +118,28 @@ struct DashboardWindow: View {
         }
         .sheet(isPresented: $help) { Guide() }
         #if os(iOS)
-        .sheet(isPresented: $health) {
-            HealthSyncView { data = $0 }
+        .onReceive(phone.$latest) { review in
+            if !manualReview { data = review }
         }
+        .sheet(isPresented: $health) {
+            HealthSyncView {
+                manualReview = !phone.paired
+                data = $0
+            }
+        }
+        #else
+        .onReceive(mac.$lastSync) { date in
+            if date != nil && !manualReview { load(local, manual: false) }
+        }
+        .sheet(isPresented: $health) { MacSyncView(sync: mac) }
         #endif
     }
 
-    private func load(_ url: URL) {
+    private func load(_ url: URL, manual: Bool = true) {
         guard url.isFileURL else { problem = true; return }
         do {
             data = try DashboardSnapshot.load(url)
+            manualReview = manual
         } catch { problem = true }
     }
 }
@@ -128,7 +167,7 @@ struct Guide: View {
                     Text("We match the exercise, equipment base weight and reps, favoring repeat dates. Short ranges also match reps in reserve (RIR). We compare the median of each day’s heaviest matching standard set. One session means one training date.")
                     Text("Muscle groups are estimates based on exercise names. Mixed means comparable lifts moved in opposing directions. No match means too little comparable data. Coach weeks still run Monday through Sunday.")
                     Text("Apple Health").font(.headline)
-                    Text("In Terminal on the Mac, run python3 -m saturday --receive from the Saturday project. Open Apple Health in Saturday on iPhone and scan your own Mac’s code. Sync to send approved records and receive an updated review. On Mac, reload the latest local review when the transfer finishes.")
+                    Text("Choose iPhone sync → Pair iPhone on your Mac. Scan that code once in Saturday on your iPhone to enable automatic sync. Leave Saturday running on your Mac and keep both devices on the same Wi-Fi. Open Saturday on your iPhone to catch up after time offline.")
                     Text("Privacy").font(.headline)
                     Text("This is a local snapshot. Keep the file private. Generate a new summary after importing more history. Pins, targets and week markers are saved separately on this device and apply across reviews.")
                 }.frame(maxWidth: .infinity, alignment: .leading)

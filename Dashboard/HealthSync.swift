@@ -45,7 +45,7 @@ struct HealthCursor: Codable {
 }
 
 // Save the proposed cursor before sending, without storing samples or pairing secrets.
-// If the response is lost, the next code from the Mac identifies which cursor to use.
+// If a reply is lost, the authenticated Mac revision identifies which cursor to use.
 struct HealthJournal: Codable {
     let confirmed: HealthCursor
     var pending: HealthCursor?
@@ -56,11 +56,12 @@ struct HealthJournal: Codable {
         throw HealthSyncError.differentHistory
     }
 
+    struct Receipt: Decodable {
+        let revision: String
+        let review: DashboardSnapshot
+    }
+
     func accepting(_ data: Data) throws -> (HealthJournal, DashboardSnapshot) {
-        struct Receipt: Decodable {
-            let revision: String
-            let review: DashboardSnapshot
-        }
         let receipt = try DashboardSnapshot.decoder.decode(Receipt.self, from: data)
         guard let pending, receipt.revision == pending.revision else { throw HealthSyncError.rejected }
         return (HealthJournal(confirmed: pending), try receipt.review.validated())
@@ -71,36 +72,73 @@ actor HealthSync {
     static let shared = HealthSync()
     private var busy = false
 
-    func update(_ pairing: HealthPairing, journalURL: URL,
-                read: ([String: Data], Date) async throws -> HealthChanges) async throws -> DashboardSnapshot {
-        guard !busy else { throw HealthSyncError.busy }
-        busy = true
-        defer { busy = false }
+    static func cursor(for revision: String, at journalURL: URL) throws -> HealthCursor {
         let journal: HealthJournal
         if FileManager.default.fileExists(atPath: journalURL.path) {
             journal = try JSONDecoder().decode(HealthJournal.self, from: Data(contentsOf: journalURL))
         } else {
             journal = HealthJournal(confirmed: .initial(now: Date()))
         }
-        let cursor = try journal.cursor(for: pairing.revision)
+        return try journal.cursor(for: revision)
+    }
+
+    func update(_ pairing: HealthPairing, journalURL: URL,
+                read: ([String: Data], Date) async throws -> HealthChanges) async throws -> DashboardSnapshot {
+        try await reconcile(at: journalURL, paired: false, revision: { pairing.revision }, read: read) {
+            payload, saveProgress in
+            try await pairing.send(payload, onVerified: saveProgress)
+        }
+    }
+
+    func update(_ link: SyncLink, journalURL: URL,
+                read: ([String: Data], Date) async throws -> HealthChanges) async throws -> DashboardSnapshot {
+        try await reconcile(at: journalURL, paired: true, revision: { try await link.revision() }, read: read) {
+            payload, saveProgress in
+            // The revision probe already authenticated the Mac with the saved device key.
+            try saveProgress()
+            return try await link.request(payload, timeout: 120)
+        }
+    }
+
+    private func reconcile(at journalURL: URL, paired: Bool, revision: () async throws -> String,
+                           read: ([String: Data], Date) async throws -> HealthChanges,
+                           send: (Data, @escaping @Sendable () throws -> Void) async throws -> Data)
+        async throws -> DashboardSnapshot {
+        guard !busy else { throw HealthSyncError.busy }
+        busy = true
+        defer { busy = false }
+        let current = try await revision()
+        let cursor = try Self.cursor(for: current, at: journalURL)
         let changes = try await read(cursor.anchors, cursor.since)
         guard cursor.revision != "-" || !changes.samples.isEmpty else { throw HealthSyncError.noReadings }
         let batch = HealthBatch(parent: cursor.revision, samples: changes.samples, deleted: changes.deleted)
         let payload = try JSONEncoder().encode(batch)
-        let next = HealthCursor(revision: batch.id.uuidString.lowercased(),
+        // The paired Mac returns a current review without writing an empty update.
+        let unchanged = paired && changes.samples.isEmpty && changes.deleted.isEmpty
+        let next = HealthCursor(revision: unchanged ? current : batch.id.uuidString.lowercased(),
                                 since: cursor.since, anchors: changes.anchors)
         let proposed = HealthJournal(confirmed: cursor, pending: next)
-        // A stale QR code must not overwrite the cursor of an update with a lost receipt.
-        let response = try await pairing.send(payload) {
+        try Task.checkCancellation()
+        let response = try await send(payload) {
             try Self.save(proposed, to: journalURL)
         }
         let (accepted, review) = try proposed.accepting(response)
         try Self.save(accepted, to: journalURL)
+        if paired { try Self.write(response, to: journalURL.deletingLastPathComponent().appending(path: "latest")) }
         return review
     }
 
     private static func save(_ journal: HealthJournal, to url: URL) throws {
-        let data = try JSONEncoder().encode(journal)
+        try write(JSONEncoder().encode(journal), to: url)
+    }
+
+    static func cachedReview(in folder: URL) throws -> DashboardSnapshot {
+        let data = try Data(contentsOf: folder.appending(path: "latest"))
+        let receipt = try DashboardSnapshot.decoder.decode(HealthJournal.Receipt.self, from: data)
+        return try receipt.review.validated()
+    }
+
+    private static func write(_ data: Data, to url: URL) throws {
         #if os(iOS)
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         #else
@@ -109,13 +147,25 @@ actor HealthSync {
     }
 
     #if os(iOS)
-    func sync(with pairing: HealthPairing) async throws -> DashboardSnapshot {
+    static func storage() throws -> URL {
         var folder = URL.applicationSupportDirectory.appending(path: "HealthSync", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                attributes: [.protectionKey: FileProtectionType.complete])
         var flags = URLResourceValues()
         flags.isExcludedFromBackup = true
         try folder.setResourceValues(flags)
+        return folder
+    }
+
+    func sync(with link: SyncLink) async throws -> DashboardSnapshot {
+        let folder = try Self.storage()
+        return try await update(link, journalURL: folder.appending(path: "progress")) { anchors, since in
+            try await HealthKitReader().read(from: anchors, since: since, requestAccess: false)
+        }
+    }
+
+    func sync(with pairing: HealthPairing) async throws -> DashboardSnapshot {
+        let folder = try Self.storage()
         return try await update(pairing, journalURL: folder.appending(path: "progress")) { anchors, since in
             try await HealthKitReader().read(from: anchors, since: since)
         }
