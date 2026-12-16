@@ -1,4 +1,4 @@
-"""Private request entry point for Saturday's bundled Mac history engine."""
+"""Private request entry point for Cadence's bundled Mac history engine."""
 
 from contextlib import closing
 from datetime import date
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
 
-from saturday.__main__ import _generate, _prepare
+from saturday.__main__ import _generate, _prepare, default_folder
 from saturday.healthkit import _identifier, _unique, revision
 from saturday.review import saturday
 from saturday.store import connect
@@ -32,7 +32,7 @@ def _current_review(db, database: Path, report: Path, summary: Path, end: date):
             raise ValueError("The review is from another Saturday.")
         return data
     except (OSError, ValueError, KeyError, TypeError):
-        # Rebuild after a manual import, an older Saturday or missing output.
+        # Rebuild after a manual import, an older review or missing output.
         _generate(db, end, report, summary)
         return json.loads(summary.read_text(encoding="utf-8"))
 
@@ -67,13 +67,13 @@ def exchange(body: bytes, folder: Path, end: date | None = None) -> bytes:
 
 def main() -> None:
     os.umask(0o077)
-    folder = Path.home() / "Library/Application Support/Saturday"
+    folder = default_folder()
     try:
         data = sys.stdin.buffer.read(MAX_BODY + 1)
         result = exchange(data, folder)
     except Exception:
         # The transport reports failure without leaking records or local paths.
-        sys.stderr.write("Saturday could not update the local review.\n")
+        sys.stderr.write("Cadence could not update the local review.\n")
         raise SystemExit(1)
     sys.stdout.buffer.write(result)
 

@@ -1,4 +1,4 @@
-"""Run with python3 -m saturday. All personal outputs stay outside the checkout."""
+"""Run with python3 -m cadence. All personal outputs stay outside the checkout."""
 
 import argparse
 from contextlib import closing
@@ -29,15 +29,25 @@ def write_private(target, content):
             Path(tmp.name).unlink(missing_ok=True)
 
 
+def default_folder(home=None):
+    """Reuse an existing private database in place without moving user files."""
+    base = (home or Path.home()) / "Library/Application Support"
+    current = base / "Cadence"
+    previous = base / "Saturday"
+    if not (current / "history.sqlite").exists() and (previous / "history.sqlite").exists():
+        return previous
+    return current
+
+
 def _prepare(folder, inputs, end, *, receiving=False):
     if end.weekday() != 5 or end > date.today():
         raise ValueError("Choose a Saturday no later than today.")
     root = Path(__file__).resolve().parents[1]
     folder = folder.resolve()
     database = folder / "history.sqlite"
-    report = folder / "Saturday.html"
-    summary = folder / "Saturday.json"
-    outputs = (database, report, summary)
+    report = folder / "Cadence.html"
+    summary = folder / "Cadence.json"
+    outputs = (database, report, summary, folder / "Saturday.html", folder / "Saturday.json")
     if folder.is_relative_to(root) or any(path.is_symlink() for path in outputs):
         raise ValueError("Choose a private folder outside the repository.")
     for path in inputs.values():
@@ -93,7 +103,8 @@ def receive_review(folder, address, end):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Refresh local snapshots and write a private review.")
+    parser = argparse.ArgumentParser(
+        description="Cadence. See the rhythm in your routine. Refresh a private weekly review.")
     parser.add_argument("--apple", type=Path, help="Complete Apple Health ZIP or export.xml")
     parser.add_argument("--nutrition", type=Path, help="MacroFactor nutrition XLSX")
     parser.add_argument("--workouts", type=Path, help="All-time granular workout CSV in pounds")
@@ -103,7 +114,7 @@ def main():
                         help="Review through Saturday YYYY-MM-DD")
     args = parser.parse_args()
     os.umask(0o077)
-    folder = Path.home() / "Library/Application Support/Saturday"
+    folder = default_folder()
     inputs = {k: v for k, v in vars(args).items() if k in {"apple", "workouts", "nutrition"} and v}
     try:
         if args.receive is not None:

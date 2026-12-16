@@ -17,7 +17,7 @@ def present(pairing):
     if not sys.stdout.isatty():
         raise ValueError("Run --receive in a private terminal without redirecting its output.")
     print("\033[?1049h\033[H", end="")
-    print("On iPhone, open Saturday → Sync Apple Health.")
+    print("On iPhone, open Cadence → Sync Apple Health.")
     print("Keep this code private. It grants access to the review for five minutes.")
     try:
         import qrcode

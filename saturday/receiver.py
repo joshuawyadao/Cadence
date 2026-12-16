@@ -23,7 +23,7 @@ _PRIVATE = tuple(IPv4Network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "19
 def _certificate(folder, address):
     config = folder / "openssl.cnf"
     config.write_text("[req]\ndistinguished_name=subject\nx509_extensions=v3_req\nprompt=no\n"
-                      "[subject]\nCN=Saturday one-use transfer\n"
+                      "[subject]\nCN=Cadence one-use transfer\n"
                       "[v3_req]\nsubjectAltName=IP:" + address + "\n")
     key, cert = folder / "key.pem", folder / "cert.pem"
     subprocess.run(["/usr/bin/openssl", "req", "-x509", "-newkey", "rsa:2048", "-sha256",
@@ -136,7 +136,7 @@ def _receive(address, revision, accept, present, *, allow_loopback=False, lifeti
             self.server.complete = True
             self.respond(200, result)
 
-    with TemporaryDirectory(prefix="saturday-receiver-") as temporary:
+    with TemporaryDirectory(prefix="cadence-receiver-") as temporary:
         os.chmod(temporary, 0o700)
         try:
             key, cert, fingerprint = _certificate(Path(temporary), address)

@@ -1,4 +1,4 @@
-"""Synthetic HealthKit changes over a pre-existing Saturday store."""
+"""Synthetic HealthKit changes over a pre-existing Cadence store."""
 
 from datetime import date
 import json
@@ -118,7 +118,7 @@ class HealthKitTests(unittest.TestCase):
         self.assertNotIn("steps", trends)
 
     def test_review_is_private_and_failed_generation_does_not_advance(self):
-        report, summary = self.folder / "Saturday.html", self.folder / "Saturday.json"
+        report, summary = self.folder / "Cadence.html", self.folder / "Cadence.json"
         row = sample(source="Example’s\u00a0iPhone")
         payload = batch(samples=[row])
         with patch("saturday.__main__.snapshot", side_effect=ValueError("bad summary")):

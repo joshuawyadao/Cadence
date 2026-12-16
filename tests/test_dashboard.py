@@ -40,7 +40,7 @@ class DashboardTests(unittest.TestCase):
                 startDate="2024-02-03 08:35:01 +0000" endDate="2024-02-03 08:45:01 +0000"/>
             </HealthData>""")
             report = build(output, {"apple": source}, date(2024, 2, 3))
-            file = output / "Saturday.json"
+            file = output / "Cadence.json"
             raw = file.read_text()
             data = json.loads(raw)
             self.assertEqual(data["version"], 1)

@@ -16,9 +16,9 @@ class AppSyncTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         with TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            resources = tmp / "Saturday.app/Contents/Resources"
+            resources = tmp / "Cadence.app/Contents/Resources"
             environment = dict(os.environ, SRCROOT=str(root), TARGET_BUILD_DIR=str(tmp),
-                               UNLOCALIZED_RESOURCES_FOLDER_PATH="Saturday.app/Contents/Resources")
+                               UNLOCALIZED_RESOURCES_FOLDER_PATH="Cadence.app/Contents/Resources")
             subprocess.run(["sh", str(root / "tools/bundle_history.sh")], env=environment, check=True)
             history = resources / "History"
             expected = {"__init__", "__main__", "app_sync", "dashboard", "healthkit",
@@ -55,8 +55,8 @@ class AppSyncTests(unittest.TestCase):
             self.assertEqual(unchanged["revision"], revision)
             self.assertEqual(unchanged["review"], receipt["review"])
             self.assertEqual(exchange(b"", folder, end).decode(), revision)
-            summary = folder / "Saturday.json"
-            report = folder / "Saturday.html"
+            summary = folder / "Cadence.json"
+            report = folder / "Cadence.html"
             original_mtime = summary.stat().st_mtime_ns
             self.assertEqual(json.loads(exchange(poll, folder, end))["revision"], revision)
             self.assertEqual(summary.stat().st_mtime_ns, original_mtime)
