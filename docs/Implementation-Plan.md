@@ -4,7 +4,7 @@ Refine the native Saturday check-in around recovery, a short evidence-backed wee
 
 ## Scope
 - In: Four customizable primary metrics, a full-width disclosure, consistent chart colors, an optional steps target, weekly evidence and locally stored week markers.
-- Out: Changes to source records, Bridge, live sync, widgets, remote AI processing, pull requests and merging before review.
+- Out: Changes to source records, Bridge, live sync, widgets, remote AI processing, opening the dashboard pull request and merging into main before review.
 
 ## Action items
 - [x] Inspect the existing dashboard, summary schema, docs/Design.md, docs/Dashboard.md and native test harness.
@@ -16,6 +16,7 @@ Refine the native Saturday check-in around recovery, a short evidence-backed wee
 - [x] Update README.md, docs/Design.md and docs/Dashboard.md with the revised controls and storage boundaries.
 - [x] Exercise synthetic edge cases, run sh tests/check_dashboard.sh and python3 -m unittest discover, and build the Mac and simulator targets.
 - [x] Verify the release app, review compact and wide previews, and check git diff --check and the public file list before pushing the branch.
+- [x] Bring in the [CI Verify workflow from main](https://github.com/joshuawyadao/saturday/pull/1), preserve its pinned Bridge parser and contributor instructions, and run the full synthetic suite without skips.
 
 ## Verification
 

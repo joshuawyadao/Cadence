@@ -2,6 +2,28 @@
 
 Read the [design brief](docs/Design.md) and [local history guide](docs/History.md) before proposing a change. Install the workbook dependency and run `python3 -m unittest discover -v`. Set `PYTHONPATH` to a trusted Bridge checkout’s `src` directory to include the workout import integration test.
 
+## Reproduce CI Verify
+
+Every push and pull request runs [CI Verify](.github/workflows/ci.yml) on Python 3.11.
+Use an isolated virtual environment and a trusted checkout of the public
+[Bridge parser](https://github.com/joshuawyadao/MacroFactor-Workout-Bridge/tree/61713ac793bdad58a5ea7cc95e55c0ab9348b1d7/src)
+at the revision pinned in the workflow. From Saturday’s root, with the Bridge
+checkout in a sibling folder, run the following commands.
+
+```sh
+python3 -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt
+python3 -m pip check
+python3 -m compileall -q saturday tests tools
+PYTHONPATH="../MacroFactor-Workout-Bridge/src" python3 -B -m tools.verify
+```
+
+Keep the temporary directory outside the checkout. CI uses the runner's temporary
+directory and synthetic fixtures only. It fails on errors, failures, skipped tests
+or empty discovery. The ordinary local unittest command still allows the workout
+test to skip when Bridge is absent. CI imports the parser without running a sync,
+accessing accounts or uploading reports. Keep the pinned workbook versions within
+the range in `requirements.txt` when updating their wheel hashes.
+
 ## Work with synthetic data
 
 Run `sh tests/check_dashboard.sh` on Mac for the Swift summary checks and synthetic layouts. See the [dashboard guide](docs/Dashboard.md) for the native build steps.
