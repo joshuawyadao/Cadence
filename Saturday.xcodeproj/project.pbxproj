@@ -1,0 +1,359 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1AE6C40328C8E0172034D141 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978245EEDA1E8D10AFBB1534 /* DashboardView.swift */; };
+		22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9CE13790A46CECCCD005936 /* MetricTarget.swift */; };
+		25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0677A21EAD131D6D1E3F7684 /* CardSettings.swift */; };
+		408360788A9F216255897BE1 /* StrengthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */; };
+		4523902EA92B86B078E5BA26 /* Anatomy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2D360152D5AA429BA8A501 /* Anatomy.swift */; };
+		497BF64405F23826DFA896EA /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19BD1BF2E192C7894F28DCD2 /* History.swift */; };
+		49CFD6440676C55BB6246826 /* SaturdayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */; };
+		8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2F5C89D033AD6C57283C9B /* TrendCard.swift */; };
+		B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051385D2D108061EB340371D /* WeekMarkers.swift */; };
+		C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		051385D2D108061EB340371D /* WeekMarkers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeekMarkers.swift; sourceTree = "<group>"; };
+		0677A21EAD131D6D1E3F7684 /* CardSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CardSettings.swift; sourceTree = "<group>"; };
+		0A2D360152D5AA429BA8A501 /* Anatomy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Anatomy.swift; sourceTree = "<group>"; };
+		1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeeklyTakeaway.swift; sourceTree = "<group>"; };
+		19BD1BF2E192C7894F28DCD2 /* History.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
+		1AB2AB104BD80CD9CD31574A /* Saturday.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Saturday.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8C2F5C89D033AD6C57283C9B /* TrendCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrendCard.swift; sourceTree = "<group>"; };
+		978245EEDA1E8D10AFBB1534 /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StrengthSection.swift; sourceTree = "<group>"; };
+		C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SaturdayApp.swift; sourceTree = "<group>"; };
+		E9CE13790A46CECCCD005936 /* MetricTarget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MetricTarget.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BD43C4C130F3794D66B09841 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2A61507B7059AA3AAF6CBAD5 /* Dashboard */ = {
+			isa = PBXGroup;
+			children = (
+				0A2D360152D5AA429BA8A501 /* Anatomy.swift */,
+				978245EEDA1E8D10AFBB1534 /* DashboardView.swift */,
+				19BD1BF2E192C7894F28DCD2 /* History.swift */,
+				C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */,
+				B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */,
+				8C2F5C89D033AD6C57283C9B /* TrendCard.swift */,
+				0677A21EAD131D6D1E3F7684 /* CardSettings.swift */,
+				1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */,
+				051385D2D108061EB340371D /* WeekMarkers.swift */,
+				E9CE13790A46CECCCD005936 /* MetricTarget.swift */,
+			);
+			name = Dashboard;
+			path = Dashboard;
+			sourceTree = "<group>";
+		};
+		58C1CC994A41169B4439A822 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1AB2AB104BD80CD9CD31574A /* Saturday.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E1CBAC1DA57B054588F684C0 = {
+			isa = PBXGroup;
+			children = (
+				58C1CC994A41169B4439A822 /* Products */,
+				EFDBE4B1A1F50CD3D49CF212 /* Frameworks */,
+				2A61507B7059AA3AAF6CBAD5 /* Dashboard */,
+			);
+			sourceTree = "<group>";
+		};
+		EFDBE4B1A1F50CD3D49CF212 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		6B7859FB1010D79A7A849D55 /* Saturday */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0BD7DC51F2F918FC83363CE9 /* Build configuration list for PBXNativeTarget "Saturday" */;
+			buildPhases = (
+				DC7E846B940DA4EF8EC2EC35 /* Sources */,
+				BD43C4C130F3794D66B09841 /* Frameworks */,
+				D989E8773C5C914105C356BA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Saturday;
+			productName = Saturday;
+			productReference = 1AB2AB104BD80CD9CD31574A /* Saturday.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F3D8C077E2F31EB0F2C18F8D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1240;
+				LastUpgradeCheck = 1240;
+			};
+			buildConfigurationList = BD19C8480E51D209482E0D33 /* Build configuration list for PBXProject "Saturday" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = E1CBAC1DA57B054588F684C0;
+			productRefGroup = 58C1CC994A41169B4439A822 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6B7859FB1010D79A7A849D55 /* Saturday */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D989E8773C5C914105C356BA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		DC7E846B940DA4EF8EC2EC35 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4523902EA92B86B078E5BA26 /* Anatomy.swift in Sources */,
+				1AE6C40328C8E0172034D141 /* DashboardView.swift in Sources */,
+				497BF64405F23826DFA896EA /* History.swift in Sources */,
+				49CFD6440676C55BB6246826 /* SaturdayApp.swift in Sources */,
+				408360788A9F216255897BE1 /* StrengthSection.swift in Sources */,
+				8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */,
+				25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */,
+				C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */,
+				B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */,
+				22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1AFF6B0D379432BE1E08E903 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		3628A606CFD5FDD2018AC556 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		49DD654E8A638CA8B059CC62 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = local.saturday.dashboard;
+				PRODUCT_NAME = Saturday;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D4FBD17EBE97480F46A61579 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = local.saturday.dashboard;
+				PRODUCT_NAME = Saturday;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0BD7DC51F2F918FC83363CE9 /* Build configuration list for PBXNativeTarget "Saturday" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D4FBD17EBE97480F46A61579 /* Release */,
+				49DD654E8A638CA8B059CC62 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BD19C8480E51D209482E0D33 /* Build configuration list for PBXProject "Saturday" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1AFF6B0D379432BE1E08E903 /* Debug */,
+				3628A606CFD5FDD2018AC556 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F3D8C077E2F31EB0F2C18F8D /* Project object */;
+}

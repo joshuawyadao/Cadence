@@ -1,0 +1,63 @@
+"""Build the native app's offline, versioned summary from reviewed data."""
+
+from datetime import date
+import re
+
+from .render import label
+from .review import all_weeks, review
+
+
+# Order matters. Prefer specific patterns (e.g. wrist curls) over broader ones.
+_GROUPS = (
+    ("Forearms", ("wrist", "reverse curl", "forearm")),
+    ("Hamstrings", ("hamstring", "leg curl", "romanian deadlift", "stiff leg deadlift")),
+    ("Calves", ("calf", "calves")),
+    ("Adductors", ("adduct",)),
+    ("Abs", ("crunch", "sit up", "ab wheel", "leg raise", "plank")),
+    ("Glutes", ("glute", "hip thrust", "hip abduction", "deadlift")),
+    ("Quads", ("squat", "leg press", "leg extension", "lunge", "step up")),
+    ("Triceps", ("tricep", "close grip bench", "pushdown", "skull crusher")),
+    ("Biceps", ("bicep", "curl")),
+    ("Shoulders", ("shoulder", "overhead press", "delt", "lateral raise", "face pull",
+                   "front raise", "military press", "upright row", "reverse fly")),
+    ("Back", ("pulldown", "pull up", "chin up", "pullup", "chinup", "shrug")),
+    ("Chest", ("bench press", "chest press", "incline press", "incline dumbbell press",
+               "pec deck", "chest fly", "cable fly", "push up")),
+)
+
+
+def muscle(exercise):
+    text = " ".join(exercise.casefold().replace("-", " ").split())
+    return next((group for group, names in _GROUPS
+                 if any(n in text for n in names)
+                 or (group == "Back" and re.search(r"\b(?:rows?|rowing)\b", text))), "Other")
+
+
+def period(data, key, effort):
+    metrics = {}
+    for name, item in data["trends"].items():
+        # Avoid embedding a phone owner's name or arbitrary device identifiers.
+        source = item["source"]
+        if item["family"] == "apple":
+            if "iphone" in source.casefold() or "watch" in source.casefold():
+                source = "iPhone" if "iphone" in source.casefold() else "Watch"
+            source = "Apple Health · " + source
+        metrics[name] = dict(
+            title=label(name), source=source,
+            **{field: item[field] for field in ("weeks", "prior", "recent", "compare", "unit",
+                                               "withheld", "dates")},
+        )
+    return dict(id=key, start=data["start"].isoformat(), end=data["end"].isoformat(),
+                training=data["training"], partial=data["end"] >= date.today(),
+                effort=effort, metrics=metrics,
+                lifts=[dict(row, group=muscle(row["name"])) for row in data["lifts"]])
+
+
+def snapshot(db, default_review):
+    end = default_review["end"]
+    result = []
+    for key, weeks in (("4", 4), ("12", 12), ("26", 26), ("all", all_weeks(db, end))):
+        effort = key in ("4", "12")
+        data = default_review if key == "12" else review(db, end, weeks, match_effort=effort)
+        result.append(period(data, key, effort))
+    return {"version": 1, "periods": result}

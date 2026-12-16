@@ -1,0 +1,138 @@
+import Foundation
+
+struct DashboardSnapshot: Decodable {
+    let version: Int
+    let periods: [ReviewPeriod]
+
+    static func load(_ url: URL) throws -> Self {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .formatted(Day.iso)
+        let snapshot = try decoder.decode(Self.self, from: Data(contentsOf: url))
+        guard snapshot.version == 1, snapshot.periods.map(\.id) == ["4", "12", "26", "all"],
+              let end = snapshot.periods.first?.end,
+              snapshot.periods.allSatisfy({ $0.end == end && $0.isConsistent }) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return snapshot
+    }
+}
+
+enum Day {
+    // Calendar dates from exports must not shift when the viewing time zone changes.
+    static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }()
+
+    static func formatter(_ pattern: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.dateFormat = pattern
+        return f
+    }
+    static let iso = formatter("yyyy-MM-dd")
+    static let short = formatter("MMM d")
+    static let long = formatter("MMM d, yyyy")
+    static func adding(_ days: Int, to date: Date) -> Date {
+        date.addingTimeInterval(Double(days) * 86400)
+    }
+    static func range(_ start: Date, _ end: Date) -> String {
+        let format = calendar.isDate(start, equalTo: end, toGranularity: .year) ? short : long
+        return format.string(from: start) + " – " + long.string(from: end)
+    }
+}
+
+struct ReviewPeriod: Decodable, Identifiable {
+    let id: String
+    let start, end: Date
+    let training: [Int]
+    let effort: Bool
+    let partial: Bool?
+    let metrics: [String: Trend]
+    let lifts: [Lift]
+    var weeks: Int { training.count }
+    var half: Int { weeks / 2 }
+    var isConsistent: Bool {
+        weeks > 0 && (id == "all" || Int(id) == weeks)
+        && Day.adding(weeks * 7 - 1, to: start) == end
+        && Day.calendar.component(.weekday, from: end) == 7
+        && training.allSatisfy { (0...7).contains($0) }
+        && metrics.values.allSatisfy { $0.hasConsistentCoverage(in: self) }
+        && lifts.allSatisfy { $0.prior > 0 && $0.recent > 0 && $0.priorN > 0 && $0.recentN > 0 }
+    }
+    var interval: String { Day.range(start, end) }
+    var groups: [String] {
+        let regions = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Forearms",
+                       "Abs", "Quads", "Hamstrings", "Glutes", "Adductors", "Calves"]
+        return regions + Set(lifts.map(\.group)).subtracting(regions).sorted()
+    }
+    var statuses: [String: String] {
+        Dictionary(uniqueKeysWithValues: groups.map { group in
+            let values = lifts.filter { $0.group == group }.map(\.direction)
+            let changed = Set(values).subtracting(["Same"])
+            return (group, values.isEmpty ? "No match" : changed.count > 1 ? "Mixed" : changed.first ?? "Same")
+        })
+    }
+}
+
+struct Summary: Decodable {
+    let average: Double?
+    let days: Int
+
+    func covers(_ expected: Int) -> Bool {
+        days == expected && (expected == 0) == (average == nil)
+    }
+}
+
+struct Trend: Decodable {
+    let title, unit, source: String
+    let prior, recent: Summary
+    let weeks: [Summary]
+    let dates: [Date]
+    let compare: Bool
+    let withheld: Int
+
+    // The same logged dates support the chart, evidence sheet and target indicator.
+    func hasConsistentCoverage(in period: ReviewPeriod) -> Bool {
+        guard weeks.count == period.weeks, !dates.isEmpty,
+              dates.count <= period.weeks * 7, Set(dates).count == dates.count else { return false }
+        var counts = Array(repeating: 0, count: weeks.count)
+        for date in dates {
+            guard date >= period.start, date <= period.end else { return false }
+            let day = Int(date.timeIntervalSince(period.start) / 86_400)
+            counts[day / 7] += 1
+        }
+        guard zip(weeks, counts).allSatisfy({ $0.covers($1) }) else { return false }
+
+        // The middle week of an odd range is chart-only. A single week is a snapshot.
+        let first = counts.prefix(period.half)
+        let last = counts.suffix(period.weeks == 1 ? 1 : period.half)
+        guard prior.covers(first.reduce(0, +)), recent.covers(last.reduce(0, +)) else { return false }
+        guard compare else { return true }
+        let minimum = (period.half + 1) / 2
+        return period.half > 0 && first.filter { $0 > 0 }.count >= minimum
+            && last.filter { $0 > 0 }.count >= minimum
+    }
+}
+
+struct Lift: Decodable {
+    let name, group: String
+    let base, rir: Double?
+    let reps, prior, recent: Double
+    let priorN, recentN: Int
+    var direction: String { recent > prior ? "Higher" : recent < prior ? "Lower" : "Same" }
+    var limited: Bool { min(priorN, recentN) == 1 }
+}
+
+extension Double {
+    func display(_ digits: Int = 1, signed: Bool = false) -> String {
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...digits))
+        return formatted(signed ? format.sign(strategy: .always(includingZero: false)) : format)
+    }
+}

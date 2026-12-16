@@ -1,8 +1,9 @@
-"""Twelve-week summaries. Never sum two sources for the same metric."""
+"""Saturday summaries. Never sum two sources for the same metric."""
 
 import json
 from datetime import date, datetime, timedelta
 from itertools import groupby
+from math import ceil
 from statistics import fmean
 
 from .strength import matched_lifts
@@ -45,6 +46,11 @@ def summarize(values):
 
 
 def health(db, start, end):
+    weeks = ((end - start).days + 1) // 7
+    half_weeks = weeks // 2
+    half_days = half_weeks * 7
+    recent_offset = (weeks - half_weeks) * 7 if half_weeks else 0
+    period_days = weeks * 7
     series = {}
     for row in db.execute("""
         SELECT family, metric, source, unit, group_concat(DISTINCT raw_unit) AS original,
@@ -53,7 +59,7 @@ def health(db, start, end):
         FROM samples GROUP BY family, metric, source, unit ORDER BY metric, source
     """):
         key = (row["family"], row["metric"], row["source"])
-        series[key] = dict(row, days=[None] * 84, withheld=0)
+        series[key] = dict(row, days=[None] * period_days, withheld=0)
 
     rows = db.execute("""
         SELECT * FROM samples WHERE day BETWEEN ? AND ?
@@ -70,33 +76,57 @@ def health(db, start, end):
     selected = {}
     for item in series.values():
         days = item.pop("days")
-        item["weeks"] = [summarize(days[i:i+7]) for i in range(0, 84, 7)]
-        item["prior"], item["recent"] = summarize(days[:42]), summarize(days[42:])
-        prior, recent = item["prior"]["days"], item["recent"]["days"]
-        item["gaps"] = 84 - prior - recent
+        item["weeks"] = [summarize(days[i:i+7]) for i in range(0, period_days, 7)]
+        item["prior"], item["recent"] = (
+            summarize(days[:half_days]),
+            summarize(days[recent_offset:]),
+        )
         item["dates"] = [(start + timedelta(days=i)).isoformat()
                          for i, v in enumerate(days) if v is not None]
         # Compare only when at least half of each half's weeks have observations.
-        counts = [sum(w["days"] > 0 for w in item["weeks"][i:i+6]) for i in (0, 6)]
-        item["compare"] = min(counts) >= 3
-        rank = (item["compare"], min(counts), prior + recent, item["family"] == "apple")
+        counts = [
+            sum(week["days"] > 0 for week in item["weeks"][:half_weeks]),
+            sum(week["days"] > 0 for week in item["weeks"][-half_weeks:]),
+        ] if half_weeks else [0, 0]
+        item["compare"] = bool(half_weeks and min(counts) >= ceil(half_weeks / 2))
+        usable_days = len(item["dates"])
+        item["gaps"] = period_days - usable_days
+        rank = (item["compare"], min(counts), usable_days, item["family"] == "apple")
         metric = item["metric"]
-        if prior + recent and (metric not in selected or rank > selected[metric][0]):
+        if usable_days and (metric not in selected or rank > selected[metric][0]):
             selected[metric] = rank, item
     return list(series.values()), {k: v[1] for k, v in selected.items()}
 
 
-def review(db, end):
+def all_weeks(db, end):
+    """Number of calendar weeks from the first workout through the end date."""
+    earliest = db.execute("SELECT min(day) FROM sets WHERE day<=?",
+                          (end.isoformat(),)).fetchone()[0]
+    if earliest is None:
+        earliest = db.execute("SELECT min(day) FROM samples WHERE day<=?",
+                              (end.isoformat(),)).fetchone()[0]
+    if earliest is None:
+        return 1
+    first_day = date.fromisoformat(earliest)
+    first_sunday = first_day - timedelta(days=(first_day.weekday() + 1) % 7)
+    return max(1, (end - first_sunday).days // 7 + 1)
+
+
+def review(db, end, weeks=12, *, match_effort=None):
     if end.weekday() != 5:
         raise ValueError("Choose a Saturday as the ending date.")
-    start = end - timedelta(days=83)
+    if not isinstance(weeks, int) or isinstance(weeks, bool) or weeks < 1:
+        raise ValueError("Weeks must be a positive integer.")
+    start = end - timedelta(days=weeks * 7 - 1)
     coverage, trends = health(db, start, end)
-    lifts = matched_lifts(db, start, end)
+    if match_effort is None:
+        match_effort = weeks in (4, 12)
+    lifts = matched_lifts(db, start, end, match_effort=match_effort)
     workouts = dict(db.execute("""
         SELECT min(day) AS first, max(day) AS last, count(*) AS records,
                count(DISTINCT day) AS logged FROM sets
     """).fetchone())
-    training = [0] * 12
+    training = [0] * weeks
     for row in db.execute("SELECT DISTINCT day FROM sets WHERE day BETWEEN ? AND ?",
                           (start.isoformat(), end.isoformat())):
         training[(date.fromisoformat(row[0]) - start).days // 7] += 1

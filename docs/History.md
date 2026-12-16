@@ -1,6 +1,6 @@
 # Local history on Mac
 
-Saturday reads historical files and builds one private, offline HTML review. It does not request HealthKit access, contact a server, run Workout Sync or write coach workbooks.
+Saturday reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). It does not request HealthKit access, contact a server, run Workout Sync or write coach workbooks.
 
 ## Run a review
 
@@ -22,7 +22,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="../MacroFactor Workout Bridge/src" \
 python3 -m saturday
 ```
 
-Open `~/Library/Application Support/Saturday/Saturday.html` locally. The default window ends on the most recent Saturday, including today if Saturday. Pass `--ending YYYY-MM-DD` with an earlier Saturday to inspect a specific period. The report is replaced each time. The adjacent `history.sqlite` file contains personal records. Both are local files protected by account permissions, with no application-level encryption. Avoid syncing or sharing this directory.
+Open `~/Library/Application Support/Saturday/Saturday.html` locally. The default window ends on the most recent Saturday, including today if Saturday. Pass `--ending YYYY-MM-DD` with an earlier Saturday to inspect a specific period. Saturday replaces the HTML report and the adjacent `Saturday.json` summary each time. The `history.sqlite` database also contains personal records. All three files are protected by account permissions, with no application-level encryption. Avoid syncing or sharing this directory.
 
 ## Export checklist
 

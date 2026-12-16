@@ -26,6 +26,8 @@ the range in `requirements.txt` when updating their wheel hashes.
 
 ## Work with synthetic data
 
+Run `sh tests/check_dashboard.sh` on Mac for the Swift summary checks and synthetic layouts. See the [dashboard guide](docs/Dashboard.md) for the native build steps.
+
 - Keep all personal files outside the checkout, including the original project handoff, previews, device exports, generated reports and coach workbooks.
 - Invent examples from scratch. Even a small extract with names removed can reveal personal details through timestamps, routes or device identifiers.
 - Use fictional values in bug reports and screenshots. Describe coverage problems with a small example, such as two records representing the same workout or a day with no food log.
