@@ -13,8 +13,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
-from saturday.pairing import present
-from saturday.receiver import MAX_BODY, _certificate, _receive
+from cadence.pairing import present
+from cadence.receiver import MAX_BODY, _certificate, _receive
 
 
 class ReceiverTests(unittest.TestCase):

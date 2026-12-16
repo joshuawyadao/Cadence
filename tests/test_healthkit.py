@@ -8,10 +8,10 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from saturday.__main__ import _generate
-from saturday.healthkit import apply_update, revision
-from saturday.review import review
-from saturday.store import connect, refresh
+from cadence.__main__ import _generate
+from cadence.healthkit import apply_update, revision
+from cadence.review import review
+from cadence.store import connect, refresh
 from tests.test_review import END, START, record
 
 
@@ -121,7 +121,7 @@ class HealthKitTests(unittest.TestCase):
         report, summary = self.folder / "Cadence.html", self.folder / "Cadence.json"
         row = sample(source="Example’s\u00a0iPhone")
         payload = batch(samples=[row])
-        with patch("saturday.__main__.snapshot", side_effect=ValueError("bad summary")):
+        with patch("cadence.__main__.snapshot", side_effect=ValueError("bad summary")):
             with self.assertRaises(ValueError):
                 _generate(self.db, END, report, summary, payload)
         self.assertEqual(revision(self.db), "-")

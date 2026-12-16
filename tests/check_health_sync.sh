@@ -1,7 +1,7 @@
 #!/bin/sh
 # Exercise the iPhone transfer code against a real one-use TLS receiver on loopback.
 set -eu
-output=$(mktemp -d "${TMPDIR:-/tmp}/SaturdaySync.XXXXXX")
+output=$(mktemp -d "${TMPDIR:-/tmp}/CadenceSync.XXXXXX")
 swiftc -D SYNC_TESTING Dashboard/History.swift Dashboard/HealthSync.swift Dashboard/HealthTransfer.swift \
     Dashboard/PeerTransport.swift Dashboard/SyncLink.swift \
     tests/CheckHealthSync.swift -o "$output/check"
@@ -13,11 +13,11 @@ from subprocess import Popen, PIPE
 import sys
 from tempfile import TemporaryDirectory
 
-from saturday.__main__ import _generate
-from saturday.healthkit import revision
-from saturday.receiver import _receive
-from saturday.review import review
-from saturday.store import connect
+from cadence.__main__ import _generate
+from cadence.healthkit import revision
+from cadence.receiver import _receive
+from cadence.review import review
+from cadence.store import connect
 
 end = date(2024, 3, 30)
 with TemporaryDirectory() as tmp, closing(connect(":memory:")) as db:
@@ -28,7 +28,7 @@ with TemporaryDirectory() as tmp, closing(connect(":memory:")) as db:
             print(pairing, file=client.stdin, flush=True)
 
         def accept(body):
-            result = _generate(db, end, root / "Saturday.html", root / "Saturday.json", body)
+            result = _generate(db, end, root / "Cadence.html", root / "Cadence.json", body)
             if index == 1:
                 assert review(db, end)["trends"]["steps"]["recent"]["average"] == 310
                 return b"{}"  # Commit succeeded but the phone cannot decode the receipt.

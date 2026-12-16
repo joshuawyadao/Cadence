@@ -1,4 +1,4 @@
-"""Saturday summaries. Never sum two sources for the same metric."""
+"""Cadence summaries. Never sum two sources for the same metric."""
 
 import json
 from datetime import date, datetime, timedelta

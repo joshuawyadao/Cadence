@@ -12,10 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
 
-from saturday.__main__ import _generate, _prepare, default_folder
-from saturday.healthkit import _identifier, _unique, revision
-from saturday.review import saturday
-from saturday.store import connect
+from cadence.__main__ import _generate, _prepare, default_folder
+from cadence.healthkit import _identifier, _unique, revision
+from cadence.review import saturday
+from cadence.store import connect
 
 MAX_BODY = 64 * 1024 * 1024
 

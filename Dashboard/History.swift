@@ -4,6 +4,23 @@ struct DashboardSnapshot: Decodable {
     let version: Int
     let periods: [ReviewPeriod]
 
+    /// Mirror the history engine's folder selection. Never show another
+    /// database's review when the current database is missing its first report.
+    static func localReview(in support: URL = .applicationSupportDirectory) -> URL {
+        let current = support.appending(path: "Cadence")
+        let previous = support.appending(path: "Saturday")
+        let exists = FileManager.default.fileExists(atPath:)
+        let summary = current.appending(path: "Cadence.json")
+        if exists(current.appending(path: "history.sqlite").path) { return summary }
+        let upgraded = previous.appending(path: "Cadence.json")
+        let legacy = previous.appending(path: "Saturday.json")
+        if exists(previous.appending(path: "history.sqlite").path) {
+            return exists(upgraded.path) || !exists(legacy.path) ? upgraded : legacy
+        }
+        if !exists(summary.path) && exists(legacy.path) { return legacy }
+        return summary
+    }
+
     static func load(_ url: URL) throws -> Self {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }

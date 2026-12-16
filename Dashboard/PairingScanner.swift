@@ -25,12 +25,12 @@ struct PairingScanner: View {
                         dismiss()
                     }, onUnavailable: { cameraState = .unavailable })
                     .ignoresSafeArea(edges: .bottom)
-                    .accessibilityLabel("Camera scanning for Saturday pairing code")
+                    .accessibilityLabel("Camera scanning for Cadence pairing code")
                 case .denied:
                     ContentUnavailableView(
                         "Camera access needed",
                         systemImage: "camera.fill",
-                        description: Text("Allow Saturday to use the camera in Settings, or paste the pairing code instead.")
+                        description: Text("Allow Cadence to use the camera in Settings, or paste the pairing code instead.")
                     )
                 case .unavailable:
                     ContentUnavailableView(
@@ -106,7 +106,7 @@ private struct ScannerCamera: UIViewControllerRepresentable {
     final class Coordinator: NSObject, AVCaptureMetadataOutputObjectsDelegate {
         private let onCode: (String) -> Void
         private let onUnavailable: () -> Void
-        private let queue = DispatchQueue(label: "Saturday.pairing.camera")
+        private let queue = DispatchQueue(label: "Cadence.pairing.camera")
         private let session = AVCaptureSession()
         private var delivered = false
 

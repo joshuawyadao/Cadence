@@ -103,8 +103,8 @@ def receive_review(folder, address, end):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Cadence. See the rhythm in your routine. Refresh a private weekly review.")
+    parser = argparse.ArgumentParser(prog="python3 -m cadence",
+                                     description="Cadence · See the rhythm in your routine.")
     parser.add_argument("--apple", type=Path, help="Complete Apple Health ZIP or export.xml")
     parser.add_argument("--nutrition", type=Path, help="MacroFactor nutrition XLSX")
     parser.add_argument("--workouts", type=Path, help="All-time granular workout CSV in pounds")

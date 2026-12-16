@@ -3,8 +3,8 @@
 from datetime import date, timedelta
 import unittest
 
-from saturday.review import all_weeks, review
-from saturday.store import connect
+from cadence.review import all_weeks, review
+from cadence.store import connect
 
 
 END = date(2024, 3, 30)

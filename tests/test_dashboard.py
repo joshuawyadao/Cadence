@@ -4,8 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from saturday.__main__ import build
-from saturday.dashboard import muscle
+from cadence.__main__ import build
+from cadence.dashboard import muscle
 
 
 class DashboardTests(unittest.TestCase):

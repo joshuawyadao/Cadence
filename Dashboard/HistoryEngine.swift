@@ -14,7 +14,7 @@ enum HistoryEngine {
     // Injection lets synthetic tests use an isolated fixture directory.
     static func perform(_ body: Data, bundleRoot: URL, testHome: URL? = nil) throws -> Data {
         guard body.count <= 64 * 1024 * 1024 else { throw Failure.oversized }
-        let script = bundleRoot.appending(path: "History/saturday/app_sync.py")
+        let script = bundleRoot.appending(path: "History/cadence/app_sync.py")
         guard FileManager.default.fileExists(atPath: script.path) else { throw Failure.missingBundle }
         let candidates = ["/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3"]
         guard let executable = candidates.first(where: { path in

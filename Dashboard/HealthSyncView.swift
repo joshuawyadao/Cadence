@@ -43,7 +43,7 @@ struct HealthSyncView: View {
             .confirmationDialog("Disconnect this Mac?", isPresented: $confirmRemoval) {
                 Button("Disconnect", role: .destructive) { sync.disconnect(); code = "" }
             } message: {
-                Text("This stops automatic sync and removes the saved review on this iPhone. Mac history stays intact. Disconnect in Saturday on your Mac to remove its key too.")
+                Text("This stops automatic sync and removes the saved review on this iPhone. Mac history stays intact. Disconnect in Cadence on your Mac to remove its key too.")
             }
         }
     }
@@ -61,10 +61,10 @@ struct HealthSyncView: View {
             } header: {
                 Text("Automatic sync")
             } footer: {
-                Text("Saturday checks when you open the app and when Health sends updates. Keep your Mac awake with Saturday running on the same Wi-Fi.")
+                Text("Cadence checks when you open the app and when Health sends updates. Keep your Mac awake with Cadence running on the same Wi-Fi.")
             }
             if sync.backgroundUnavailable {
-                Text("Background updates are unavailable. Open Saturday to sync.")
+                Text("Background updates are unavailable. Open Cadence to sync.")
             }
             Section {
                 Button("Disconnect Mac", role: .destructive) { confirmRemoval = true }.disabled(busy)
@@ -78,12 +78,12 @@ struct HealthSyncView: View {
         Group {
             Section {
                 Label("Weight, steps, sleep and resting heart rate", systemImage: "heart.text.square")
-                Text("Choose what Saturday can read. Your iPhone sends changes to your Mac and saves the latest review for offline use.")
+                Text("Choose what Cadence can read. Your iPhone sends changes to your Mac and saves the latest review for offline use.")
             } header: {
                 Text("What you’ll share")
             }
             Section {
-                Text("On your Mac, open Saturday and choose iPhone sync → Pair iPhone. Keep both devices on the same Wi-Fi.")
+                Text("On your Mac, open Cadence and choose iPhone sync → Pair iPhone. Keep both devices on the same Wi-Fi.")
                 Button { scanning = true } label: {
                     Label("Scan code", systemImage: "qrcode.viewfinder")
                 }

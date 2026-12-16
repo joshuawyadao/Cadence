@@ -14,8 +14,8 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Scan the one-time pairing code displayed on your Mac.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Saturday reads weight, steps, sleep and resting heart rate to update your weekly review on your Mac and iPhone.</string>
+	<string>Cadence reads weight, steps, sleep and resting heart rate to update your weekly review on your Mac and iPhone.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Saturday connects to the Mac you pair to send your health updates and receive your weekly review.</string>
+	<string>Cadence connects to the Mac you pair to send your health updates and receive your weekly review.</string>
 </dict>
 </plist>

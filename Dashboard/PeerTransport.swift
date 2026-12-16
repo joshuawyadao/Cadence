@@ -8,7 +8,7 @@ enum PeerTransportError: Error { case invalidKey, unavailable, oversized, interr
 private enum PeerWire {
     static let maximum = 64 * 1024 * 1024
     static let serviceType = "_saturday._tcp"
-    static let queue = DispatchQueue(label: "Saturday.peer.transport", qos: .utility)
+    static let queue = DispatchQueue(label: "Cadence.peer.transport", qos: .utility)
 
     static func parameters(_ key: Data) throws -> NWParameters {
         guard key.count == 32 else { throw PeerTransportError.invalidKey }

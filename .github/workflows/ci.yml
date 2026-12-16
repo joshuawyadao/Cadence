@@ -1,4 +1,4 @@
-name: Saturday
+name: Cadence
 
 on: [push, pull_request]
 
@@ -35,5 +35,5 @@ jobs:
           TMPDIR: ${{ runner.temp }}
           PYTHONPATH: ${{ github.workspace }}/.ci-bridge/src
         run: |
-          python -m compileall -q saturday tests tools
+          python -m compileall -q cadence saturday tests tools
           python -B -m tools.verify

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Saturday receives Health updates from your paired iPhone and returns your weekly review over the local network.</string>
+    <string>Cadence receives Health updates from your paired iPhone and returns your weekly review over the local network.</string>
     <key>NSBonjourServices</key>
     <array><string>_saturday._tcp</string></array>
 </dict>

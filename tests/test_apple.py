@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from saturday.apple import read_apple
+from cadence.apple import read_apple
 
 
 XML = b'''<?xml version="1.0" encoding="UTF-8"?>

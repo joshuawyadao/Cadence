@@ -9,9 +9,9 @@ Rebrand the weekly dashboard as Cadence with â€œSee the rhythm in your routineâ€
 ## Action items
 - [x] Map product references separately from calendar Saturdays, private files, Apple identifiers and pairing contracts.
 - [x] Add Cadence report names and CLI behavior, reuse existing history in place and guard both generations of private files.
-- [ ] Design a Cadence mark, app icons and matching native and offline headers with the chosen tagline.
-- [ ] Rename the Xcode project, app, Python command and package, and update setup, accessibility, permission strings, bundling and CI.
-- [ ] Retain existing signing and network identifiers, the old command and support for previous summaries. Test fresh and existing installations with synthetic data.
+- [x] Design a Cadence mark, app icons and matching native and offline headers with the chosen tagline.
+- [x] Rename the Xcode project, app, Python command and package, and update setup, accessibility, permission strings, bundling and CI.
+- [x] Retain existing signing and network identifiers, the old command and support for previous summaries. Test fresh and existing installations with synthetic data.
 - [ ] Update README.md, CONTRIBUTING.md and docs/Dashboard.md, Design.md, History.md and HealthSync.md with the identity, commands and upgrade behavior.
 - [ ] Verify Python with Bridge, Swift dashboard and transfer checks, both Xcode builds, compiled icons, signing, responsive previews, local links and the Git diff.
 

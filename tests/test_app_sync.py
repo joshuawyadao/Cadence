@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from saturday.app_sync import exchange
+from cadence.app_sync import exchange
 from tests.test_healthkit import sample, batch
 
 
@@ -23,11 +23,11 @@ class AppSyncTests(unittest.TestCase):
             history = resources / "History"
             expected = {"__init__", "__main__", "app_sync", "dashboard", "healthkit",
                         "render", "review", "store", "strength"}
-            self.assertEqual({p.stem for p in (history / "saturday").glob("*.py")}, expected)
+            self.assertEqual({p.stem for p in (history / "cadence").glob("*.py")}, expected)
             home = tmp / "home"
             home.mkdir()
             environment = {"HOME": str(home), "PATH": "/usr/bin:/bin"}
-            script = history / "saturday/app_sync.py"
+            script = history / "cadence/app_sync.py"
             python = sys.executable
             def run(payload):
                 return subprocess.run([python, "-I", "-S", "-B", str(script)],

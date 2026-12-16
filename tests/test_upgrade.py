@@ -1,12 +1,39 @@
 from datetime import date
+import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from saturday.__main__ import _prepare, build, default_folder
+from cadence.__main__ import _prepare, build, default_folder
+
+
+EXPORT = (
+    '<HealthData><Record type="HKQuantityTypeIdentifierStepCount" '
+    'sourceName="Fictional" unit="count" value="300" '
+    'startDate="2024-02-03 08:00:00 +0000" '
+    'endDate="2024-02-03 08:10:00 +0000"/></HealthData>'
+)
 
 
 class RebrandUpgradeTests(unittest.TestCase):
+    def test_both_commands_open_the_same_history(self):
+        with TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            source = home / "export.xml"
+            source.write_text(EXPORT)
+            env = dict(os.environ, HOME=temporary)
+
+            def run(module, *args):
+                return subprocess.run([sys.executable, "-B", "-m", module, *args],
+                                      env=env, capture_output=True, text=True, check=True).stdout
+
+            expected = default_folder(home).resolve() / "Cadence.html"
+            self.assertEqual(Path(run("cadence", "--apple", str(source)).strip()), expected)
+            self.assertEqual(Path(run("saturday").strip()), expected)
+            self.assertIn("See the rhythm in your routine.", run("cadence", "--help"))
+
     def test_fresh_and_existing_history_keep_separate_private_outputs(self):
         with TemporaryDirectory() as temporary:
             home = Path(temporary)
@@ -20,12 +47,7 @@ class RebrandUpgradeTests(unittest.TestCase):
             old_report.write_text("previous report")
             old_summary.write_text("previous summary")
             source = home / "export.xml"
-            source.write_text(
-                '<HealthData><Record type="HKQuantityTypeIdentifierStepCount" '
-                'sourceName="Fictional" unit="count" value="300" '
-                'startDate="2024-02-03 08:00:00 +0000" '
-                'endDate="2024-02-03 08:10:00 +0000"/></HealthData>'
-            )
+            source.write_text(EXPORT)
             # A legacy database selects the existing private folder in place.
             legacy_report = build(previous, {"apple": source}, date(2024, 2, 3))
             self.assertEqual(default_folder(home), previous)

@@ -8,7 +8,7 @@ import unittest
 
 from openpyxl import Workbook
 
-from saturday.nutrition import read_nutrition
+from cadence.nutrition import read_nutrition
 
 
 class NutritionReaderTests(unittest.TestCase):

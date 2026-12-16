@@ -163,7 +163,7 @@ final class PhoneSync: ObservableObject {
     static func message(_ error: Error, pairing: Bool) -> String {
         switch error {
         case HealthSyncError.noReadings:
-            return "No readable records yet. Check your data and Saturday’s read access in Health."
+            return "No readable records yet. Check your data and Cadence’s read access in Health."
         case HealthSyncError.differentHistory:
             return "This Mac’s history doesn’t match your last sync. Check that you’re using the original database."
         case HealthKitReader.ReaderError.tooManyChanges, HealthSyncError.tooLarge, PeerTransportError.oversized:
@@ -173,7 +173,7 @@ final class PhoneSync: ObservableObject {
         default:
             return pairing
                 ? "Couldn’t pair. Check local network and Health access, then use a current code from your Mac."
-                : "Waiting for your Mac. Keep Saturday running there on the same Wi-Fi. We’ll retry automatically."
+                : "Waiting for your Mac. Keep Cadence running there on the same Wi-Fi. We’ll retry automatically."
         }
     }
 }

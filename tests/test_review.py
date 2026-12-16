@@ -4,10 +4,10 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from xml.etree.ElementTree import ParseError
 
-from saturday.__main__ import build
-from saturday.render import render
-from saturday.review import review, saturday
-from saturday.store import connect, refresh
+from cadence.__main__ import build
+from cadence.render import render
+from cadence.review import review, saturday
+from cadence.store import connect, refresh
 
 END = date(2024, 3, 30)
 START = END - timedelta(days=83)
@@ -109,6 +109,10 @@ class ReviewTests(TestCase):
         report = build(folder, {"apple": self.path}, END)
         self.assertEqual(report.stat().st_mode & 0o077, 0)
         original = report.read_bytes()
+        self.assertIn("<title>Cadence · Weekly review</title>", original.decode())
+        self.assertIn("See the rhythm in your routine.", original.decode())
+        self.assertIn("Sunday to Saturday", original.decode())
+        self.assertNotIn("<script", original.decode())
         self.assertEqual(original, build(folder, {}, END).read_bytes())
         with self.assertRaises(ValueError):
             build(folder, {"apple": report}, END)

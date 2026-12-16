@@ -7,7 +7,13 @@
     --accent: #7ccfba; background: #0f1b27 }
 }
 main { max-width: 1120px; margin: 24px auto; padding: 0 12px }
-svg { width: 100%; height: auto }
+.masthead { overflow: hidden; border-radius: 18px; container-type: inline-size }
+.masthead svg { display: block; width: 100%; min-width: 660px; height: auto }
+/* Keep the sun near 83% of the visible width when the 1120-unit artwork is cropped. */
+@container (max-width: 660px) {
+  .horizon { transform: translateX(min(0px, 140cqw - 874px)) }
+}
+@container (max-width: 390px) { .veil { opacity: .72 } }
 header, footer { margin: 22px 0 4px; font-weight: 600; color: var(--sub) }
 h1, h2, h3, p, ul { margin: 0 }
 h1 { font-size: clamp(1.7rem, 5vw, 2.7rem); letter-spacing: -.04em }

@@ -183,7 +183,7 @@ final class MacSync: ObservableObject {
             paired = false
             problem = nil
         } catch {
-            problem = "Sync stopped. Unlock Keychain and retry disconnecting before restarting Saturday."
+            problem = "Sync stopped. Unlock Keychain and retry disconnecting before restarting Cadence."
         }
     }
 
@@ -192,7 +192,7 @@ final class MacSync: ObservableObject {
             return "Install Python 3.11 or later with Homebrew or the Python installer, then try again."
         }
         if error is HistoryEngine.Failure {
-            return "Saturday couldn’t update local history. Check the database and your Mac’s available storage."
+            return "Cadence couldn’t update local history. Check the database and your Mac’s available storage."
         }
         return "Couldn’t connect. Allow local network access and check that both devices are on the same Wi-Fi."
     }
@@ -216,7 +216,7 @@ struct MacSyncView: View {
                 Label(sync.ready ? "Paired with your iPhone" : "Receiver stopped",
                       systemImage: sync.ready ? "checkmark.circle.fill" : "pause.circle")
                     .foregroundStyle(sync.ready ? Color.green : Color.secondary)
-                Text("Keep Saturday running on this Mac. Your iPhone will send Health changes and receive a refreshed review when both devices are available.")
+                Text("Keep Cadence running on this Mac. Your iPhone will send Health changes and receive a refreshed review when both devices are available.")
                 if sync.working { ProgressView("Updating history…").controlSize(.small) }
                 else if let date = sync.lastSync { Text("Last sync \(date.formatted())").foregroundStyle(.secondary) }
                 else if sync.ready { Text("Waiting for your iPhone").foregroundStyle(.secondary) }
@@ -226,7 +226,7 @@ struct MacSyncView: View {
                 }
                 .disabled(sync.starting || sync.working)
             } else if let invitation = sync.invitation {
-                Text("On your iPhone, open Saturday, choose Sync Apple Health and scan this code. Only pair your own devices.")
+                Text("On your iPhone, open Cadence, choose Sync Apple Health and scan this code. Only pair your own devices.")
                 if let image = qrImage(invitation.code) {
                     Image(nsImage: image).interpolation(.none).resizable().frame(width: 222, height: 222)
                         .padding(24).background(.white, in: RoundedRectangle(cornerRadius: 12))
@@ -243,7 +243,7 @@ struct MacSyncView: View {
             }
             if let problem = sync.problem { Label(problem, systemImage: "exclamationmark.triangle") }
             Divider()
-            Toggle("Open Saturday when I log in", isOn: Binding(get: { login }, set: setLogin))
+            Toggle("Open Cadence when I log in", isOn: Binding(get: { login }, set: setLogin))
             if loginProblem {
                 Button("Review Login Items in System Settings") { SMAppService.openSystemSettingsLoginItems() }
             }
