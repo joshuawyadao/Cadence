@@ -1,28 +1,19 @@
 # Plan
 
-Rebrand the weekly dashboard as Cadence with “See the rhythm in your routine” across the apps, offline review, tools and docs while keeping existing history and paired devices connected.
+Keep paired iPhone reviews tied to the active Mac history by checking cached summaries against a digest stored in that database.
 
 ## Scope
-- In: Cadence app and project names, visual identity, setup, reports, CLI, compatibility, tests, docs and GitHub repository rename.
-- Out: Device installation, personal data changes, new metrics, changes to week boundaries or pairing protocols.
+- In: Unchanged sync responses, review generation, automatic upgrades for existing databases, regression coverage and the history guide.
+- Out: Changes to the phone protocol, pairing, HealthKit access, manual file viewing and personal histories.
 
 ## Action items
-- [x] Map product references separately from calendar Saturdays, private files, Apple identifiers and pairing contracts.
-- [x] Add Cadence report names and CLI behavior, reuse existing history in place and guard both generations of private files.
-- [x] Design a Cadence mark, app icons and matching native and offline headers with the chosen tagline.
-- [x] Rename the Xcode project, app, Python command and package, and update setup, accessibility, permission strings, bundling and CI.
-- [x] Retain existing signing and network identifiers, the old command and support for previous summaries. Test fresh and existing installations with synthetic data.
-- [x] Update README.md, CONTRIBUTING.md and docs/Dashboard.md, Design.md, History.md and HealthSync.md with the identity, commands and upgrade behavior.
-- [x] Verify Python with Bridge, Swift dashboard and transfer checks, both Xcode builds, compiled icons, signing, responsive previews, local links and the Git diff.
-- [x] Rename the existing GitHub repository to Cadence and update the local origin and SECURITY.md link.
-- [x] Verify the repository ID, visibility, default branch, branch tips, redirect and documentation links.
-
-## Verification
-- The repository retained its ID, public visibility, default branch and branch tips through the rename. The old URL redirects to Cadence and private vulnerability reporting remains enabled. This documentation and remote change required no new application tests.
-- All 44 Python tests passed with Bridge. The Swift dashboard, paired sync and one-time transfer checks passed. Upgrade fixtures verified both CLI names, old summary fallback, in-place history and separate databases.
-- Verified the macOS Release and iOS Simulator Debug builds, signatures, display names, icon files, simulator HealthKit entitlements, Bonjour identifiers and bundled history engine.
-- Checked the iPhone simulator launch screen, synthetic native dashboards, offline report at desktop and narrow widths, SVG, 11 icon variants, local links, dependencies and Git whitespace.
-- No personal history or device settings were changed. An actual device upgrade, Keychain access and login launch still need confirmation on the original signed installations.
+- [ ] Trace how an unchanged request reuses Cadence.json and reproduce a same-week summary swap with two synthetic histories.
+- [ ] Add regression cases in tests/test_app_sync.py for a replaced summary and a database without a saved digest.
+- [ ] Record a summary digest with the generated review and invalidate it when source data changes.
+- [ ] On a mismatch, rebuild from the paired database and send the freshly generated result. Keep valid unchanged syncs free of report writes.
+- [ ] Document automatic recovery and the stored digest in docs/History.md.
+- [ ] Run targeted Python tests, tools.verify with Bridge, both Swift transfer checks, the Mac build and Git whitespace checks.
+- [ ] Push the fix to PR #3 and verify fresh Codex review, CI Verify and mergeability.
 
 ## Open questions
 - None
