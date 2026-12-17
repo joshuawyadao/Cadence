@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 private final class TestStore: PairingStore {
     var link: SyncLink?
@@ -18,6 +19,30 @@ private actor TestEngine {
     }
 
     func loseNextReceipt() { loseReceipt = true }
+
+    func importWorkouts(on date: String) throws {
+        let workspace = home.appending(path: "Workout Bridge/local-data")
+        for name in ["manifests", "archive/macrofactor", "inbox/macrofactor"] {
+            try FileManager.default.createDirectory(at: workspace.appending(path: name),
+                                                    withIntermediateDirectories: true)
+        }
+        let path = workspace.appending(path: "archive/macrofactor/example.csv")
+        let csv = Data(("Date,Workout,Exercise,Set Type,Weight (lb),Reps,RIR,Exercise Base Weight (lb)\n" +
+                        "\(date),Synthetic,Squat,Standard Set,100,5,1,45\n").utf8)
+        try csv.write(to: path)
+        let digest = SHA256.hash(data: csv).map { String(format: "%02x", $0) }.joined()
+        let entry: [String: Any] = [
+            "kind": "macrofactor", "archive": path.path, "sha256": digest,
+            "source_modified_at": "2024-03-30T00:00:00Z",
+            "validation": ["first_workout": date, "last_workout": date, "row_count": 1]
+        ]
+        try JSONSerialization.data(withJSONObject: ["entries": [entry]])
+            .write(to: workspace.appending(path: "manifests/example--ingest.json"))
+        let response = try HistoryEngine.perform(Data(workspace.path.utf8), bundleRoot: bundle,
+                                                 testHome: home, workouts: true)
+        let result = try JSONDecoder().decode(WorkoutResult.self, from: response)
+        precondition(result.changed && result.sets == 1 && result.days == 1 && result.latest == date)
+    }
 
     func run(_ body: Data) throws -> Data {
         let result = try HistoryEngine.perform(body, bundleRoot: bundle, testHome: home)
@@ -156,6 +181,19 @@ struct CheckPairedSync {
         }
         precondition(recovered.periods[1].metrics["steps"]?.recent.average == 450)
         print("Reconnected without a code, kept an unchanged revision and recovered a lost receipt.")
+        let beforeWorkouts = try await trusted.revision()
+        try await engine.importWorkouts(on: day)
+        let refreshed = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+            precondition(anchors["steps"] == Data([2]))
+            return HealthChanges(samples: [], deleted: [], anchors: anchors)
+        }
+        let afterWorkouts = try await trusted.revision()
+        let offline = try HealthSync.cachedReview(in: temp)
+        precondition(beforeWorkouts == afterWorkouts)
+        precondition(refreshed.periods[1].metrics["steps"]?.recent.average == 450)
+        precondition(refreshed.periods[1].training.reduce(0, +) == 1)
+        precondition(offline.periods[1].training == refreshed.periods[1].training)
+        print("Imported a verified Bridge archive and delivered it to the offline phone cache without new Health data.")
         restarted.disconnect()
         precondition(!restarted.ready && store.link == nil)
         do {

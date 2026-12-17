@@ -111,6 +111,8 @@ def main():
     parser.add_argument("--apple", type=Path, help="Complete Apple Health ZIP or export.xml")
     parser.add_argument("--nutrition", type=Path, help="MacroFactor nutrition XLSX")
     parser.add_argument("--workouts", type=Path, help="All-time granular workout CSV in pounds")
+    parser.add_argument("--bridge", type=Path, metavar="WORKSPACE",
+                        help="Refresh once from a validated Workout Bridge local-data folder")
     parser.add_argument("--receive", metavar="MAC_IP", nargs="?", const="",
                         help="Receive one HealthKit update on this Mac's private IPv4 address")
     parser.add_argument("--ending", type=date.fromisoformat, default=saturday(date.today()),
@@ -120,7 +122,15 @@ def main():
     folder = default_folder()
     inputs = {k: v for k, v in vars(args).items() if k in {"apple", "workouts", "nutrition"} and v}
     try:
-        if args.receive is not None:
+        if args.bridge is not None:
+            from .bridge_sync import refresh_workouts
+            if inputs or args.receive is not None:
+                parser.error("Run --bridge separately from file imports and --receive.")
+            status = refresh_workouts(args.bridge, folder, args.ending)
+            print(f"Checked {status['exports']} workout archives. "
+                  f"Cadence has {status['sets']} sets across {status['days']} days. "
+                  f"Conflicting days: {status['conflicts']}.")
+        elif args.receive is not None:
             if inputs:
                 parser.error("Run manual imports separately from --receive.")
             print(receive_review(folder, args.receive, args.ending))

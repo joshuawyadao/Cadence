@@ -6,6 +6,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Login launches can restore the app without opening a window.
         Task { await MacSync.shared.restore() }
+        WorkoutBridge.shared.launch()
     }
 }
 #endif
@@ -42,11 +43,15 @@ struct DashboardWindow: View {
     @State private var problem = false
     @State private var help = false
     @State private var health = false
+    #if os(macOS)
+    @State private var workouts = false
+    #endif
     @State private var manualReview = false
     #if os(iOS)
     @ObservedObject private var phone = PhoneSync.shared
     #else
     @ObservedObject private var mac = MacSync.shared
+    @ObservedObject private var bridge = WorkoutBridge.shared
     #endif
 
     private var local: URL {
@@ -79,6 +84,7 @@ struct DashboardWindow: View {
                         Button("Choose summary") { choose = true }
                         #else
                         Button("iPhone sync") { health = true }.buttonStyle(.borderedProminent)
+                        Button("Workout Bridge") { workouts = true }
                         Button("Choose summary") { choose = true }
                         #endif
                     }
@@ -96,6 +102,8 @@ struct DashboardWindow: View {
                 #else
                 Button { health = true } label: { Label("iPhone sync", systemImage: "iphone") }
                     .help("iPhone sync")
+                Button { workouts = true } label: { Label("Workout Bridge", systemImage: "dumbbell") }
+                    .help("Workout Bridge")
                 Button { load(local, manual: false) } label: {
                     Label("Load latest local review", systemImage: "arrow.clockwise")
                 }.keyboardShortcut("r")
@@ -137,7 +145,11 @@ struct DashboardWindow: View {
         .onReceive(mac.$lastSync) { date in
             if date != nil && !manualReview { load(local, manual: false) }
         }
+        .onReceive(bridge.$refreshed) { count in
+            if count > 0 && !manualReview { load(local, manual: false) }
+        }
         .sheet(isPresented: $health) { MacSyncView(sync: mac) }
+        .sheet(isPresented: $workouts) { WorkoutBridgeView(bridge: bridge) }
         #endif
     }
 
