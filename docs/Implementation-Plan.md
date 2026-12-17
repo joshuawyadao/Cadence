@@ -1,24 +1,20 @@
 # Plan
 
-Keep paired iPhone reviews tied to the active Mac history by checking cached summaries against a digest stored in that database.
+Connect the Mac app to a chosen MacroFactor Workout Bridge workspace so verified training history reaches Cadence and the paired iPhone without repeated imports.
 
 ## Scope
-- In: Unchanged sync responses, review generation, automatic upgrades for existing databases, regression coverage and the history guide.
-- Out: Changes to the phone protocol, pairing, HealthKit access, manual file viewing and personal histories.
+- In: Read-only access to Bridge workout manifests and archived pound CSV and XLSX logs, safe consolidation, automatic Mac refresh, status, retry, disconnect and the existing weekly review.
+- Out: Downloading exports from MacroFactor, nutrition automation, coach workbooks, writes to Bridge, cloud services and configurable schedules.
 
 ## Action items
-- [x] Trace how an unchanged request reuses Cadence.json and reproduce a same-week summary swap with two synthetic histories.
-- [x] Add regression cases in tests/test_app_sync.py for a replaced summary and a database without a saved digest.
-- [x] Record a summary digest with the generated review and invalidate it when source data changes.
-- [x] On a mismatch, rebuild from the paired database and send the freshly generated result. Keep valid unchanged syncs free of report writes.
-- [x] Document automatic recovery and the stored digest in docs/History.md.
-- [x] Run targeted Python tests, tools.verify with Bridge, both Swift transfer checks, the Mac build and Git whitespace checks.
-- [x] Prepare the tested changes for PR #3. Track the post-push Codex review, CI Verify and mergeability on [the PR](https://github.com/joshuawyadao/Cadence/pull/3).
-
-## Verification
-- Before the fix, the same-week swap sent 900 synthetic steps in place of 120. The upgrade case also forwarded an added field. Both cases now recover from the paired database. A separate test covers an interrupted manual import.
-- All 47 Python tests passed with Bridge, along with the paired and one-time Swift transfers. The Mac Release build, signature, 11 bundled resources and Git whitespace checks passed.
-- This change affects only the Mac history engine. No personal history or physical devices were used.
+- [ ] Check Bridge’s manifest and consolidation rules, Cadence’s existing workout imports and the paired review path.
+- [ ] Include the pinned Bridge reader and license in Cadence’s isolated Mac bundle and verify it against synthetic Bridge exports.
+- [ ] Read only validated archives, check hashes and coverage, reconcile overlapping dates and preserve repeated sets, equipment variants and older workouts.
+- [ ] Refresh the private history and reports together, preserve HealthKit progress and test unchanged, missing, conflicting and invalid data.
+- [ ] Add a Mac connection sheet, remembered workspace, automatic checks, manual refresh and disconnect. Serialize history updates and keep manually opened reviews visible.
+- [ ] Exercise the bundled workflow, Mac controls and paired delivery with temporary workspaces. Run tools.verify with Bridge, Swift checks, both Xcode builds and Git whitespace checks.
+- [ ] Update README.md, CONTRIBUTING.md and the Dashboard, Design, HealthSync and History guides with setup, behavior, limitations and recovery.
+- [ ] Review the diff and save the tested implementation on the Phase 3C.1 branch.
 
 ## Open questions
 - None
