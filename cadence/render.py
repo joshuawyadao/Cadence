@@ -1,4 +1,4 @@
-"""Self-contained Saturday review. No network requests or executable content."""
+"""Self-contained Cadence review. No network requests or executable content."""
 
 from datetime import date, timedelta
 from html import escape
@@ -21,6 +21,8 @@ def number(value):
 
 def source(item):
     name = escape(item["source"])
+    if item["live"]:
+        return f"Apple Health (HealthKit) · {name}"
     return f"Apple Health · {name}" if item["family"] == "apple" else name
 
 
@@ -130,7 +132,7 @@ def inventory(data):
         <div class="scroll"><table><thead><tr><th>Metric and source</th><th>Full history</th>
         <th>Review period</th><th>Six-week averages (days)</th><th>Identity checks</th></tr></thead>
         <tbody>{"".join(rows)}</tbody></table></div></article>""" if rows else (
-        "<h2>Coverage</h2><article>Workout history only. Add Apple Health or MacroFactor nutrition "
+        "<h2>Coverage</h2><article>No health records. Add Apple Health or MacroFactor nutrition "
         "to review health trends.</article>")
 
 
@@ -146,9 +148,9 @@ def render(data):
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-    <title>Saturday · Weekly review</title><style>{css}</style>
-    <main>{banner}<header>Saturday · {start} – {end}{warning}</header>
-    <h1>Progress over time</h1><p>First six weeks through {start+timedelta(days=41)}
+    <title>Cadence · Weekly review</title><style>{css}</style>
+    <main><div class="masthead">{banner}</div><header>{start} – {end}{warning}</header>
+    <h1>Weekly review</h1><p>First six weeks through {start+timedelta(days=41)}
     → last six from {start+timedelta(days=42)} · Sunday to Saturday</p>
     <h2>Health &amp; nutrition</h2><section>{primary}</section>
     {f'<details><summary>Activity, nutrition &amp; recovery</summary><section>{extra}</section></details>' if extra else ''}

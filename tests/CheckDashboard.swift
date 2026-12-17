@@ -1,4 +1,4 @@
-// Compile with the native views and History.swift, excluding SaturdayApp.swift.
+// Compile with the native views and History.swift, excluding CadenceApp.swift.
 import SwiftUI
 
 @main
@@ -65,6 +65,7 @@ struct CheckDashboard {
         precondition(WeekMarkers(raw: markers.raw).inPeriod(period) == [0: [.cut]])
         print("Checked pins, target storage, weekly changes, sparse and partial weeks, and dated markers.")
         let folder = URL(fileURLWithPath: CommandLine.arguments[2])
+        try checkUpgrade(in: folder, fixture: URL(fileURLWithPath: CommandLine.arguments[1]))
         try checkSummaryCoverage(in: folder)
         _ = NSApplication.shared
         NSApp.finishLaunching()
@@ -94,6 +95,29 @@ struct CheckDashboard {
             else { fatalError("Cannot render dashboard") }
             try bytes.write(to: folder.appendingPathComponent("layout-\(width).png"))
         }
+    }
+
+    static func checkUpgrade(in folder: URL, fixture: URL) throws {
+        let files = FileManager.default
+        let current = folder.appending(path: "Cadence")
+        let previous = folder.appending(path: "Saturday")
+        let summary = current.appending(path: "Cadence.json")
+        let upgraded = previous.appending(path: "Cadence.json")
+        let legacy = previous.appending(path: "Saturday.json")
+        func selected() -> URL { DashboardSnapshot.localReview(in: folder) }
+        precondition(selected() == summary)
+        try files.createDirectory(at: previous, withIntermediateDirectories: true)
+        try files.copyItem(at: fixture, to: legacy)
+        precondition(selected() == legacy)
+        try Data().write(to: previous.appending(path: "history.sqlite"))
+        precondition(selected() == legacy)
+        _ = try DashboardSnapshot.load(selected())
+        try files.copyItem(at: fixture, to: upgraded)
+        precondition(selected() == upgraded)
+        try files.createDirectory(at: current, withIntermediateDirectories: true)
+        try Data().write(to: current.appending(path: "history.sqlite"))
+        precondition(selected() == summary)
+        print("Verified new, upgraded and separate Mac review paths.")
     }
 
     static func checkSummaryCoverage(in folder: URL) throws {

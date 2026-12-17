@@ -1,6 +1,6 @@
 # Security and privacy
 
-Use [GitHub private vulnerability reporting](https://github.com/joshuawyadao/saturday/security/advisories/new) for vulnerabilities or suspected exposure of sensitive files. Avoid public issues, comments and pull requests for these reports.
+Use [GitHub private vulnerability reporting](https://github.com/joshuawyadao/Cadence/security/advisories/new) for vulnerabilities or suspected exposure of sensitive files. Avoid public issues, comments and pull requests for these reports.
 
 Include the affected commit, a description of the impact and steps to reproduce with invented data. For an accidental disclosure, identify the location without copying the sensitive material into the report.
 

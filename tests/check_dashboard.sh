@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run from the repository root on a Mac with Xcode.
 set -eu
-output=$(mktemp -d "${TMPDIR:-/tmp}/SaturdayCheck.XXXXXX")
+output=$(mktemp -d "${TMPDIR:-/tmp}/CadenceCheck.XXXXXX")
 python3 - "$output" <<'PY'
 from copy import deepcopy
 from datetime import date, datetime, timedelta
@@ -9,9 +9,9 @@ import json
 from pathlib import Path
 import sys
 
-from saturday.dashboard import period, snapshot
-from saturday.review import review
-from saturday.store import connect
+from cadence.dashboard import period, snapshot
+from cadence.review import review
+from cadence.store import connect
 
 db = connect(":memory:")
 db.execute("INSERT INTO files VALUES('apple','test','now','{}')")
@@ -75,7 +75,7 @@ for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "spar
         steps["prior"], steps["recent"] = steps["weeks"][0], steps["weeks"][-1]
     write("invalid-" + case, bad)
 PY
-swiftc Dashboard/History.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
+swiftc Dashboard/History.swift Dashboard/CadenceBrand.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
     Dashboard/WeeklyTakeaway.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
     Dashboard/MetricTarget.swift Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift \
     -o "$output/check"

@@ -41,7 +41,7 @@ def period(data, key, effort):
         if item["family"] == "apple":
             if "iphone" in source.casefold() or "watch" in source.casefold():
                 source = "iPhone" if "iphone" in source.casefold() else "Watch"
-            source = "Apple Health · " + source
+            source = ("Apple Health (HealthKit) · " if item["live"] else "Apple Health · ") + source
         metrics[name] = dict(
             title=label(name), source=source,
             **{field: item[field] for field in ("weeks", "prior", "recent", "compare", "unit",

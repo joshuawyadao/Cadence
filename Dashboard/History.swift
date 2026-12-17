@@ -4,19 +4,43 @@ struct DashboardSnapshot: Decodable {
     let version: Int
     let periods: [ReviewPeriod]
 
+    /// Mirror the history engine's folder selection. Never show another
+    /// database's review when the current database is missing its first report.
+    static func localReview(in support: URL = .applicationSupportDirectory) -> URL {
+        let current = support.appending(path: "Cadence")
+        let previous = support.appending(path: "Saturday")
+        let exists = FileManager.default.fileExists(atPath:)
+        let summary = current.appending(path: "Cadence.json")
+        if exists(current.appending(path: "history.sqlite").path) { return summary }
+        let upgraded = previous.appending(path: "Cadence.json")
+        let legacy = previous.appending(path: "Saturday.json")
+        if exists(previous.appending(path: "history.sqlite").path) {
+            return exists(upgraded.path) || !exists(legacy.path) ? upgraded : legacy
+        }
+        if !exists(summary.path) && exists(legacy.path) { return legacy }
+        return summary
+    }
+
     static func load(_ url: URL) throws -> Self {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
+        return try decoder.decode(Self.self, from: Data(contentsOf: url)).validated()
+    }
+
+    static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         decoder.dateDecodingStrategy = .formatted(Day.iso)
-        let snapshot = try decoder.decode(Self.self, from: Data(contentsOf: url))
-        guard snapshot.version == 1, snapshot.periods.map(\.id) == ["4", "12", "26", "all"],
-              let end = snapshot.periods.first?.end,
-              snapshot.periods.allSatisfy({ $0.end == end && $0.isConsistent }) else {
+        return decoder
+    }
+
+    func validated() throws -> Self {
+        guard version == 1, periods.map(\.id) == ["4", "12", "26", "all"],
+              let end = periods.first?.end,
+              periods.allSatisfy({ $0.end == end && $0.isConsistent }) else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        return snapshot
+        return self
     }
 }
 

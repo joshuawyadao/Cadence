@@ -1,4 +1,4 @@
-# Contributing to Saturday
+# Contributing to Cadence
 
 Read the [design brief](docs/Design.md) and [local history guide](docs/History.md) before proposing a change. Install the workbook dependency and run `python3 -m unittest discover -v`. Set `PYTHONPATH` to a trusted Bridge checkout’s `src` directory to include the workout import integration test.
 
@@ -7,13 +7,13 @@ Read the [design brief](docs/Design.md) and [local history guide](docs/History.m
 Every push and pull request runs [CI Verify](.github/workflows/ci.yml) on Python 3.11.
 Use an isolated virtual environment and a trusted checkout of the public
 [Bridge parser](https://github.com/joshuawyadao/MacroFactor-Workout-Bridge/tree/61713ac793bdad58a5ea7cc95e55c0ab9348b1d7/src)
-at the revision pinned in the workflow. From Saturday’s root, with the Bridge
+at the revision pinned in the workflow. From Cadence’s root, with the Bridge
 checkout in a sibling folder, run the following commands.
 
 ```sh
 python3 -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt
 python3 -m pip check
-python3 -m compileall -q saturday tests tools
+python3 -m compileall -q cadence saturday tests tools
 PYTHONPATH="../MacroFactor-Workout-Bridge/src" python3 -B -m tools.verify
 ```
 
@@ -26,12 +26,24 @@ the range in `requirements.txt` when updating their wheel hashes.
 
 ## Work with synthetic data
 
-Run `sh tests/check_dashboard.sh` on Mac for the Swift summary checks and synthetic layouts. See the [dashboard guide](docs/Dashboard.md) for the native build steps.
+On Mac, run `sh tests/check_dashboard.sh` for Swift summary checks and synthetic layouts. Run `sh tests/check_paired_sync.sh` for Bonjour discovery, encrypted pairing, scheduling, reconnects, offline review recovery and revocation. It uses ephemeral credentials, a temporary home and the bundled history code with Python 3.11+. Allow local networking for this test. Run `sh tests/check_health_sync.sh` for the one-time Python TLS receiver on loopback. The Python suite also needs loopback sockets and `/usr/bin/openssl`. See the [dashboard guide](docs/Dashboard.md) for native builds and the [pairing guide](docs/HealthSync.md#verify) for physical-device checks.
 
-- Keep all personal files outside the checkout, including the original project handoff, previews, device exports, generated reports and coach workbooks.
+- Keep all personal files outside the checkout, including the original project handoff, previews, device exports, generated reports and coach workbooks. Never share a pairing code or paste one into a bug report.
 - Invent examples from scratch. Even a small extract with names removed can reveal personal details through timestamps, routes or device identifiers.
 - Use fictional values in bug reports and screenshots. Describe coverage problems with a small example, such as two records representing the same workout or a day with no food log.
 - Preserve the independent Bridge workflow. Workbook changes must remain subject to explicit review and approval.
+
+## App identity
+
+The native mark, icon and header live in [CadenceBrand.swift](Dashboard/CadenceBrand.swift). To regenerate the Mac and iPhone icons after changing the artwork, run the following from the project root on macOS.
+
+```sh
+mkdir -p .build
+swiftc Dashboard/History.swift Dashboard/CadenceBrand.swift tools/RenderIcons.swift -o .build/render-icons
+.build/render-icons
+```
+
+The [SVG banner](docs/sunrise.svg) is shared by the README and the self-contained HTML review. Keep it free of scripts, embedded private data and external resources. The earlier bundle identifier, Keychain service, Bonjour type and wire identifiers remain stable for existing installs. Keep the old command working when updating the Python entry point.
 
 ## Before sharing
 

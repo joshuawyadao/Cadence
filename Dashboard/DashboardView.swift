@@ -150,7 +150,7 @@ struct DashboardContent: View {
         let marked = markers.inPeriod(period)
         let secondary = settings.secondary(Array(period.metrics.keys))
         VStack(alignment: .leading, spacing: tight ? 12 : 16) {
-            Sunrise(period: period, compact: tight)
+            CadenceHeader(period: period, compact: tight)
             ViewThatFits(in: .horizontal) {
                 HStack {
                     periodLabel.fixedSize()
@@ -259,72 +259,5 @@ struct DashboardContent: View {
                           editTarget: { sheet = .settings(key) })
             }
         }
-    }
-}
-
-struct Sunrise: View {
-    let period: ReviewPeriod
-    let compact: Bool
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("SATURDAY", systemImage: "sunrise.fill")
-                .font(.caption.bold()).tracking(2)
-            Text("Progress over time")
-                .font(.system(size: compact ? 26 : 38, weight: .bold, design: .rounded))
-                .accessibilityAddTraits(.isHeader)
-            Text(period.interval).font(.subheadline.weight(.medium))
-        }
-        .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.2), radius: 4)
-        .padding(compact ? 17 : 28)
-        .frame(maxWidth: .infinity, minHeight: compact ? 136 : 170, alignment: .bottomLeading)
-        .background {
-            MountainSky(night: scheme == .dark)
-                .overlay(LinearGradient(colors: [.black.opacity(0.54), .clear],
-                                        startPoint: .leading, endPoint: UnitPoint(x: 0.74, y: 0.5)))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 21))
-    }
-}
-
-struct MountainSky: View {
-    let night: Bool
-    var body: some View {
-        Canvas { context, size in
-            let w = size.width, h = size.height
-            let center = CGPoint(x: w * 0.76, y: h * 0.58)
-            let radius = h * 0.245
-            let sky: [Color] = night ? [Color(red: 0.10, green: 0.16, blue: 0.32), .indigo, .orange] :
-                [Color(red: 0.45, green: 0.66, blue: 0.79), Color(red: 1, green: 0.74, blue: 0.59), .yellow]
-            context.fill(Path(CGRect(origin: .zero, size: size)),
-                         with: .linearGradient(Gradient(colors: sky), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
-                Gradient(colors: [.yellow.opacity(0.63), .clear]), center: center, startRadius: 0, endRadius: h))
-            context.fill(Path(ellipseIn: CGRect(x: center.x-radius, y: center.y-radius,
-                                               width: radius*2, height: radius*2)),
-                         with: .color(Color(red: 1, green: 0.95, blue: 0.77)))
-            let layers: [[CGFloat]] = [
-                [38,47,31,46,41,56,53,64,52,60,53,66,62,52,60,68,57,60,41,50,31],
-                [50,35,48,52,61,54,63,58,40,52,62,69,60,66,71,77,72,65,54,61,52],
-                [41,55,61,45,52,63,70,64,57,60,72,79,76,72,83,88,78,75,63,53,45],
-                [64,72,61,66,71,74,81,72,76,86,91,87,91,96,99,94,87,82,78,68,56]
-            ]
-            let colors = [Color(red: 0.59, green: 0.46, blue: 0.49),
-                          Color(red: 0.35, green: 0.40, blue: 0.51),
-                          Color(red: 0.19, green: 0.30, blue: 0.41),
-                          Color(red: 0.09, green: 0.20, blue: 0.29)]
-            for (index, heights) in layers.enumerated() {
-                var line = Path()
-                line.move(to: CGPoint(x: 0, y: h))
-                for (i, height) in heights.enumerated() {
-                    line.addLine(to: CGPoint(x: w * CGFloat(i) / CGFloat(heights.count-1), y: h * height / 100))
-                }
-                line.addLine(to: CGPoint(x: w, y: h))
-                line.closeSubpath()
-                context.fill(line, with: .color(colors[index]))
-            }
-        }.accessibilityHidden(true)
     }
 }

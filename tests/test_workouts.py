@@ -4,8 +4,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from saturday.store import connect, refresh
-from saturday.strength import matched_lifts
+from cadence.store import connect, refresh
+from cadence.strength import matched_lifts
 
 START = date(2024, 1, 7)
 END = date(2024, 3, 30)

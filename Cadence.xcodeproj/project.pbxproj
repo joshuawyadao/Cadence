@@ -7,30 +7,59 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B5F39A8D2F5B49DCA32BB014 /* CadenceBrand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E1003AB89AC463BA4FD5C17 /* CadenceBrand.swift */; };
+		B741B5A8DD8F4036B734A9A3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5E2CCF813C4C493D93086DB2 /* Assets.xcassets */; };
+		104D277E3F46875B23563691 /* HealthTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 318A4250CDFC4A9E65BC60B8 /* HealthTransfer.swift */; };
 		1AE6C40328C8E0172034D141 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978245EEDA1E8D10AFBB1534 /* DashboardView.swift */; };
 		22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9CE13790A46CECCCD005936 /* MetricTarget.swift */; };
 		25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0677A21EAD131D6D1E3F7684 /* CardSettings.swift */; };
 		408360788A9F216255897BE1 /* StrengthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */; };
 		4523902EA92B86B078E5BA26 /* Anatomy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2D360152D5AA429BA8A501 /* Anatomy.swift */; };
 		497BF64405F23826DFA896EA /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19BD1BF2E192C7894F28DCD2 /* History.swift */; };
-		49CFD6440676C55BB6246826 /* SaturdayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */; };
+		49CFD6440676C55BB6246826 /* CadenceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BE6F38C0D3E3269D7E05F4 /* CadenceApp.swift */; };
+		5ECB46C6C1A9C94A3BFD4939 /* HealthSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D623FF823AB4C70A544406 /* HealthSync.swift */; };
+		6AFECAB681A351DC5238FE6A /* HistoryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FAEDDCF63FE363E9788DC87 /* HistoryEngine.swift */; };
+		6B85E5F1D69217D23AB07834 /* HealthObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24B1BEF2AC59E3278766F4DF /* HealthObservation.swift */; };
+		7357FA6317CD9E4EE2AC4166 /* MacSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CC8936BD5D1887742152D4A /* MacSync.swift */; };
 		8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2F5C89D033AD6C57283C9B /* TrendCard.swift */; };
+		8637784DA8796AE1F8FDD6F2 /* PairingScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71DF0FD06554913D9B833F1F /* PairingScanner.swift */; };
+		9468E0FD483AECB6AB0AD704 /* PhoneSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB5AFE7CCDB333D6B1FA0037 /* PhoneSync.swift */; };
+		AAA8F5A8301F37F2194A7F2C /* HealthKitReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7F003E8A29AFFA174FDC19C /* HealthKitReader.swift */; };
 		B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051385D2D108061EB340371D /* WeekMarkers.swift */; };
+		B42EFF03A5BFD2A3F951EFE4 /* SyncLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C54AC0DEC659388D4AC8EA9 /* SyncLink.swift */; };
+		B6471EF724C1ED7505552734 /* PeerTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD10BC279CE798FF68934417 /* PeerTransport.swift */; };
 		C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */; };
+		F886CC314D37FBDE60AFB4BC /* HealthSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED64ED9BB01DE4B1808139A /* HealthSyncView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		6E1003AB89AC463BA4FD5C17 /* CadenceBrand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CadenceBrand.swift; sourceTree = "<group>"; };
+		5E2CCF813C4C493D93086DB2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		051385D2D108061EB340371D /* WeekMarkers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeekMarkers.swift; sourceTree = "<group>"; };
 		0677A21EAD131D6D1E3F7684 /* CardSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CardSettings.swift; sourceTree = "<group>"; };
 		0A2D360152D5AA429BA8A501 /* Anatomy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Anatomy.swift; sourceTree = "<group>"; };
+		0C54AC0DEC659388D4AC8EA9 /* SyncLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncLink.swift; sourceTree = "<group>"; };
+		0CC8936BD5D1887742152D4A /* MacSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacSync.swift; sourceTree = "<group>"; };
+		0FAEDDCF63FE363E9788DC87 /* HistoryEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HistoryEngine.swift; sourceTree = "<group>"; };
 		1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeeklyTakeaway.swift; sourceTree = "<group>"; };
 		19BD1BF2E192C7894F28DCD2 /* History.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
-		1AB2AB104BD80CD9CD31574A /* Saturday.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Saturday.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1AB2AB104BD80CD9CD31574A /* Cadence.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cadence.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		24B1BEF2AC59E3278766F4DF /* HealthObservation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthObservation.swift; sourceTree = "<group>"; };
+		318A4250CDFC4A9E65BC60B8 /* HealthTransfer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthTransfer.swift; sourceTree = "<group>"; };
+		4ED64ED9BB01DE4B1808139A /* HealthSyncView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthSyncView.swift; sourceTree = "<group>"; };
+		532E3F0DBC3D032A0BDF70C3 /* Cadence.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Cadence.entitlements; sourceTree = "<group>"; };
+		605B6EE01D3B232C59FD33BE /* iOS-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "iOS-Info.plist"; sourceTree = "<group>"; };
+		71DF0FD06554913D9B833F1F /* PairingScanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PairingScanner.swift; sourceTree = "<group>"; };
+		78B774EC22F77FE2089F5981 /* Mac-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Mac-Info.plist"; sourceTree = "<group>"; };
 		8C2F5C89D033AD6C57283C9B /* TrendCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrendCard.swift; sourceTree = "<group>"; };
+		95D623FF823AB4C70A544406 /* HealthSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthSync.swift; sourceTree = "<group>"; };
 		978245EEDA1E8D10AFBB1534 /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StrengthSection.swift; sourceTree = "<group>"; };
-		C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SaturdayApp.swift; sourceTree = "<group>"; };
+		C5BE6F38C0D3E3269D7E05F4 /* CadenceApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CadenceApp.swift; sourceTree = "<group>"; };
+		CB5AFE7CCDB333D6B1FA0037 /* PhoneSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneSync.swift; sourceTree = "<group>"; };
+		CD10BC279CE798FF68934417 /* PeerTransport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PeerTransport.swift; sourceTree = "<group>"; };
 		E9CE13790A46CECCCD005936 /* MetricTarget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MetricTarget.swift; sourceTree = "<group>"; };
+		F7F003E8A29AFFA174FDC19C /* HealthKitReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthKitReader.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,13 +79,29 @@
 				0A2D360152D5AA429BA8A501 /* Anatomy.swift */,
 				978245EEDA1E8D10AFBB1534 /* DashboardView.swift */,
 				19BD1BF2E192C7894F28DCD2 /* History.swift */,
-				C5BE6F38C0D3E3269D7E05F4 /* SaturdayApp.swift */,
+				C5BE6F38C0D3E3269D7E05F4 /* CadenceApp.swift */,
+				6E1003AB89AC463BA4FD5C17 /* CadenceBrand.swift */,
+				5E2CCF813C4C493D93086DB2 /* Assets.xcassets */,
 				B6BAD5AAE72AC932A0464565 /* StrengthSection.swift */,
 				8C2F5C89D033AD6C57283C9B /* TrendCard.swift */,
 				0677A21EAD131D6D1E3F7684 /* CardSettings.swift */,
 				1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */,
 				051385D2D108061EB340371D /* WeekMarkers.swift */,
 				E9CE13790A46CECCCD005936 /* MetricTarget.swift */,
+				F7F003E8A29AFFA174FDC19C /* HealthKitReader.swift */,
+				95D623FF823AB4C70A544406 /* HealthSync.swift */,
+				318A4250CDFC4A9E65BC60B8 /* HealthTransfer.swift */,
+				71DF0FD06554913D9B833F1F /* PairingScanner.swift */,
+				4ED64ED9BB01DE4B1808139A /* HealthSyncView.swift */,
+				532E3F0DBC3D032A0BDF70C3 /* Cadence.entitlements */,
+				605B6EE01D3B232C59FD33BE /* iOS-Info.plist */,
+				0C54AC0DEC659388D4AC8EA9 /* SyncLink.swift */,
+				CD10BC279CE798FF68934417 /* PeerTransport.swift */,
+				0FAEDDCF63FE363E9788DC87 /* HistoryEngine.swift */,
+				0CC8936BD5D1887742152D4A /* MacSync.swift */,
+				24B1BEF2AC59E3278766F4DF /* HealthObservation.swift */,
+				CB5AFE7CCDB333D6B1FA0037 /* PhoneSync.swift */,
+				78B774EC22F77FE2089F5981 /* Mac-Info.plist */,
 			);
 			name = Dashboard;
 			path = Dashboard;
@@ -65,7 +110,7 @@
 		58C1CC994A41169B4439A822 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				1AB2AB104BD80CD9CD31574A /* Saturday.app */,
+				1AB2AB104BD80CD9CD31574A /* Cadence.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -89,21 +134,22 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		6B7859FB1010D79A7A849D55 /* Saturday */ = {
+		6B7859FB1010D79A7A849D55 /* Cadence */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0BD7DC51F2F918FC83363CE9 /* Build configuration list for PBXNativeTarget "Saturday" */;
+			buildConfigurationList = 0BD7DC51F2F918FC83363CE9 /* Build configuration list for PBXNativeTarget "Cadence" */;
 			buildPhases = (
 				DC7E846B940DA4EF8EC2EC35 /* Sources */,
 				BD43C4C130F3794D66B09841 /* Frameworks */,
 				D989E8773C5C914105C356BA /* Resources */,
+				FA69F0EA8620BE0505F0E52F /* Bundle local history engine for Mac */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = Saturday;
-			productName = Saturday;
-			productReference = 1AB2AB104BD80CD9CD31574A /* Saturday.app */;
+			name = Cadence;
+			productName = Cadence;
+			productReference = 1AB2AB104BD80CD9CD31574A /* Cadence.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -115,7 +161,7 @@
 				LastSwiftUpdateCheck = 1240;
 				LastUpgradeCheck = 1240;
 			};
-			buildConfigurationList = BD19C8480E51D209482E0D33 /* Build configuration list for PBXProject "Saturday" */;
+			buildConfigurationList = BD19C8480E51D209482E0D33 /* Build configuration list for PBXProject "Cadence" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -128,7 +174,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				6B7859FB1010D79A7A849D55 /* Saturday */,
+				6B7859FB1010D79A7A849D55 /* Cadence */,
 			);
 		};
 /* End PBXProject section */
@@ -138,10 +184,46 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B741B5A8DD8F4036B734A9A3 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		FA69F0EA8620BE0505F0E52F /* Bundle local history engine for Mac */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/cadence/__init__.py",
+				"$(SRCROOT)/cadence/__main__.py",
+				"$(SRCROOT)/cadence/app_sync.py",
+				"$(SRCROOT)/cadence/dashboard.py",
+				"$(SRCROOT)/cadence/healthkit.py",
+				"$(SRCROOT)/cadence/render.py",
+				"$(SRCROOT)/cadence/review.py",
+				"$(SRCROOT)/cadence/store.py",
+				"$(SRCROOT)/cadence/strength.py",
+				"$(SRCROOT)/cadence/review.css",
+				"$(SRCROOT)/docs/sunrise.svg",
+				"$(SRCROOT)/tools/bundle_history.sh",
+			);
+			name = "Bundle local history engine for Mac";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/History",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"$PLATFORM_NAME\" = \"macosx\" ]; then\n    /bin/sh \"$SRCROOT/tools/bundle_history.sh\"\nfi";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		DC7E846B940DA4EF8EC2EC35 /* Sources */ = {
@@ -151,13 +233,25 @@
 				4523902EA92B86B078E5BA26 /* Anatomy.swift in Sources */,
 				1AE6C40328C8E0172034D141 /* DashboardView.swift in Sources */,
 				497BF64405F23826DFA896EA /* History.swift in Sources */,
-				49CFD6440676C55BB6246826 /* SaturdayApp.swift in Sources */,
+				49CFD6440676C55BB6246826 /* CadenceApp.swift in Sources */,
+				B5F39A8D2F5B49DCA32BB014 /* CadenceBrand.swift in Sources */,
 				408360788A9F216255897BE1 /* StrengthSection.swift in Sources */,
 				8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */,
 				25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */,
 				C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */,
 				B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */,
 				22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */,
+				AAA8F5A8301F37F2194A7F2C /* HealthKitReader.swift in Sources */,
+				5ECB46C6C1A9C94A3BFD4939 /* HealthSync.swift in Sources */,
+				104D277E3F46875B23563691 /* HealthTransfer.swift in Sources */,
+				8637784DA8796AE1F8FDD6F2 /* PairingScanner.swift in Sources */,
+				F886CC314D37FBDE60AFB4BC /* HealthSyncView.swift in Sources */,
+				B42EFF03A5BFD2A3F951EFE4 /* SyncLink.swift in Sources */,
+				B6471EF724C1ED7505552734 /* PeerTransport.swift in Sources */,
+				6AFECAB681A351DC5238FE6A /* HistoryEngine.swift in Sources */,
+				7357FA6317CD9E4EE2AC4166 /* MacSync.swift in Sources */,
+				6B85E5F1D69217D23AB07834 /* HealthObservation.swift in Sources */,
+				9468E0FD483AECB6AB0AD704 /* PhoneSync.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -285,10 +379,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = Dashboard/Cadence.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				"INFOPLIST_FILE[sdk=iphone*]" = "Dashboard/iOS-Info.plist";
+				"INFOPLIST_FILE[sdk=macosx*]" = "Dashboard/Mac-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Cadence;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -297,7 +395,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = local.saturday.dashboard;
-				PRODUCT_NAME = Saturday;
+				PRODUCT_NAME = Cadence;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
@@ -311,10 +409,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = Dashboard/Cadence.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				"INFOPLIST_FILE[sdk=iphone*]" = "Dashboard/iOS-Info.plist";
+				"INFOPLIST_FILE[sdk=macosx*]" = "Dashboard/Mac-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Cadence;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -323,7 +425,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = local.saturday.dashboard;
-				PRODUCT_NAME = Saturday;
+				PRODUCT_NAME = Cadence;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
@@ -335,7 +437,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		0BD7DC51F2F918FC83363CE9 /* Build configuration list for PBXNativeTarget "Saturday" */ = {
+		0BD7DC51F2F918FC83363CE9 /* Build configuration list for PBXNativeTarget "Cadence" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				D4FBD17EBE97480F46A61579 /* Release */,
@@ -344,7 +446,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BD19C8480E51D209482E0D33 /* Build configuration list for PBXProject "Saturday" */ = {
+		BD19C8480E51D209482E0D33 /* Build configuration list for PBXProject "Cadence" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1AFF6B0D379432BE1E08E903 /* Debug */,

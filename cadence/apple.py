@@ -14,7 +14,7 @@ from zipfile import ZipFile
 from .model import Sample
 
 
-# Each mapping is (Saturday metric, canonical unit, accepted source units and factors).
+# Each mapping is (Cadence metric, canonical unit, accepted source units and factors).
 _QUANTITIES = {
     "HKQuantityTypeIdentifierBodyMass": ("weight", "lb", {"lb": 1.0, "kg": 2.20462262185}),
     "HKQuantityTypeIdentifierBodyFatPercentage": ("body_fat", "%", {"%": 1.0}),
