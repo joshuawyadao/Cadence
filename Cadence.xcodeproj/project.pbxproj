@@ -20,6 +20,8 @@
 		5ECB46C6C1A9C94A3BFD4939 /* HealthSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D623FF823AB4C70A544406 /* HealthSync.swift */; };
 		6AFECAB681A351DC5238FE6A /* HistoryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FAEDDCF63FE363E9788DC87 /* HistoryEngine.swift */; };
 		D80C951CB4CF2D62086787A7 /* WorkoutBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77C4632AA85CBEC60BEA0431 /* WorkoutBridge.swift */; };
+		6D862F5B0BC497F43BA747AC /* WorkoutExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0CAD57785CEF4DC4E7C0A63 /* WorkoutExport.swift */; };
+		8AC529D12DA6C803F9B18DC4 /* MacroFactorExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49ACB3572D7DCE7F7DF2E579 /* MacroFactorExport.swift */; };
 		6B85E5F1D69217D23AB07834 /* HealthObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24B1BEF2AC59E3278766F4DF /* HealthObservation.swift */; };
 		7357FA6317CD9E4EE2AC4166 /* MacSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CC8936BD5D1887742152D4A /* MacSync.swift */; };
 		8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2F5C89D033AD6C57283C9B /* TrendCard.swift */; };
@@ -43,6 +45,8 @@
 		0CC8936BD5D1887742152D4A /* MacSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacSync.swift; sourceTree = "<group>"; };
 		0FAEDDCF63FE363E9788DC87 /* HistoryEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HistoryEngine.swift; sourceTree = "<group>"; };
 		77C4632AA85CBEC60BEA0431 /* WorkoutBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkoutBridge.swift; sourceTree = "<group>"; };
+		A0CAD57785CEF4DC4E7C0A63 /* WorkoutExport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkoutExport.swift; sourceTree = "<group>"; };
+		49ACB3572D7DCE7F7DF2E579 /* MacroFactorExport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacroFactorExport.swift; sourceTree = "<group>"; };
 		1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeeklyTakeaway.swift; sourceTree = "<group>"; };
 		19BD1BF2E192C7894F28DCD2 /* History.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 		1AB2AB104BD80CD9CD31574A /* Cadence.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cadence.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -101,6 +105,8 @@
 				CD10BC279CE798FF68934417 /* PeerTransport.swift */,
 				0FAEDDCF63FE363E9788DC87 /* HistoryEngine.swift */,
 				77C4632AA85CBEC60BEA0431 /* WorkoutBridge.swift */,
+				A0CAD57785CEF4DC4E7C0A63 /* WorkoutExport.swift */,
+				49ACB3572D7DCE7F7DF2E579 /* MacroFactorExport.swift */,
 				0CC8936BD5D1887742152D4A /* MacSync.swift */,
 				24B1BEF2AC59E3278766F4DF /* HealthObservation.swift */,
 				CB5AFE7CCDB333D6B1FA0037 /* PhoneSync.swift */,
@@ -207,6 +213,7 @@
 				"$(SRCROOT)/cadence/__main__.py",
 				"$(SRCROOT)/cadence/app_sync.py",
 				"$(SRCROOT)/cadence/bridge_sync.py",
+				"$(SRCROOT)/cadence/workout_export.py",
 				"$(SRCROOT)/cadence/bridge_workspace.py",
 				"$(SRCROOT)/cadence/_bridge/__init__.py",
 				"$(SRCROOT)/cadence/_bridge/importers.py",
@@ -260,6 +267,8 @@
 				B6471EF724C1ED7505552734 /* PeerTransport.swift in Sources */,
 				6AFECAB681A351DC5238FE6A /* HistoryEngine.swift in Sources */,
 				D80C951CB4CF2D62086787A7 /* WorkoutBridge.swift in Sources */,
+				6D862F5B0BC497F43BA747AC /* WorkoutExport.swift in Sources */,
+				8AC529D12DA6C803F9B18DC4 /* MacroFactorExport.swift in Sources */,
 				7357FA6317CD9E4EE2AC4166 /* MacSync.swift in Sources */,
 				6B85E5F1D69217D23AB07834 /* HealthObservation.swift in Sources */,
 				9468E0FD483AECB6AB0AD704 /* PhoneSync.swift in Sources */,

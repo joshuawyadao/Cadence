@@ -39,9 +39,27 @@ private actor TestEngine {
         try JSONSerialization.data(withJSONObject: ["entries": [entry]])
             .write(to: workspace.appending(path: "manifests/example--ingest.json"))
         let response = try HistoryEngine.perform(Data(workspace.path.utf8), bundleRoot: bundle,
-                                                 testHome: home, workouts: true)
+                                                 testHome: home, operation: .refresh)
         let result = try JSONDecoder().decode(WorkoutResult.self, from: response)
         precondition(result.changed && result.sets == 1 && result.days == 1 && result.latest == date)
+    }
+
+    func exportWorkouts(on date: String) throws {
+        let workspace = home.appending(path: "Workout Bridge/local-data")
+        let log = home.appending(path: "Workout Log.csv")
+        let row = "\(date),Synthetic,Squat,Standard Set,100,5,1,45\n"
+        try Data(("Date,Workout,Exercise,Set Type,Weight (lb),Reps,RIR,Exercise Base Weight (lb)\n" +
+                  row + row).utf8).write(to: log)
+        let request = try JSONEncoder().encode(["workspace": workspace.path, "file": log.path])
+        // A paired client cannot turn a HealthKit request into a local file operation.
+        let disallowed = try? run(request)
+        precondition(disallowed == nil)
+        for first in [true, false] {
+            let data = try HistoryEngine.perform(request, bundleRoot: bundle, testHome: home, operation: .export)
+            let result = try JSONDecoder().decode(WorkoutResult.self, from: data)
+            precondition(result.changed == first && result.sets == 3 && result.days == 2)
+            precondition(result.exports == 2 && result.exportLatest == date)
+        }
     }
 
     func run(_ body: Data) throws -> Data {
@@ -194,6 +212,17 @@ struct CheckPairedSync {
         precondition(refreshed.periods[1].training.reduce(0, +) == 1)
         precondition(offline.periods[1].training == refreshed.periods[1].training)
         print("Imported a verified Bridge archive and delivered it to the offline phone cache without new Health data.")
+        try await engine.exportWorkouts(on: Day.iso.string(from: Day.adding(-7, to: Date())))
+        let exported = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+            precondition(anchors["steps"] == Data([2]))
+            return HealthChanges(samples: [], deleted: [], anchors: anchors)
+        }
+        let afterExport = try await trusted.revision()
+        let offlineExport = try HealthSync.cachedReview(in: temp)
+        precondition(afterWorkouts == afterExport)
+        precondition(exported.periods[1].training.reduce(0, +) == 2)
+        precondition(offlineExport.periods[1].training == exported.periods[1].training)
+        print("A local export reached the paired review once. Remote file requests were rejected.")
         restarted.disconnect()
         precondition(!restarted.ready && store.link == nil)
         do {

@@ -9,6 +9,20 @@ private actor Attempts {
     }
 }
 
+private struct SyntheticExport: WorkoutLogSource {
+    var fail = false
+    var escape = false
+
+    func export(to directory: URL) throws -> URL {
+        let attributes = try FileManager.default.attributesOfItem(atPath: directory.path)
+        precondition(attributes[.posixPermissions] as? Int == 0o700)
+        let path = directory.appending(path: "log.csv")
+        try Data("synthetic".utf8).write(to: path)
+        if fail { throw ExportFailure("Interrupted save") }
+        return escape ? directory.deletingLastPathComponent().appending(path: "log.csv") : path
+    }
+}
+
 @MainActor @main
 struct CheckWorkoutBridge {
     static func render(_ bridge: WorkoutBridge, name: String) throws {
@@ -20,6 +34,33 @@ struct CheckWorkoutBridge {
         precondition(image.width == 470 && image.height > 120)
         let root = URL(fileURLWithPath: CommandLine.arguments[1])
         try bytes.write(to: root.appending(path: name + ".png"))
+    }
+
+    static func checkStaging(in folder: URL, result: WorkoutResult) async throws {
+        let staged = try await WorkoutExport.stage(in: folder, source: SyntheticExport(), launch: {}) { file in
+            precondition(FileManager.default.fileExists(atPath: file.path))
+            do {
+                _ = try await WorkoutExport.stage(in: folder, source: SyntheticExport(),
+                                                  launch: { fatalError("Second export launched") }) { _ in result }
+                fatalError("Second export obtained the lock")
+            } catch is ExportFailure {}
+            return result
+        }
+        precondition(staged.sets == result.sets)
+        for source in [SyntheticExport(fail: true), SyntheticExport(escape: true), SyntheticExport()] {
+            do {
+                _ = try await WorkoutExport.stage(in: folder, source: source, launch: {}) { _ in
+                    precondition(!source.fail && !source.escape)
+                    throw HistoryEngine.Failure.invalidLog
+                }
+                fatalError("Failed export was accepted")
+            } catch is ExportFailure {
+                precondition(source.fail || source.escape)
+            } catch HistoryEngine.Failure.invalidLog {}
+            let contents = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            precondition(contents == ["org.workoutbridge.sync.lock"], "Staged file left behind")
+        }
+        print("Verified private staging, shared lock, file confinement and cleanup after success or failure.")
     }
 
     static func main() async throws {
@@ -35,6 +76,7 @@ struct CheckWorkoutBridge {
         let other = FileManager.default.temporaryDirectory.appending(path: "wrong-\(UUID())")
         let valid = WorkoutResult(exports: 2, sets: 9, days: 3, latest: "2024-03-30",
                                   conflicts: 1, changed: false)
+        try await checkStaging(in: folder, result: valid)
         let controller = WorkoutBridge(defaults: defaults, refresh: { url in
             if url.lastPathComponent == folder.lastPathComponent { return valid }
             throw HistoryEngine.Failure.workspace

@@ -26,7 +26,7 @@ class AppSyncTests(unittest.TestCase):
             subprocess.run(["sh", str(root / "tools/bundle_history.sh")], env=environment, check=True)
             history = resources / "History"
             expected = {"__init__", "__main__", "app_sync", "bridge_sync", "bridge_workspace", "dashboard", "healthkit",
-                        "render", "review", "store", "strength"}
+                        "render", "review", "store", "strength", "workout_export"}
             self.assertEqual({p.stem for p in (history / "cadence").glob("*.py")}, expected)
             self.assertEqual({p.name for p in (history / "cadence/_bridge").iterdir()},
                              {"__init__.py", "models.py", "ooxml.py", "importers.py", "LICENSE"})
