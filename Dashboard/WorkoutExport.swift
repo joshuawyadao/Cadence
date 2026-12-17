@@ -30,6 +30,20 @@ struct ExportSetup {
     }
 }
 
+struct ExportSchedule: Codable {
+    let workspace: String
+    var weekly = false
+    var lastAttempt: Date?
+    var lastSuccess: Date?
+    var issue: String?
+
+    func due(at date: Date, calendar: Calendar = .current) -> Bool {
+        guard weekly, lastSuccess != nil, calendar.component(.weekday, from: date) == 7,
+              (8..<12).contains(calendar.component(.hour, from: date)) else { return false }
+        return lastAttempt.map { !calendar.isDate($0, inSameDayAs: date) } ?? true
+    }
+}
+
 enum WorkoutExport {
     @MainActor private static func launchApp() async throws {
         guard AXIsProcessTrusted(),

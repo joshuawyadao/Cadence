@@ -19,6 +19,7 @@ if __package__ in (None, ""):
 
 from cadence.__main__ import default_folder
 from cadence._bridge.importers import load_exercise_log_with_diagnostics
+from cadence._bridge.ooxml import XlsxPackage
 from cadence.bridge_sync import refresh_workouts
 from cadence.bridge_workspace import EmptyWorkspace, InvalidArchive, WorkspaceError, archives
 from cadence.strength import set_values
@@ -100,14 +101,25 @@ def publish(workspace: Path, source: Path, folder: Path):
     before = _regular(source)
     digest = _digest(source)
     try:
+        if source.suffix.lower() == ".csv":
+            # DictReader pads truncated rows. Require a complete record before parsing.
+            with source.open(encoding="utf-8-sig", newline="") as stream:
+                rows = csv.reader(stream, strict=True)
+                columns = len(next(rows, []))
+                if any(row and len(row) != columns for row in rows):
+                    raise InvalidLog("The workout export has a partial row.")
+        elif len(XlsxPackage(source).sheets) != 1:
+            # The archive preserves the entire file, including any unrelated sheets.
+            raise InvalidLog("Export the workout log alone.")
         parsed = load_exercise_log_with_diagnostics(source)
         if parsed.skipped_rows or not parsed.records:
             raise InvalidLog("The workout log is incomplete.")
         records = parsed.records
         for record in records:
             set_values(record)  # Reject nonfinite values before writing anything to Bridge.
-        completed = [r.workout_date for r in records
-                     if r.exercise and r.set_type and r.reps is not None and r.reps > 0]
+            if not record.exercise or not record.set_type or record.reps is None or record.reps < 0:
+                raise InvalidLog("The workout log contains an incomplete set.")
+        completed = [r.workout_date for r in records if r.reps > 0]
         if not completed:
             raise InvalidLog("The workout log has no completed sets.")
         first = min(r.workout_date for r in records)

@@ -19,6 +19,19 @@ struct MacroFactorExportTests {
         assert(resumed?.0 == .export && resumed?.1 == 2)
         let heading = try MacroFactorExport.nextStage(["Workout Log", "Export Workout Log"], startingAt: .workoutLog)
         assert(heading?.0 == .export && heading?.1 == 1)
+        let picker = ["Workout Log", "Food Log", "Export"]
+        let select = try MacroFactorExport.granularAction(names: picker, choices: [0: false, 1: false], canSelect: true)
+        assert(select?.0 == .workoutLog && select?.1 == 0)
+        let confirmed = try MacroFactorExport.granularAction(names: picker, choices: [0: true, 1: false], canSelect: false)
+        assert(confirmed?.0 == .export && confirmed?.1 == 2)
+        let changed = try MacroFactorExport.granularAction(names: picker, choices: [0: false], canSelect: false)
+        assert(changed == nil)
+        for choices in [[0: true, 1: true], [1: true], [:]] {
+            do {
+                _ = try MacroFactorExport.granularAction(names: picker, choices: choices, canSelect: true)
+                assertionFailure("Never accept a mixed or unverified export")
+            } catch is MacroFactorExport.ExportError {}
+        }
         let unexpected = try MacroFactorExport.nextStage(["More", "Export", "Export Food Log"], startingAt: .workoutLog)
         assert(unexpected == nil)
         do {

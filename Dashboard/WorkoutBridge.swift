@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import ApplicationServices
 import SwiftUI
 
 @MainActor
@@ -11,6 +12,16 @@ final class WorkoutBridge: ObservableObject {
     @Published private(set) var result: WorkoutResult?
     @Published private(set) var problem: String?
     @Published private(set) var refreshed = 0
+    @Published private(set) var schedule = ExportSchedule(workspace: "")
+    @Published private(set) var exporting = false
+    @Published private(set) var exportLatest: String?
+    @Published private(set) var setup = ExportSetup(installed: false, accessibility: false, companionScheduled: false)
+
+    private static let exportPreference = "workoutBridgeExports"
+    private let now: () -> Date
+    private let readSetup: @MainActor () -> ExportSetup
+    private let sessionAvailable: @MainActor () -> Bool
+    private let exporter: @MainActor (URL) async throws -> WorkoutResult
 
     private let defaults: UserDefaults
     private let refresh: @Sendable (URL) async throws -> WorkoutResult
@@ -21,12 +32,26 @@ final class WorkoutBridge: ObservableObject {
 
     init(defaults: UserDefaults = .standard,
          sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+         now: @escaping () -> Date = Date.init,
+         setup: @escaping @MainActor () -> ExportSetup = { ExportSetup.current() },
+         sessionAvailable: @escaping @MainActor () -> Bool = { ExportSetup.sessionAvailable() },
+         exporter: @escaping @MainActor (URL) async throws -> WorkoutResult = { try await WorkoutExport.run(workspace: $0) },
          refresh: @escaping @Sendable (URL) async throws -> WorkoutResult = { try await HistoryEngine.refreshWorkouts(at: $0) }) {
         self.defaults = defaults
         self.refresh = refresh
         self.sleep = sleep
+        self.now = now
+        self.readSetup = setup
+        self.sessionAvailable = sessionAvailable
+        self.exporter = exporter
         if let path = defaults.string(forKey: Self.preference) {
             workspace = URL(fileURLWithPath: path, isDirectory: true)
+            if let data = defaults.data(forKey: Self.exportPreference),
+               let saved = try? JSONDecoder().decode(ExportSchedule.self, from: data), saved.workspace == path {
+                schedule = saved
+            } else {
+                schedule = ExportSchedule(workspace: path)
+            }
         }
     }
 
@@ -37,10 +62,10 @@ final class WorkoutBridge: ObservableObject {
     private func startChecks(checkImmediately: Bool) {
         guard workspace != nil, timer == nil else { return }
         timer = Task { [weak self, sleep] in
-            if checkImmediately { await self?.check() }
+            if checkImmediately { await self?.automaticCheck() }
             while self != nil && !Task.isCancelled {
                 do { try await sleep(.seconds(120)) } catch { break }
-                await self?.check()
+                await self?.automaticCheck()
             }
         }
     }
@@ -72,11 +97,16 @@ final class WorkoutBridge: ObservableObject {
         working = false
         timer?.cancel()
         timer = nil
+        if schedule.workspace != candidate.path {
+            schedule = ExportSchedule(workspace: candidate.path)
+            exportLatest = nil
+            defaults.removeObject(forKey: Self.exportPreference)
+        }
         workspace = candidate
         defaults.set(candidate.path, forKey: Self.preference)
         result = initial
         lastCheck = initial == nil ? nil : Date()
-        problem = initial == nil ? "No validated workout archives yet. Add an export in Workout Bridge and refresh." : nil
+        problem = initial == nil ? "No workouts yet. Test a MacroFactor export here or archive a log in Workout Bridge." : nil
         if initial != nil { refreshed += 1 }
         generation += 1
         startChecks(checkImmediately: false)
@@ -98,7 +128,7 @@ final class WorkoutBridge: ObservableObject {
         } catch {
             guard token == generation else { return }
             if case HistoryEngine.Failure.empty = error {
-                problem = "No validated workout archives yet. Add an export in Workout Bridge and refresh."
+                problem = "No workouts yet. Test a MacroFactor export here or archive a log in Workout Bridge."
             } else if case HistoryEngine.Failure.workspace = error {
                 problem = "The chosen Workout Bridge folder is unavailable. Restore it or disconnect and choose it again."
             } else if case HistoryEngine.Failure.invalidArchive = error {
@@ -111,7 +141,81 @@ final class WorkoutBridge: ObservableObject {
         }
     }
 
+    func checkSetup() {
+        setup = readSetup()
+    }
+
+    private func saveSchedule() {
+        defaults.set(try? JSONEncoder().encode(schedule), forKey: Self.exportPreference)
+    }
+
+    func setWeekly(_ enabled: Bool) {
+        guard let workspace, schedule.workspace == workspace.path, !exporting else { return }
+        checkSetup()
+        if enabled {
+            guard schedule.lastSuccess != nil, schedule.issue == nil, setup.ready, !setup.companionScheduled else { return }
+        }
+        schedule.weekly = enabled
+        saveSchedule()
+    }
+
+    func automaticCheck() async {
+        await check()
+        guard !Task.isCancelled, !working, problem == nil, schedule.due(at: now()) else { return }
+        await exportWorkouts(scheduled: true)
+    }
+
+    func exportWorkouts(scheduled: Bool = false) async {
+        guard let workspace, schedule.workspace == workspace.path, !working else { return }
+        checkSetup()
+        guard setup.ready else { return }
+        // A locked session or a missing prerequisite can recover inside the window.
+        if scheduled {
+            guard schedule.due(at: now()), !setup.companionScheduled, sessionAvailable() else { return }
+        }
+        working = true
+        exporting = true
+        // Record the attempt before activating another app. Failed exports require a
+        // manual retry so a changed control cannot repeatedly steal focus.
+        schedule.lastAttempt = now()
+        schedule.issue = nil
+        saveSchedule()
+        defer {
+            saveSchedule()
+            exporting = false
+            working = false
+        }
+        do {
+            let next = try await exporter(workspace)
+            guard let latest = next.exportLatest else { throw HistoryEngine.Failure.invalidLog }
+            exportLatest = latest
+            schedule.lastSuccess = now()
+            result = next
+            lastCheck = now()
+            problem = nil
+            refreshed += 1
+        } catch let error as MacroFactorExport.ExportError {
+            schedule.issue = error.localizedDescription
+        } catch let error as ExportFailure {
+            schedule.issue = error.localizedDescription
+        } catch HistoryEngine.Failure.invalidLog {
+            schedule.issue = "Export only the workout log in pounds. Check for complete sets and valid dates."
+        } catch HistoryEngine.Failure.publishFailed {
+            schedule.issue = "Couldn’t save the archive. Check that Cadence can write to the Bridge folder."
+        } catch HistoryEngine.Failure.invalidArchive, HistoryEngine.Failure.workspace {
+            schedule.issue = "Check the connected Bridge folder and its archives, then retry."
+        } catch HistoryEngine.Failure.missingRuntime {
+            schedule.issue = "Install Python 3.11 or newer on this Mac, then retry."
+        } catch {
+            schedule.issue = "Couldn’t finish the export. Check MacroFactor Workouts and refresh the Bridge folder."
+        }
+    }
+
     func disconnect() {
+        guard !exporting else { return }
+        schedule = ExportSchedule(workspace: "")
+        exportLatest = nil
+        defaults.removeObject(forKey: Self.exportPreference)
         generation += 1
         timer?.cancel()
         timer = nil
@@ -127,6 +231,7 @@ struct WorkoutBridgeView: View {
     @ObservedObject var bridge: WorkoutBridge
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDisconnect = false
+    @State private var showExports = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -135,10 +240,14 @@ struct WorkoutBridgeView: View {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
-            if let workspace = bridge.workspace {
+            if showExports, bridge.workspace != nil {
+                WorkoutExportView(bridge: bridge, back: { showExports = false })
+            } else if let workspace = bridge.workspace {
                 Label("\(workspace.deletingLastPathComponent().lastPathComponent) / \(workspace.lastPathComponent)", systemImage: "folder")
                     .foregroundStyle(.secondary).lineLimit(1).help(workspace.path)
-                if bridge.working { ProgressView("Checking workout history…") }
+                if bridge.working {
+                    ProgressView(bridge.exporting ? "Exporting workouts…" : "Checking workout history…")
+                }
                 if let result = bridge.result {
                     if bridge.problem == nil {
                         Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -166,10 +275,24 @@ struct WorkoutBridgeView: View {
                 }
                 HStack {
                     Button("Refresh now") { Task { await bridge.check() } }.disabled(bridge.working)
+                    Button("MacroFactor exports…") {
+                        bridge.checkSetup()
+                        showExports = true
+                    }
+                    Spacer()
                     Button("Disconnect", role: .destructive) { confirmDisconnect = true }
                         .disabled(bridge.working)
                 }
-                Text("Cadence checks about every two minutes while running. Archive new exports in Workout Bridge first.")
+                if bridge.schedule.issue != nil {
+                    Label("The last export failed. Open MacroFactor exports to retry.", systemImage: "exclamationmark.triangle")
+                } else if bridge.schedule.weekly {
+                    if bridge.setup.companionScheduled || !bridge.setup.ready {
+                        Label("Saturday exports paused. Check MacroFactor setup.", systemImage: "calendar.badge.exclamationmark")
+                    } else {
+                        Label("Saturday exports enabled", systemImage: "calendar")
+                    }
+                }
+                Text("Cadence checks for new archives about every two minutes while running.")
                     .font(.footnote).foregroundStyle(.secondary)
             } else {
                 Text("Choose the local-data folder from MacroFactor Workout Bridge. Cadence will add verified workouts to your weekly review.")
@@ -178,18 +301,19 @@ struct WorkoutBridgeView: View {
                 } else {
                     Button("Choose Bridge folder…") { chooseFolder() }.buttonStyle(.borderedProminent)
                 }
-                Text("Your coach workbook stays in Workout Bridge. Cadence leaves its files unchanged.")
+                Text("Connecting only reads verified archives. You can set up automatic exports after connecting.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            if let problem = bridge.problem { Label(problem, systemImage: "exclamationmark.triangle") }
+            if !showExports, let problem = bridge.problem { Label(problem, systemImage: "exclamationmark.triangle") }
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(24)
         .frame(width: 470)
+        .onAppear { if bridge.schedule.weekly { bridge.checkSetup() } }
         .confirmationDialog("Disconnect Workout Bridge?", isPresented: $confirmDisconnect) {
             Button("Disconnect", role: .destructive) { bridge.disconnect() }
         } message: {
-            Text("Cadence keeps the workout history already imported. You can reconnect later.")
+            Text("This stops Saturday exports. Cadence keeps your imported workout history.")
         }
     }
 
@@ -211,6 +335,112 @@ struct WorkoutBridgeView: View {
         if panel.runModal() == .OK, let folder = panel.url {
             Task { await bridge.connect(folder) }
         }
+    }
+}
+
+struct WorkoutExportView: View {
+    @ObservedObject var bridge: WorkoutBridge
+    let back: () -> Void
+    @State private var confirmSchedule = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Button(action: back) { Image(systemName: "chevron.left") }
+                    .accessibilityLabel("Back to connection")
+                Text("MacroFactor exports").font(.title3.bold())
+            }
+            Text("Sign in to MacroFactor Workouts on this Mac. Use English controls, pounds and an all-time range. Leave Workouts in front while Cadence saves the log.")
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    status(bridge.setup.installed, "MacroFactor Workouts")
+                    Spacer()
+                    if !bridge.setup.installed {
+                        Button("Get the app") {
+                            NSWorkspace.shared.open(URL(string: "https://apps.apple.com/us/app/macrofactor-workouts-tracker/id6737156524")!)
+                        }
+                    }
+                }
+                HStack {
+                    status(bridge.setup.accessibility, "Cadence Accessibility access")
+                    Spacer()
+                    if !bridge.setup.accessibility {
+                        Button("Open settings…") {
+                            // Request access only as a direct response to this setup action.
+                            let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+                            _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                        }
+                    }
+                }
+            }
+            .padding(14)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+            if !bridge.setup.accessibility {
+                Text("Accessibility lets Cadence operate the export controls. Enable Cadence in System Settings, then check again.")
+                    .foregroundStyle(.secondary)
+            }
+            HStack {
+                Button(bridge.schedule.lastSuccess == nil ? "Test export" : "Export now") {
+                    Task { await bridge.exportWorkouts() }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(bridge.working || !bridge.setup.ready)
+                if bridge.exporting {
+                    ProgressView().controlSize(.small)
+                    Text("Exporting…")
+                } else {
+                    Button("Check setup") { bridge.checkSetup() }
+                }
+            }
+            if let failure = bridge.schedule.issue {
+                Label(failure, systemImage: "exclamationmark.triangle")
+            }
+            if let success = bridge.schedule.lastSuccess {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let latest = bridge.exportLatest {
+                        Text("Latest completed workout   \(Day.iso.date(from: latest).map(Day.long.string(from:)) ?? latest)")
+                            .fontWeight(.medium)
+                    }
+                    Text("Last successful export \(success.formatted())").foregroundStyle(.secondary)
+                }
+            } else {
+                Text("A test saves a verified log in the connected Bridge archive and updates your review.")
+                    .foregroundStyle(.secondary)
+            }
+            Divider()
+            Toggle("Automatically export Saturdays at 8 AM", isOn: Binding(
+                get: { bridge.schedule.weekly },
+                set: { if $0 { confirmSchedule = true } else { bridge.setWeekly(false) } }
+            ))
+            .disabled(bridge.exporting || (!bridge.schedule.weekly && (bridge.schedule.lastSuccess == nil ||
+                      bridge.schedule.issue != nil || !bridge.setup.ready || bridge.setup.companionScheduled)))
+            .confirmationDialog("Have you checked the exported workouts?", isPresented: $confirmSchedule) {
+                Button("Enable Saturday exports") { bridge.setWeekly(true) }
+            } message: {
+                Text("Confirm that the workout date and range match MacroFactor. Cadence will bring Workouts to the front each Saturday morning.")
+            }
+            if bridge.setup.companionScheduled {
+                Label("Turn off weekly sync in Workout Sync before using Saturday exports in Cadence.", systemImage: "calendar.badge.exclamationmark")
+            } else {
+                Text("Keep Cadence running and the Mac awake and unlocked. Cadence tries once between 8 AM and noon, local time.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { bridge.checkSetup() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            bridge.checkSetup()
+        }
+    }
+
+    private func status(_ ready: Bool, _ text: String) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: ready ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(ready ? Color.green : Color.secondary)
+        }
+        .accessibilityValue(ready ? "Ready" : "Setup needed")
     }
 }
 #endif

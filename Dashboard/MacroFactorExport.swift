@@ -72,6 +72,20 @@ struct MacroFactorExport: WorkoutLogSource {
         return nil
     }
 
+    // Some versions label the final button simply “Export”. Only accept that
+    // form when the granular picker exposes exactly one checked workout log.
+    static func granularAction(names: [String], choices: [Int: Bool], canSelect: Bool) throws -> (Stage, Int)? {
+        let exports = names.indices.filter { names[$0] == "Export" }
+        guard !exports.isEmpty else { return nil }
+        guard exports.count == 1, let index = uniqueMatch(names, for: .workoutLog),
+              let selected = choices[index],
+              !choices.contains(where: { $0.key != index && $0.value }) else {
+            throw ExportError.unavailable("the workout-only selection in Granular Export")
+        }
+        if selected { return (.export, exports[0]) }
+        return canSelect ? (.workoutLog, index) : nil
+    }
+
     static func isGoField(role: String?, prompt: String?, goCount: Int) -> Bool {
         guard role == kAXTextFieldRole || role == kAXComboBoxRole else { return false }
         if goCount == 1 { return true }
@@ -125,7 +139,30 @@ struct MacroFactorExport: WorkoutLogSource {
                 }
                 let controls = actionableElements(in: focused)
                 let names = controls.map { accessibleName($0) ?? "" }
-                if let (matched, index) = try Self.nextStage(names, startingAt: stage) {
+                let action: (Stage, Int)?
+                // On a repeat run the app may still show the granular picker.
+                let pickerVisible = names.contains("Export") && names.contains(where: Stage.workoutLog.labels.contains)
+                if pickerVisible, !names.contains(where: Stage.export.labels.contains),
+                   stage == .workoutLog || stage == .export || allElements(in: focused).contains(where: {
+                       stringAttribute(kAXRoleAttribute, of: $0) == kAXStaticTextRole &&
+                       (accessibleName($0) ?? stringAttribute(kAXValueAttribute, of: $0)) == "Granular Export"
+                   }) {
+                    var choices: [Int: Bool] = [:]
+                    for (index, control) in controls.enumerated() {
+                        let role = stringAttribute(kAXRoleAttribute, of: control)
+                        if role == kAXCheckBoxRole || role == kAXRadioButtonRole {
+                            guard let number = attribute(kAXValueAttribute, of: control) as? NSNumber,
+                                  number == 0 || number == 1 else {
+                                throw ExportError.unavailable("an unreadable export selection")
+                            }
+                            choices[index] = number.boolValue
+                        }
+                    }
+                    action = try Self.granularAction(names: names, choices: choices, canSelect: stage != .export)
+                } else {
+                    action = try Self.nextStage(names, startingAt: stage)
+                }
+                if let (matched, index) = action {
                     match = (matched, controls[index])
                     break
                 }

@@ -63,6 +63,118 @@ struct CheckWorkoutBridge {
         print("Verified private staging, shared lock, file confinement and cleanup after success or failure.")
     }
 
+    static func renderExports(_ bridge: WorkoutBridge, name: String) throws {
+        let view = WorkoutExportView(bridge: bridge, back: {})
+            .fixedSize(horizontal: false, vertical: true).padding(24).frame(width: 470)
+            .background(Color(nsColor: .windowBackgroundColor))
+        guard let image = ImageRenderer(content: view).cgImage,
+              let bytes = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+        else { fatalError("Cannot render export settings") }
+        precondition(image.width == 470 && image.height < 630)
+        let root = URL(fileURLWithPath: CommandLine.arguments[1])
+        try bytes.write(to: root.appending(path: name + ".png"))
+    }
+
+    static func checkSchedule(folder: URL, defaults: UserDefaults, valid: WorkoutResult) async throws {
+        func local(_ day: Int, _ hour: Int) -> Date {
+            Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
+        }
+        var now = local(18, 9)  // Friday
+        var setup = ExportSetup(installed: false, accessibility: false, companionScheduled: false)
+        var unlocked = true
+        var fail = false
+        var calls = 0
+        var overlap: (() async -> Void)?
+        func controller() -> WorkoutBridge {
+            WorkoutBridge(defaults: defaults, now: { now }, setup: { setup }, sessionAvailable: { unlocked },
+                          exporter: { workspace in
+                precondition(workspace.path == folder.path)
+                calls += 1
+                await overlap?()
+                if fail { throw HistoryEngine.Failure.invalidLog }
+                var receipt = valid
+                receipt.exportLatest = "2024-03-29"
+                return receipt
+            }, refresh: { _ in valid })
+        }
+
+        let first = controller()
+        await first.connect(folder)
+        first.checkSetup()
+        try renderExports(first, name: "setup")
+        await first.exportWorkouts()
+        setup.installed = true
+        await first.exportWorkouts()
+        setup.accessibility = true
+        first.setWeekly(true)
+        precondition(calls == 0 && !first.schedule.weekly, "A test is required even with app and permission")
+        fail = true
+        await first.exportWorkouts()
+        first.setWeekly(true)
+        precondition(!first.schedule.weekly && first.schedule.issue != nil && calls == 1)
+        fail = false
+        overlap = {
+            precondition(first.exporting)
+            await first.exportWorkouts()
+            first.disconnect()
+            precondition(first.workspace != nil)
+        }
+        await first.exportWorkouts()
+        overlap = nil
+        precondition(calls == 2 && first.schedule.lastSuccess == now && first.schedule.issue == nil)
+        precondition(first.exportLatest == "2024-03-29" && first.result?.latest == "2024-03-30")
+        setup.companionScheduled = true
+        first.setWeekly(true)
+        precondition(!first.schedule.weekly)
+        setup.companionScheduled = false
+        first.setWeekly(true)
+        precondition(first.schedule.weekly)
+        try renderExports(first, name: "scheduled")
+        await first.automaticCheck()
+        let restored = controller()
+        precondition(restored.schedule.weekly)
+        now = local(19, 7)
+        await restored.automaticCheck()
+        now = local(19, 8)
+        unlocked = false
+        await restored.automaticCheck()
+        unlocked = true
+        setup.companionScheduled = true
+        await restored.automaticCheck()
+        setup.companionScheduled = false
+        setup.accessibility = false
+        await restored.automaticCheck()
+        setup.accessibility = true
+        precondition(calls == 2, "No early, locked, duplicate or untrusted scheduled run")
+        fail = true
+        await restored.automaticCheck()
+        await restored.automaticCheck()
+        precondition(calls == 3 && restored.schedule.issue != nil)
+        let retry = controller()
+        await retry.automaticCheck()
+        precondition(calls == 3 && retry.schedule.issue != nil, "A failed run cannot relaunch on every check")
+        fail = false
+        await retry.exportWorkouts()
+        await retry.automaticCheck()
+        precondition(calls == 4 && retry.schedule.issue == nil)
+        now = local(26, 11)
+        await retry.automaticCheck()
+        await retry.automaticCheck()
+        precondition(calls == 5 && retry.schedule.lastSuccess == now)
+        let next = controller()
+        now = local(26, 12)
+        precondition(!ExportSchedule(workspace: folder.path, weekly: true, lastSuccess: local(19, 8)).due(at: now))
+        next.setWeekly(false)
+        precondition(!controller().schedule.weekly)
+        next.setWeekly(true)
+        await next.connect(folder.appending(path: "replacement"))
+        precondition(!next.schedule.weekly && next.schedule.lastSuccess == nil)
+        next.disconnect()
+        precondition(controller().workspace == nil && defaults.data(forKey: "workoutBridgeExports") == nil)
+        first.disconnect()
+        print("Verified setup, test gate, schedule window, pause, relaunch, retry, overlap and workspace isolation.")
+    }
+
     static func main() async throws {
         _ = NSApplication.shared
         NSApp.finishLaunching()
@@ -95,10 +207,10 @@ struct CheckWorkoutBridge {
         let restored = WorkoutBridge(defaults: defaults, sleep: { delay in
             intervals.append(delay)
             if intervals.count == 2 { throw CancellationError() }
-        }) { _ in
+        }, refresh: { _ in
             if await attempts.next() == 1 { throw HistoryEngine.Failure.workspace }
             return valid
-        }
+        })
         precondition(restored.workspace?.lastPathComponent == folder.lastPathComponent, "Connection must survive app relaunch")
         restored.launch()
         restored.launch()
@@ -116,6 +228,7 @@ struct CheckWorkoutBridge {
         precondition(empty.problem != nil)
         empty.disconnect()
         controller.disconnect()
+        try await checkSchedule(folder: folder, defaults: defaults, valid: valid)
         print("Verified connection, automatic retries, restore, no-op refresh, empty archive and disconnect.")
     }
 }

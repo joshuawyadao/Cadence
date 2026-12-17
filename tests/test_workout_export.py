@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from cadence.bridge_workspace import WorkspaceError, archives
 from cadence.workout_export import InvalidLog, PublishError, publish
@@ -46,6 +47,9 @@ class WorkoutExportTests(unittest.TestCase):
 
     def test_rejects_bad_inputs_before_publication(self):
         for content in ("", HEADER, HEADER + ROW + "bad,row\n",
+                        HEADER + ROW + "2024-03-31,",
+                        HEADER + ROW + "2024-03-31,B,Squat,Standard Set,100,5",
+                        HEADER + ROW + "2024-03-31,B,Squat,Standard Set,100,,1,45\n",
                         HEADER + "2099-03-30,Day A,Squat,Standard Set,100,5,1,45\n",
                         HEADER + "2024-03-30,Day A,Squat,Standard Set,100,0,1,45\n",
                         HEADER.replace("Weight (lbs)", "Weight (kg)") + ROW):
@@ -115,6 +119,24 @@ class WorkoutExportTests(unittest.TestCase):
         with self.assertRaises(InvalidLog):
             publish(self.workspace, invalid, self.history)
         self.assertEqual(len(archives(self.workspace)), 1)
+
+    def test_mixed_workbook_is_not_archived(self):
+        sheet = self.source.with_suffix(".xlsx")
+        workbook(sheet, HEADER.strip().split(","), ROW.strip().split(","))
+        with ZipFile(sheet) as original:
+            files = {name: original.read(name) for name in original.namelist()}
+        files["xl/workbook.xml"] = files["xl/workbook.xml"].replace(
+            b"</sheets>", b'<sheet name="Nutrition" sheetId="2" r:id="rId2"/></sheets>')
+        rels = "xl/_rels/workbook.xml.rels"
+        files[rels] = files[rels].replace(
+            b"</Relationships>", b'<Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>')
+        files["xl/worksheets/sheet2.xml"] = b'<worksheet><sheetData/></worksheet>'
+        with ZipFile(sheet, "w") as mixed:
+            for name, content in files.items():
+                mixed.writestr(name, content)
+        with self.assertRaises(InvalidLog):
+            publish(self.workspace, sheet, self.history)
+        self.assertFalse(list((self.workspace / "archive/macrofactor").iterdir()))
 
     def test_rejects_history_overlap_before_writing(self):
         with self.assertRaises(WorkspaceError):
