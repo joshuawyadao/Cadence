@@ -67,6 +67,7 @@ def archives(root: Path) -> tuple[Archive, ...]:
 
     selected: dict[str, Archive] = {}
     hashes: dict[Path, str] = {}
+    undated: set[str] = set()
     try:
         manifest_files = sorted(p for p in manifests.iterdir() if p.name.endswith("--ingest.json"))
         for manifest in manifest_files:
@@ -75,6 +76,7 @@ def archives(root: Path) -> tuple[Archive, ...]:
             payload = json.loads(manifest.read_text(encoding="utf-8"))
             if not isinstance(payload, dict) or not isinstance(payload.get("entries"), list):
                 raise InvalidArchive("A Bridge manifest is invalid.")
+            version = payload.get("schema_version")
             for item in payload["entries"]:
                 if not isinstance(item, dict):
                     raise InvalidArchive("A Bridge manifest is invalid.")
@@ -103,6 +105,11 @@ def archives(root: Path) -> tuple[Archive, ...]:
                 count = metadata.get("row_count")
                 if first > last or (count is not None and (type(count) is not int or count < 1)):
                     raise InvalidArchive("Workout archive metadata is invalid.")
+                # Version 1 omitted the timestamp used to rank competing exports.
+                # Only a verified, dated copy of the same bytes can supply it.
+                if type(version) is int and version == 1 and "source_modified_at" not in item:
+                    undated.add(digest)
+                    continue
                 stamp = datetime.fromisoformat(item.get("source_modified_at"))
                 if stamp.tzinfo is None:
                     raise InvalidArchive("Workout archive timestamp is invalid.")
@@ -114,6 +121,8 @@ def archives(root: Path) -> tuple[Archive, ...]:
         raise
     except (OSError, TypeError, ValueError, OverflowError, RuntimeError) as exc:
         raise InvalidArchive("A Bridge workout archive could not be verified.") from exc
+    if not undated.issubset(selected):
+        raise InvalidArchive("An older workout archive needs a verified copy with a source timestamp.")
     if not selected:
         raise EmptyWorkspace("This Bridge workspace has no archived workouts yet.")
     return tuple(sorted(selected.values(), key=lambda item: (item.first, item.last, item.digest)))

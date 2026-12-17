@@ -88,6 +88,8 @@ final class WorkoutBridge: ObservableObject {
                 working = false
                 if case HistoryEngine.Failure.missingRuntime = error {
                     problem = "Install Python 3.11 or newer on this Mac, then choose the Bridge folder again."
+                } else if case HistoryEngine.Failure.invalidArchive = error {
+                    problem = "The Bridge folder was found, but a workout archive could not be verified. Check Source status in Workout Bridge."
                 } else {
                     problem = "Couldn’t connect to that Workout Bridge folder. Check its archives and choose the local-data folder."
                 }

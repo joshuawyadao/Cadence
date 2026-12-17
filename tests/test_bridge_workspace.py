@@ -59,6 +59,42 @@ class BridgeWorkspaceTests(unittest.TestCase):
         result, = archives(self.root)
         self.assertEqual(result.path, path)
 
+    def test_legacy_duplicate_uses_verified_timestamp_regardless_of_manifest_order(self):
+        path, item, manifest = self.add()
+        expected = archives(self.root)
+        legacy = dict(item)
+        del legacy["source_modified_at"]
+        for name in ("01--ingest.json", "99--ingest.json"):
+            with self.subTest(name=name):
+                older = manifest.with_name(name)
+                older.write_text(json.dumps({"schema_version": 1, "entries": [legacy]}))
+                self.assertEqual(archives(self.root), expected)
+                older.unlink()
+        self.assertEqual(expected[0].path, path)
+
+    def test_missing_timestamp_requires_legacy_format_and_matching_digest(self):
+        _, item, manifest = self.add()
+        legacy = dict(item)
+        del legacy["source_modified_at"]
+        other = manifest.with_name("old--ingest.json")
+        for version, entry in [(2, legacy), (1, dict(legacy, source_modified_at=None)),
+                               (1, dict(legacy, source_modified_at="invalid"))]:
+            with self.subTest(version=version, value=entry.get("source_modified_at")):
+                other.write_text(json.dumps({"schema_version": version, "entries": [entry]}))
+                with self.assertRaises(InvalidArchive):
+                    archives(self.root)
+        old_path = self.root / "archive/macrofactor/older.csv"
+        old_path.write_text(HEADER + ROW.replace("100", "90"))
+        legacy.update(archive=str(old_path), sha256=sha256(old_path.read_bytes()).hexdigest())
+        other.write_text(json.dumps({"schema_version": 1, "entries": [legacy]}))
+        with self.assertRaises(InvalidArchive):
+            archives(self.root)
+        # Even a matching declared digest cannot excuse a damaged legacy file.
+        legacy["sha256"] = item["sha256"]
+        other.write_text(json.dumps({"schema_version": 1, "entries": [legacy]}))
+        with self.assertRaises(InvalidArchive):
+            archives(self.root)
+
     def test_missing_corrupt_or_unsafe_archives_fail_closed(self):
         path, item, manifest = self.add()
         path.write_text(HEADER + ROW + ROW)

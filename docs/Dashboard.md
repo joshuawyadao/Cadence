@@ -19,7 +19,7 @@ Cadence opens the earlier `Saturday.json` until a new report is available for th
 
 1. For manual imports, add an exercise-log CSV or XLSX export in pounds to MacroFactor Workout Bridge and use its **Auto-load inboxes** or **Refresh inboxes** action to validate and archive it. An all-time export gives the broadest initial coverage. Cadence reads only Bridge's archived workout exports, so an unprocessed file in the inbox does not update Cadence.
 2. In Cadence on Mac, choose **Workout Bridge** from the toolbar or opening screen. Choose the `local-data` folder used by Bridge. An empty Bridge workspace works for your first automatic export. Cadence remembers that folder for this installation. The Bridge app can close after it archives an export.
-3. Cadence checks the folder when you connect, at launch and about every two minutes while running. Choose **Refresh now** to check immediately. The panel shows the latest workout, imported sets, training days and a count of conflicting dates. If an archive needs attention, review **Source status…** in Bridge and retry. If you move the folder, disconnect and choose it again.
+3. Cadence checks the folder when you connect, at launch and about every two minutes while running. Choose **Refresh now** to check immediately. The panel shows the latest workout, imported sets, training days and a count of conflicting dates. If Cadence finds the folder but cannot verify an archive, review **Source status…** in Bridge and follow the [archive recovery steps](History.md#workout-bridge-archives) before retrying. If you move the folder, disconnect and choose it again.
 
 ### Export workouts from the Mac
 
