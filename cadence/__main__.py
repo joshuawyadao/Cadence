@@ -16,7 +16,7 @@ from .dashboard import snapshot
 from .healthkit import apply_update, revision
 from .render import render
 from .review import review, saturday
-from .store import connect, refresh
+from .store import connect, refresh, remember_summary
 
 
 def write_private(target, content):
@@ -63,18 +63,21 @@ def _prepare(folder, inputs, end, *, receiving=False):
 
 def _generate(db, end, report, summary, payload=None):
     with db:
-        if payload is not None:
+        if not db.in_transaction:
             db.execute("BEGIN IMMEDIATE")
+        if payload is not None:
             accepted = apply_update(db, payload)
         data = review(db, end)
         result = snapshot(db, data)
         encoded = json.dumps(result, allow_nan=False, separators=(",", ":"))
         page = render(data)
+        remember_summary(db, encoded.encode("utf-8"))
     write_private(summary, encoded)
     write_private(report, page)
     if payload is not None:
         return json.dumps({"revision": accepted, "review": result}, allow_nan=False,
                           separators=(",", ":")).encode()
+    return result
 
 
 def build(folder, inputs, end):

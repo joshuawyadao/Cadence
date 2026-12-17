@@ -19,6 +19,9 @@ def connect(path):
             family TEXT PRIMARY KEY, sha256 TEXT NOT NULL, imported TEXT NOT NULL,
             skipped TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS review_cache (
+            id INTEGER PRIMARY KEY CHECK (id=1), summary_sha256 TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS samples (
             family TEXT REFERENCES files ON DELETE CASCADE,
             metric TEXT, source TEXT, start TEXT, end TEXT, day TEXT,
@@ -57,6 +60,16 @@ def connect(path):
     return db
 
 
+def remember_summary(db, encoded: bytes):
+    db.execute("INSERT OR REPLACE INTO review_cache VALUES (1, ?)",
+               (hashlib.sha256(encoded).hexdigest(),))
+
+
+def matches_summary(db, encoded: bytes) -> bool:
+    row = db.execute("SELECT summary_sha256 FROM review_cache WHERE id=1").fetchone()
+    return row is not None and row[0] == hashlib.sha256(encoded).hexdigest()
+
+
 def _digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -83,6 +96,7 @@ def refresh(db, inputs):
             if db.execute("SELECT 1 FROM files WHERE family=? AND sha256=?",
                           (family, digest)).fetchone():
                 continue
+            db.execute("DELETE FROM review_cache")
             db.execute("DELETE FROM files WHERE family=?", (family,))
             db.execute("INSERT INTO files VALUES(?,?,?,?)",
                        (family, digest, datetime.now(timezone.utc).isoformat(), "{}"))

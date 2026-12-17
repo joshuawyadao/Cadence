@@ -34,7 +34,9 @@ The database and reports contain personal records. Account permissions protect t
 
 The default window ends on the most recent Saturday, including today if Saturday. Pass `--ending YYYY-MM-DD` with an earlier Saturday to inspect a specific period. Cadence refreshes both reports each time.
 
-An unchanged sync keeps the current revision and reuses up-to-date reports. If reports are missing, outdated or set to an earlier Saturday, the next sync rebuilds them through the latest Saturday. Save any past review you want to keep in a separate private location. Quit Cadence on the Mac before making a backup or running a manual import to avoid overlapping updates. Reopen it afterward to resume sync.
+An unchanged sync keeps the current revision. Before sending a cached summary to your iPhone, Cadence checks its SHA-256 digest against the one saved in the active database. If the summary was edited or replaced, or an older database has no digest yet, Cadence rebuilds the review from that database. Missing, outdated or earlier reports also trigger a rebuild through the latest Saturday.
+
+Save any past review you want to keep in a separate private location. Quit Cadence on the Mac before making a backup or running a manual import to avoid overlapping updates. Reopen it afterward to resume sync.
 
 ## Export checklist
 

@@ -1,14 +1,18 @@
+from contextlib import closing
 from datetime import date, timedelta
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 
 from cadence.app_sync import exchange
+from cadence.store import connect, refresh
 from tests.test_healthkit import sample, batch
+from tests.test_review import record
 
 
 class AppSyncTests(unittest.TestCase):
@@ -67,6 +71,52 @@ class AppSyncTests(unittest.TestCase):
                                         )["review"]["periods"][0]["end"], "2024-04-06")
             with self.assertRaises(ValueError):
                 exchange(batch(parent="-", samples=[sample()]), folder, end)
+
+    def test_unchanged_sync_rejects_a_same_week_summary_from_another_history(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "paired"
+            other = Path(tmp) / "other"
+            end = date(2024, 3, 30)
+            expected = json.loads(exchange(batch(samples=[sample(120)]), folder, end))
+            exchange(batch(samples=[sample(900)]), other, end)
+            summary = folder / "Cadence.json"
+            summary.write_bytes((other / "Cadence.json").read_bytes())
+            poll = batch(parent=expected["revision"])
+            self.assertEqual(json.loads(exchange(poll, folder, end)), expected)
+            self.assertEqual(json.loads(summary.read_bytes()), expected["review"])
+
+    def test_unchanged_sync_upgrades_a_history_without_a_summary_digest(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            end = date(2024, 3, 30)
+            expected = json.loads(exchange(batch(samples=[sample()]), folder, end))
+            with closing(sqlite3.connect(folder / "history.sqlite")) as db:
+                db.execute("DROP TABLE IF EXISTS review_cache")
+            self.assertEqual(exchange(b"", folder, end).decode(), expected["revision"])
+            summary = folder / "Cadence.json"
+            summary.write_text(json.dumps(expected["review"] | {"extra": "unverified"}))
+            (folder / "Cadence.html").touch()
+            poll = batch(parent=expected["revision"])
+            self.assertEqual(json.loads(exchange(poll, folder, end)), expected)
+            modified = summary.stat().st_mtime_ns
+            self.assertEqual(json.loads(exchange(poll, folder, end)), expected)
+            self.assertEqual(summary.stat().st_mtime_ns, modified)
+
+    def test_import_invalidates_a_summary_even_when_file_times_look_current(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            end = date(2024, 3, 30)
+            first = json.loads(exchange(batch(samples=[sample(120)]), folder, end))
+            source = folder / "export.xml"
+            source.write_text(f"<HealthData>{record(end - timedelta(days=1), 240)}</HealthData>")
+            # Import committed, but report generation was interrupted.
+            with closing(connect(folder / "history.sqlite")) as db:
+                refresh(db, {"apple": source})
+            (folder / "Cadence.html").touch()
+            (folder / "Cadence.json").touch()
+            reply = json.loads(exchange(batch(parent=first["revision"]), folder, end))
+            self.assertEqual(reply["revision"], first["revision"])
+            self.assertEqual(reply["review"]["periods"][1]["metrics"]["steps"]["recent"]["average"], 180)
 
     def test_rejects_malformed_and_oversized(self):
         with TemporaryDirectory() as tmp:

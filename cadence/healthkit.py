@@ -97,6 +97,7 @@ def apply_update(db, payload):
         raise ValueError("The first HealthKit update needs readable samples.")
 
     now = datetime.now(timezone.utc).isoformat()
+    db.execute("DELETE FROM review_cache")
     db.execute("""INSERT INTO files VALUES ('healthkit',?,?,'{}')
                   ON CONFLICT(family) DO UPDATE SET sha256=excluded.sha256, imported=excluded.imported""",
                (digest, now))

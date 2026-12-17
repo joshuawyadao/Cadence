@@ -15,7 +15,7 @@ if __package__ in (None, ""):
 from cadence.__main__ import _generate, _prepare, default_folder
 from cadence.healthkit import _identifier, _unique, revision
 from cadence.review import saturday
-from cadence.store import connect
+from cadence.store import connect, matches_summary
 
 MAX_BODY = 64 * 1024 * 1024
 
@@ -24,7 +24,10 @@ def _current_review(db, database: Path, report: Path, summary: Path, end: date):
     try:
         if min(report.stat().st_mtime_ns, summary.stat().st_mtime_ns) < database.stat().st_mtime_ns:
             raise ValueError("The review needs an update.")
-        data = json.loads(summary.read_text(encoding="utf-8"))
+        encoded = summary.read_bytes()
+        if not matches_summary(db, encoded):
+            raise ValueError("The summary does not match this history.")
+        data = json.loads(encoded)
         if (data["version"] != 1 or [p["id"] for p in data["periods"]] !=
                 ["4", "12", "26", "all"] or
                 any(p["end"] != end.isoformat() or p.get("partial") != (end >= date.today())
@@ -32,9 +35,8 @@ def _current_review(db, database: Path, report: Path, summary: Path, end: date):
             raise ValueError("The review is from another Saturday.")
         return data
     except (OSError, ValueError, KeyError, TypeError):
-        # Rebuild after a manual import, an older review or missing output.
-        _generate(db, end, report, summary)
-        return json.loads(summary.read_text(encoding="utf-8"))
+        # Return the generated object directly, without reopening a replaceable file.
+        return _generate(db, end, report, summary)
 
 
 def exchange(body: bytes, folder: Path, end: date | None = None) -> bytes:
@@ -55,12 +57,15 @@ def exchange(body: bytes, folder: Path, end: date | None = None) -> bytes:
                 not isinstance(request["deleted"], list)):
             raise ValueError("Invalid update.")
         if request["samples"] == [] and request["deleted"] == []:
-            if request["parent"] != revision(db):
+            # Check the revision and summary against the same database snapshot.
+            db.execute("BEGIN")
+            current = revision(db)
+            if request["parent"] != current:
                 raise ValueError("Out-of-order update.")
-            if revision(db) == "-":
+            if current == "-":
                 raise ValueError("The first review needs readable samples.")
             data = _current_review(db, database, report, summary, end)
-            return json.dumps({"revision": revision(db), "review": data},
+            return json.dumps({"revision": current, "review": data},
                               allow_nan=False, separators=(",", ":")).encode()
         return _generate(db, end, report, summary, body)
 
