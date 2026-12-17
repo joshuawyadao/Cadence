@@ -1,26 +1,19 @@
 # Plan
 
-Let Cadence on the Mac export a MacroFactor workout log on demand or on Saturday mornings and refresh the weekly review through the connected Workout Bridge workspace.
+Restore the Workout Bridge connection when old manifests lack modification times but newer entries already verify the same files.
 
 ## Scope
-- In: Opt-in Mac automation using the Workout Sync approach, private staging, verified workout-only archival, existing paired review delivery, setup checks, failure recovery and manual refresh.
-- Out: Account credentials, nutrition exports, coach workbooks, configurable schedules, changes to the separate Workout Sync installation and automatic permission grants.
+- In: Recognize verified duplicates across manifest versions, preserve archive integrity checks, explain connection failures and rebuild Cadence for Mac.
+- Out: Editing Bridge files, guessing timestamps, changing personal history, requesting permissions or running a live export.
 
 ## Action items
-- [x] Check the existing Workout Sync source, Bridge archive format, Mac setup, Cadence history engine and paired review flow.
-- [x] Adapt the Mac export controls and add synthetic Swift tests for ambiguous screens, safe saves and incomplete files.
-- [x] Validate and publish only complete pound logs to the selected Bridge workspace, test compatible archives, duplicate exports, collisions and failures in tests/test_workout_export.py.
-- [x] Bundle the local importer and serialize it with other history operations. Test private staging, cleanup, lock contention and delivery to the paired review.
-- [x] Add setup, Test export, Export now and opt-in Saturday checks to Workout Bridge. Test timing, persistence, failure recovery, overlapping requests and disconnect.
-- [x] Update README.md, CONTRIBUTING.md and the Dashboard, Design, HealthSync and History guides with setup, data boundaries, limitations and recovery.
-- [x] Run tools.verify with the pinned Bridge, Swift checks, both Xcode builds, signature checks and git diff --check. Record live app limitations.
-- [x] Review and save Phase 3C.2 on the existing Workout Bridge branch.
-
-## Verification
-- All 75 Python tests passed with the pinned Bridge reader. The handoff accepted synthetic CSV and single-sheet XLSX logs, rejected truncated or mixed files, reused identical bytes and recovered from failed publication.
-- All five Swift checks passed. They covered export controls, private staging, overlapping jobs, the local Saturday window, manual retry, reconnects and delivery to a paired offline review without changing HealthKit progress.
-- The macOS Release and iOS Simulator Debug builds and signatures passed. All 19 Mac history resources matched the checkout. The iPhone build excluded the Mac exporter. Checked the setup and scheduled layouts, documentation links and Git whitespace.
-- MacroFactor Workouts was unavailable on the test Mac. The signed-in English controls and save panel still need a live test before enabling weekly exports. No personal history, active Bridge files, permissions or schedules were changed.
+- [x] Reproduce exit 12 with isolated output and confirm the failing timestamp read in cadence/bridge_workspace.py.
+- [ ] Reproduce the failure in tests/test_bridge_workspace.py with synthetic version 1 and 2 manifests and cover order, missing replacement, corrupt content and current-format errors.
+- [ ] Resolve undated version 1 entries only through independently verified copies of the same digest. Keep missing or damaged archives blocked.
+- [ ] Distinguish an archive failure from choosing the wrong folder in Dashboard/WorkoutBridge.swift and tests/CheckWorkoutBridge.swift.
+- [ ] Update docs/History.md and docs/Dashboard.md with compatibility and recovery guidance.
+- [ ] Run targeted tests, tools.verify, the Mac sheet checks, the signed Release build and the original connection check with a temporary home.
+- [ ] Check the diff and save the fix to the existing Workout Bridge branch.
 
 ## Open questions
 - None
