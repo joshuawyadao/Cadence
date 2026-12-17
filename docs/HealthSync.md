@@ -2,7 +2,7 @@
 
 Pair once in Cadence. Your iPhone reads the Apple Health measures you allow and sends changes to the Mac. The Mac updates your history and returns the weekly review, including any workouts and nutrition already imported. Both dashboards refresh automatically. The iPhone keeps the last verified review available offline.
 
-When the Mac [connects to Workout Bridge](Dashboard.md#connect-workout-bridge), new validated workouts appear in the next successful paired review, including an unchanged HealthKit exchange. Workout history stays in the Mac database and the iPhone receives the review summary.
+When the Mac [connects to Workout Bridge](Dashboard.md#connect-workout-bridge), new validated workouts appear in the next successful paired review, including an unchanged HealthKit exchange. Cadence can [export workouts from the Mac](Dashboard.md#export-workouts-from-the-mac) after setup. Workout history stays in the Mac database and the iPhone receives the review summary. The phone never runs a Mac export or receives the raw workout files.
 
 ## Pair once
 

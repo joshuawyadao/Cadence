@@ -1,6 +1,6 @@
 # Local history on Mac
 
-Cadence reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. With [automatic HealthKit sync](HealthSync.md), the Mac app receives changes from a paired iPhone. With [Workout Bridge connected](Dashboard.md#connect-workout-bridge), it also reads verified archived exercise logs. Both paths update the same private database and reports. Coach workbooks are updated only through the separate Bridge approval flow.
+Cadence reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. With [automatic HealthKit sync](HealthSync.md), the Mac app receives changes from a paired iPhone. With [Workout Bridge connected](Dashboard.md#connect-workout-bridge), it also reads verified archived exercise logs. The Mac can [export workouts from MacroFactor](Dashboard.md#export-workouts-from-the-mac) with your permission. These paths update the same private database and reports. Coach workbooks are updated only through the separate Bridge approval flow.
 
 ## Run a review
 
@@ -50,6 +50,8 @@ Save any past review you want to keep in a separate private location. Quit Caden
 ### Workout Bridge archives
 
 Cadence checks the SHA-256 hash of each archived CSV or XLSX exercise log against Bridge’s intake manifests. Only completed sets with positive reps count. Cadence ignores loose inbox files, weekly `current/` shortcuts and coach workbooks. You can close Bridge once it archives the export. If an archive is missing or has changed, restore a verified copy in Bridge and choose **Refresh now**. Cadence retains the last valid review.
+
+For an export started in Cadence, the Mac saves to a private temporary folder, validates the completed pound log and publishes a compatible workout archive and intake manifest. Use a workout-only CSV or a single-sheet XLSX. Cadence rejects workbooks with extra sheets before copying them into the archive. Repeating identical bytes reuses the verified archive. Cadence leaves Bridge's inbox, `current/` shortcuts and coach files alone. A failed export leaves the previous review available. The paired iPhone receives the review summary without a workspace path or raw log.
 
 Cadence keeps whole training dates. Duplicate archives count once, and identical repeated sets within one session stay distinct. A weekly export can add new dates without removing older ones. A snapshot containing every previous set plus additional sets wins for that day. For incompatible versions, Cadence favors Bridge’s higher-ranked export, prioritizing clean files and broader coverage. It preserves conflicting manual dates. Review the conflict count in Cadence and check **Source status…** in Bridge for competing exports.
 
