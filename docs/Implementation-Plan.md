@@ -1,26 +1,20 @@
 # Plan
 
-Connect the Mac app to a chosen MacroFactor Workout Bridge workspace so verified training history reaches Cadence and the paired iPhone without repeated imports.
+Let Cadence on the Mac export a MacroFactor workout log on demand or on Saturday mornings and refresh the weekly review through the connected Workout Bridge workspace.
 
 ## Scope
-- In: Read-only access to Bridge workout manifests and archived pound CSV and XLSX logs, safe consolidation, automatic Mac refresh, status, retry, disconnect and the existing weekly review.
-- Out: Downloading exports from MacroFactor, nutrition automation, coach workbooks, writes to Bridge, cloud services and configurable schedules.
+- In: Opt-in Mac automation using the Workout Sync approach, private staging, verified workout-only archival, existing paired review delivery, setup checks, failure recovery and manual refresh.
+- Out: Account credentials, nutrition exports, coach workbooks, configurable schedules, changes to the separate Workout Sync installation and automatic permission grants.
 
 ## Action items
-- [x] Check Bridge’s manifest and consolidation rules, Cadence’s existing workout imports and the paired review path.
-- [x] Include the pinned Bridge reader and license in Cadence’s isolated Mac bundle and verify it against synthetic Bridge exports.
-- [x] Read only validated archives, check hashes and coverage, reconcile overlapping dates and preserve repeated sets, equipment variants and older workouts.
-- [x] Refresh the private history and reports together, preserve HealthKit progress and test unchanged, missing, conflicting and invalid data.
-- [x] Add a Mac connection sheet, remembered workspace, automatic checks, manual refresh and disconnect. Serialize history updates and keep manually opened reviews visible.
-- [x] Exercise the bundled workflow, Mac controls and paired delivery with temporary workspaces. Run tools.verify with Bridge, Swift checks, both Xcode builds and Git whitespace checks.
-- [x] Update README.md, CONTRIBUTING.md and the Dashboard, Design, HealthSync and History guides with setup, behavior, limitations and recovery.
-- [x] Review the diff and save the tested implementation on the Phase 3C.1 branch.
-
-## Verification
-- All 65 Python tests passed with the CI-pinned Bridge checkout. Synthetic exports matched the upstream CSV and XLSX reader and consolidated history. Tests covered overlap, corrections, repeated sets, archive changes, missing files and rollback.
-- Swift dashboard, one-time transfer, paired sync and Workout Bridge checks passed. A verified workout reached the paired offline cache without advancing HealthKit progress. Launch, two-minute retry, restore and disconnect used isolated preferences.
-- The macOS Release and iOS Simulator Debug builds passed. Both signatures, all 18 bundled Mac history resources, simulator entitlements, the setup and connected sheet layouts, documentation links and Git whitespace were checked.
-- No personal history, active Bridge workspace or physical device was used. Choose a workspace in the updated Mac app to enable the connection.
+- [x] Check the existing Workout Sync source, Bridge archive format, Mac setup, Cadence history engine and paired review flow.
+- [ ] Adapt the Mac export controls and add synthetic Swift tests for ambiguous screens, safe saves and incomplete files.
+- [ ] Validate and publish only complete pound logs to the selected Bridge workspace, test compatible archives, duplicate exports, collisions and failures in tests/test_workout_export.py.
+- [ ] Bundle the local importer and serialize it with other history operations. Test private staging, cleanup, lock contention and delivery to the paired review.
+- [ ] Add setup, Test export, Export now and opt-in Saturday checks to Workout Bridge. Test timing, persistence, failure recovery, overlapping requests and disconnect.
+- [ ] Update README.md, CONTRIBUTING.md and the Dashboard, Design, HealthSync and History guides with setup, data boundaries, limitations and recovery.
+- [ ] Run tools.verify with the pinned Bridge, Swift checks, both Xcode builds, signature checks and git diff --check. Record live app limitations.
+- [ ] Review and save Phase 3C.2 on the existing Workout Bridge branch.
 
 ## Open questions
 - None
