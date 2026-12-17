@@ -1,6 +1,6 @@
 # Local history on Mac
 
-Saturday reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. With [automatic HealthKit sync](HealthSync.md), the Mac app receives changes from a paired iPhone and updates the same database and reports. Neither path runs Workout Sync or writes coach workbooks.
+Cadence reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. With [automatic HealthKit sync](HealthSync.md), the Mac app receives changes from a paired iPhone and updates the same database and reports. Neither path runs Workout Sync or writes coach workbooks.
 
 ## Run a review
 
@@ -10,37 +10,47 @@ Use Python 3.11 or newer from this checkout. Keep exports outside Git. Use a tru
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
-python3 -m saturday --apple "$HOME/Downloads/export.zip"
+python3 -m cadence --apple "$HOME/Downloads/export.zip"
 ```
 
 Each input is optional after the first import. To add nutrition or workouts, use the actual filenames on your Mac. For workouts, point Python at the trusted MacroFactor Workout Bridge source directory that provides `load_exercise_log_with_diagnostics`.
 
 ```sh
-python3 -m saturday --nutrition "$HOME/Downloads/nutrition.xlsx"
+python3 -m cadence --nutrition "$HOME/Downloads/nutrition.xlsx"
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="../MacroFactor Workout Bridge/src" \
-  python3 -m saturday --workouts "$HOME/Downloads/workouts.csv"
-python3 -m saturday
+  python3 -m cadence --workouts "$HOME/Downloads/workouts.csv"
+python3 -m cadence
 ```
 
-Open `~/Library/Application Support/Saturday/Saturday.html` locally. The default window ends on the most recent Saturday, including today if Saturday. Pass `--ending YYYY-MM-DD` with an earlier Saturday to inspect a specific period. Saturday replaces the HTML report and the adjacent `Saturday.json` summary each time. The `history.sqlite` database also contains personal records. All three files are protected by account permissions, with no application-level encryption. Avoid syncing or sharing this directory.
+## Where reviews live
 
-An unchanged sync keeps the current revision and reuses up-to-date reports. If reports are missing, outdated or set to an earlier Saturday, the next sync rebuilds them through the latest Saturday. Save any past review you want to keep in a separate private location. Quit Saturday on the Mac before making a backup or running a manual import to avoid overlapping updates. Reopen it afterward to resume sync.
+- New installations use `~/Library/Application Support/Cadence`. Open `Cadence.html` locally or use `Cadence.json` in the native app.
+- If `~/Library/Application Support/Saturday/history.sqlite` exists and there is no Cadence database, Cadence reuses the original folder and writes both new reports there. The old `Saturday.html` and `Saturday.json` stay untouched. The earlier `python3 -m saturday` command still works.
+- If both databases exist, Cadence uses `~/Library/Application Support/Cadence/history.sqlite`. The histories stay separate.
+
+The database and reports contain personal records. Account permissions protect these files without application-level encryption. Keep the folder private and outside cloud sync.
+
+## Review dates
+
+The default window ends on the most recent Saturday, including today if Saturday. Pass `--ending YYYY-MM-DD` with an earlier Saturday to inspect a specific period. Cadence refreshes both reports each time.
+
+An unchanged sync keeps the current revision and reuses up-to-date reports. If reports are missing, outdated or set to an earlier Saturday, the next sync rebuilds them through the latest Saturday. Save any past review you want to keep in a separate private location. Quit Cadence on the Mac before making a backup or running a manual import to avoid overlapping updates. Reopen it afterward to resume sync.
 
 ## Export checklist
 
-| File | What Saturday uses |
+| File | What Cadence uses |
 | --- | --- |
 | [Apple Health export](https://support.apple.com/guide/iphone/iph5ede58c3d/ios) | In Health on iPhone, choose Summary → profile → Export All Health Data. Transfer the ZIP to the Mac. The reader streams the single `export.xml` without extracting the archive. Raw XML also works. |
-| MacroFactor nutrition XLSX | Use the all-time workbook with separate daily sheets, or Quick Export plus Food Log. Saturday ignores workouts in the workbook and uses the separate validated CSV for sets. |
-| MacroFactor Workouts granular CSV | Export all time in pounds. Keep exercise base weight, reps, set type and reps in reserve (RIR). Bridge validates the CSV. Saturday joins base weight by row and preserves repeated sets. |
+| MacroFactor nutrition XLSX | Use the all-time workbook with separate daily sheets, or Quick Export plus Food Log. Cadence ignores workouts in the workbook and uses the separate validated CSV for sets. |
+| MacroFactor Workouts granular CSV | Export all time in pounds. Keep exercise base weight, reps, set type and reps in reserve (RIR). Bridge validates the CSV. Cadence joins base weight by row and preserves repeated sets. |
 
 Apple Health coverage includes supported weight, body fat, waist, food energy and macros, walking and running distance, steps, active and basal energy, resting heart rate, SDNN heart rate variability, VO₂ max, asleep intervals, running and soccer duration, and running distance when recorded as a workout total. Distance for walking and running combined cannot establish running pace. Values depend on what contributing apps actually shared. Review units, sources and gaps before interpreting a change.
 
 ### Reading the all-time workbook
 
-Saturday reads daily totals from Calories & Macros, Scale Weight, Steps and Expenditure. It also reads fiber from Micronutrients and waist from Body Metrics. The bare Expenditure column on the dedicated sheet is treated as estimated kcal per day. Scale body fat is an estimate in percentage points. Apple Health fractions tagged with the percent unit are converted to percentage points.
+Cadence reads daily totals from Calories & Macros, Scale Weight, Steps and Expenditure. It also reads fiber from Micronutrients and waist from Body Metrics. The bare Expenditure column on the dedicated sheet is treated as estimated kcal per day. Scale body fat is an estimate in percentage points. Apple Health fractions tagged with the percent unit are converted to percentage points.
 
-Calories & Macros selects the daily layout even when older sheets are present. Otherwise Quick Export or Food Log selects the older layout. A workbook with only supported daily sheets also works. Saturday never adds the two layouts together. In daily sheets it keeps the first valid value per date and metric and counts repeated cells. Entirely blank or all-zero macro totals are ambiguous and excluded. A zero alongside other positive macros is retained.
+Calories & Macros selects the daily layout even when older sheets are present. Otherwise Quick Export or Food Log selects the older layout. A workbook with only supported daily sheets also works. Cadence never adds the two layouts together. In daily sheets it keeps the first valid value per date and metric and counts repeated cells. Entirely blank or all-zero macro totals are ambiguous and excluded. A zero alongside other positive macros is retained.
 
 ### Reading the coverage table
 

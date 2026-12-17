@@ -1,41 +1,47 @@
-# Saturday dashboard
+# Cadence dashboard
 
-Saturday is a SwiftUI app for macOS 14+ and iOS 17+. It reads a private summary generated on the Mac. You can open the summary manually or receive it on iPhone during an [Apple Health sync](HealthSync.md).
+Cadence is a SwiftUI app for macOS 14+ and iOS 17+. It reads a private summary generated on the Mac. You can open the summary manually or receive it on iPhone during an [Apple Health sync](HealthSync.md).
+
+## Upgrading from Saturday
+
+Open `Cadence.xcodeproj` and keep the same signing team and bundle identifier on each device. Quit the earlier Mac app before opening Cadence. Keep the existing iPhone installation in place so the update retains local settings, saved reviews and sync progress. Check **Open Cadence when I log in** if you used the previous Mac login item.
+
+Cadence opens the earlier `Saturday.json` until a new report is available for the same history. The next sync or import writes `Cadence.json` and `Cadence.html`. See [local history](History.md#where-reviews-live) for folder selection and the original reports.
 
 ## Mac
 
-1. Open `Saturday.xcodeproj` in Xcode, choose the Saturday scheme and My Mac, then Run. The commands below are an optional local build alternative.
-2. For automatic updates, choose **iPhone sync → Pair iPhone** and follow the [pairing guide](HealthSync.md). The Mac app includes the history code and uses an installed Python 3.11 or newer. **Open Saturday when I log in** is optional.
-3. For manual imports, follow the [history guide](History.md). With an existing database, `python3 -m saturday` regenerates both reports. Use `--ending YYYY-MM-DD` to choose a past Saturday.
-4. The Mac opens `~/Library/Application Support/Saturday/Saturday.json` and refreshes it after a paired update. **Open summary** (⌘O) keeps another file on screen until you return to **Load latest local review** (⌘R). Reloading never runs an import.
+1. Open `Cadence.xcodeproj` in Xcode, choose the Cadence scheme and My Mac, then Run. The commands below are an optional local build alternative.
+2. For automatic updates, choose **iPhone sync → Pair iPhone** and follow the [pairing guide](HealthSync.md). The Mac app includes the history code and uses an installed Python 3.11 or newer. **Open Cadence when I log in** is optional.
+3. For manual imports, follow the [history guide](History.md). With an existing database, `python3 -m cadence` regenerates both reports. Use `--ending YYYY-MM-DD` to choose a past Saturday.
+4. The Mac opens its current `Cadence.json` and refreshes it after a paired update. A new installation stores the file in `~/Library/Application Support/Cadence`. An existing Saturday database stays in its original folder. **Open summary** (⌘O) keeps another file on screen until you return to **Load latest local review** (⌘R). Reloading never runs an import.
 
 ```sh
-xcodebuild -project Saturday.xcodeproj -scheme Saturday -configuration Release \
+xcodebuild -project Cadence.xcodeproj -scheme Cadence -configuration Release \
   -destination 'platform=macOS' -derivedDataPath .build/DerivedData build
-open .build/DerivedData/Build/Products/Release/Saturday.app
+open .build/DerivedData/Build/Products/Release/Cadence.app
 ```
 
 ## iPhone
 
-Choose an iPhone simulator in Xcode, or select your signing team for your own physical device. Run the Saturday target.
+Choose an iPhone simulator in Xcode, or select your signing team for your own physical device. Run the Cadence target.
 
 On a signed iPhone, use **Sync Apple Health** on the opening screen or the toolbar heart. Scan the code shown in the Mac app and choose **Pair and sync automatically**. The latest verified review opens on both devices and stays available offline on iPhone. Open the heart to see **Last sync**, **Sync now** or **Disconnect Mac**. See the [pairing guide](HealthSync.md) for background timing and recovery.
 
-For a manual transfer, use **Choose summary** to open a copy of Saturday.json in Files. Transfer only to a device you control and choose local storage for the copy. A manually opened file stays on screen for the session. Choose **Open synced review** in Apple Health to return to the paired review. All summaries pass the same coverage checks.
+For a manual transfer, use **Choose summary** to open a copy of Cadence.json in Files. Compatible older Saturday.json files also open. Transfer only to a device you control and choose local storage for the copy. A manually opened file stays on screen for the session. Choose **Open synced review** in Apple Health to return to the paired review. All summaries pass the same coverage checks.
 
 The summary contains personal information, including dates, source labels, weekly averages, training counts, exercise names and matched loads. Keep it outside Git alongside the private database and HTML review. The app has no built-in sample history. An unreadable or incompatible file leaves the previous review intact. The private summary is generated with account-only permissions on the Mac. Protect any additional copies you make.
 
 ## Reading a review
 
-Before displaying a review, Saturday checks that each measure’s logged dates are unique, fall within the period and match the day counts for each week and comparison period. It rejects comparisons without enough weekly evidence. If these checks fail, the previous review stays open.
+Before displaying a review, Cadence checks that each measure’s logged dates are unique, fall within the period and match the day counts for each week and comparison period. It rejects comparisons without enough weekly evidence. If these checks fail, the previous review stays open.
 
 - The dashboard starts at **12 weeks**. **All** starts on the Sunday of the first recorded workout week through the selected Saturday. When workouts are absent, it starts with the earliest health record through that date. The middle week of an odd range appears in weekly evidence and is excluded from both comparison averages.
 - **Health & recovery** starts with weight, steps, sleep and resting heart rate. Choose **Customize → Cards** to change a card or move it with the arrows. Choosing a measure already pinned swaps the two cards. **Reset cards** restores the four defaults and keeps your targets. Save to apply changes.
 - Select a health card for its source, usable dates, partial weeks and logged-day counts. Weekly lines break at gaps. Each card scales to its own observed range. A comparison needs records in at least half of each side’s weeks, rounded up. Otherwise the card shows the latest logged week. Missing values stay missing.
 - Click anywhere on **Activity, nutrition & recovery** to expand or collapse it. Estimated expenditure comes first, followed by calorie intake and protein, when available and unpinned. A comparable expenditure trend also shows its recent daily average on the collapsed row.
 - The strength counts refer to lifts. The four- and twelve-week views match reps in reserve. The longer views match reps without requiring effort, since older effort records can be sparse. Exercise and base weight must still match. Read the [comparison method](History.md) for how dates and medians are chosen.
-- Select a body region or use the named menu or List. One primary muscle is estimated per exercise using common movement terms. Saturday looks for whole words such as “row” and “rows” so “narrow grip” alone cannot classify a lift as a back exercise. Unrecognized names appear under Other in the list and menu. Additional weighted exercises that meet the comparison rules remain visible. Opposing changes produce Mixed. No match means there is too little comparable evidence. Limited matches show a single-date warning.
-- The goal counts weeks with at least four distinct logged training days. The dashboard uses Sunday through Saturday. Coach weeks remain Monday through Sunday. Saturday does not change workouts or coach workbooks.
+- Select a body region or use the named menu or List. One primary muscle is estimated per exercise using common movement terms. Cadence looks for whole words such as “row” and “rows” so “narrow grip” alone cannot classify a lift as a back exercise. Unrecognized names appear under Other in the list and menu. Additional weighted exercises that meet the comparison rules remain visible. Opposing changes produce Mixed. No match means there is too little comparable evidence. Limited matches show a single-date warning.
+- The goal counts weeks with at least four distinct logged training days. The dashboard uses Sunday through Saturday. Coach weeks remain Monday through Sunday. Cadence does not change workouts or coach workbooks.
 
 ## Personal targets
 
@@ -57,18 +63,18 @@ Existing daily steps goals carry forward as minimums. Other targets start unset.
 
 Select the observation above the cards to see the exact weeks, logged dates, averages and source behind it. It uses the last two weeks in the selected report, even when you open a past report. Comparing them requires at least five logged days in each and a finished final week. The longer card comparisons use the separate rules above.
 
-Saturday divides the size of each qualifying change by its display threshold and shows the largest result among pinned measures. For example, steps must change by at least 500 per day and 8%, sleep by 15 minutes, resting heart rate by 2 bpm or weight by 1 lb. These are display choices for picking a single observation. They have no clinical meaning. If no change qualifies, Saturday shows a dated average for a pinned measure with the most logged days in the final week. If none has data that week, the observation is omitted.
+Cadence divides the size of each qualifying change by its display threshold and shows the largest result among pinned measures. For example, steps must change by at least 500 per day and 8%, sleep by 15 minutes, resting heart rate by 2 bpm or weight by 1 lb. These are display choices for picking a single observation. They have no clinical meaning. If no change qualifies, Cadence shows a dated average for a pinned measure with the most logged days in the final week. If none has data that week, the observation is omitted.
 
 Open **Week markers**, choose **Add** or **Edit** and select a cut, deload, new training block or travel. Uncheck a marker to remove it. Save to show a flag on every health chart and the label beside that week’s evidence. Markers leave calculations unchanged.
 
-The app calculates the takeaway locally. It stores the four pins, optional targets and markers in local app preferences. Markers follow the week-ending Saturday across ranges and files opened on that device. Keep this in mind if showing someone another summary. These preferences stay separate from the database, HTML report and Saturday.json. The app does not sync them between devices. The original HTML report retains its own layout.
+The app calculates the takeaway locally. It stores the four pins, optional targets and markers in local app preferences. Markers follow the week-ending Saturday across ranges and files opened on that device. Keep this in mind if showing someone another summary. These preferences stay separate from the database, HTML report and Cadence.json. The app does not sync them between devices. The original HTML report retains its own layout.
 
 ## Verification
 
 Run `python3 -m unittest discover -v` in the [history environment](History.md). With Xcode installed, `sh tests/check_dashboard.sh` builds a local Swift check, decodes an invented review and renders synthetic layouts at desktop and phone widths. It writes previews to a temporary directory. The iOS simulator target can also be built with the following command.
 
 ```sh
-xcodebuild -project Saturday.xcodeproj -scheme Saturday -configuration Debug \
+xcodebuild -project Cadence.xcodeproj -scheme Cadence -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/DerivedData \
   build
 ```

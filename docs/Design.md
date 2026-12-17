@@ -1,6 +1,10 @@
-# Saturday design brief
+# Cadence design brief
 
-Saturday is a personal health and fitness dashboard for a weekly review. It should make longer trends easy to see, show the evidence behind each conclusion, and help prepare questions for a coach. Its four guiding questions are whether strength, body composition, fitness, and recovery are improving.
+**See the rhythm in your routine.**
+
+Cadence brings training, nutrition, activity and recovery together for a weekly check-in. Each comparison should help the reader see a longer trend, inspect the evidence and prepare questions for a coach.
+
+The white C frames seven gold-to-coral beats, one for each day. The sunrise over layered hills connects the mark to the weekly view. Use the mark and tagline on the opening screen, dashboard and offline review. Keep decorative waves separate from charts so readers can distinguish them from recorded data.
 
 The Mac keeps a private local history. After [one-time pairing](HealthSync.md), the iPhone reads four optional HealthKit measures and automatically exchanges changes for the weekly review. The Mac app receives updates while running. The iPhone checks on activation and requests background delivery from HealthKit. It keeps protected query progress and the latest verified review for offline access. Either device can stop sync. No hosted service or cloud storage is required.
 
@@ -13,7 +17,7 @@ The Mac keeps a private local history. After [one-time pairing](HealthSync.md), 
 - Allow a minimum, maximum or range for each measure. Compare the displayed average with the chosen target. Leave every measure neutral until the reader sets a target. Keep targets independent of card order and week markers.
 - Keep calorie and protein intake in the expandable section by default. Make the entire row clickable and preview the recent estimated expenditure there when available.
 - Link one weekly observation to its source and specific weeks. Keep this comparison separate from the longer trends. Allow local flags for cuts, deloads, training blocks and travel without inferring that an event caused a change.
-- Keep the mountain sunrise, simple typography, restrained colors, light and dark appearances, clear controls, and responsive phone and Mac layouts. Leave day pickers and training-volume cards off the home screen.
+- Use simple typography, restrained colors, light and dark appearances, clear controls, and responsive phone and Mac layouts. Leave day pickers and training-volume cards off the home screen.
 - Avoid an overall health score. Keep limitations close to the relevant observation. Test whether a reader can grasp the main changes in five seconds.
 
 ## Strength view

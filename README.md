@@ -1,12 +1,18 @@
-![A golden sunrise over layers of blue mountains](docs/sunrise.svg)
+![Cadence — See the rhythm in your routine.](docs/sunrise.svg)
 
-# Saturday
+# Cadence
 
-**Am I getting stronger, leaner, fitter and recovering better?**
+**See the rhythm in your routine.**
 
-Saturday is a local-first dashboard for Mac and iPhone. It brings training, nutrition, activity and recovery into one weekly check-in. The goal is to see what changed, how much evidence supports it and what to discuss with a coach.
+Cadence brings training, nutrition, activity and recovery into a private weekly check-in on Mac and iPhone. Follow your trends, see which days support a comparison and decide what to discuss with a coach.
 
-**Phase 3A and 3B** · [Pair your iPhone and Mac once](docs/HealthSync.md) to sync Apple Health automatically. Your iPhone reads weight, steps, sleep and resting heart rate. The Mac updates your history and sends the weekly review back to your phone. Keep Saturday running on an awake Mac on the same local network. The [SwiftUI dashboard](docs/Dashboard.md), [manual imports](docs/History.md) and offline HTML review also work independently of sync.
+[Pair your iPhone and Mac once](docs/HealthSync.md) to sync Apple Health automatically. Your iPhone reads weight, steps, sleep and resting heart rate. The Mac updates your history and sends the weekly review back to your phone. Keep Cadence running on an awake Mac on the same local network.
+
+## Get started
+
+- Open [Cadence.xcodeproj](Cadence.xcodeproj) and follow the [dashboard guide](docs/Dashboard.md) to build the apps.
+- Use the [history guide](docs/History.md) to import files, read the offline HTML review or run `python3 -m cadence`.
+- **Upgrading from Saturday?** Keep your signing identity and existing database. Cadence reads the previous summary and writes new `Cadence.json` and `Cadence.html` reports alongside the database.
 
 ## The weekly review
 
@@ -16,7 +22,7 @@ Open the weekly takeaway to inspect its dates and source. The cards compare the 
 
 Mark a cut or deload on the charts with **Week markers**. Expand **Activity, nutrition & recovery** for estimated expenditure, calories, protein and other available measures. The strength section compares loads at matched reps and effort.
 
-Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the front or back map, or from the equivalent list, to inspect matching sessions. The [design brief](docs/Design.md) explains how Saturday works alongside the independent MacroFactor Workout Bridge.
+Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the front or back map, or from the equivalent list, to inspect matching sessions. The [design brief](docs/Design.md) explains how Cadence works alongside the independent MacroFactor Workout Bridge.
 
 ## Roadmap
 
