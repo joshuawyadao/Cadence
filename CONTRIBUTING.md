@@ -1,6 +1,6 @@
 # Contributing to Cadence
 
-Read the [design brief](docs/Design.md) and [local history guide](docs/History.md) before proposing a change. Install the workbook dependency and run `python3 -m unittest discover -v`. Set `PYTHONPATH` to a trusted Bridge checkout’s `src` directory to include the workout import integration test.
+Read the [design brief](docs/Design.md) and [local history guide](docs/History.md) before proposing a change. Install the workbook dependency and run `python3 -m unittest discover -v`. Set `PYTHONPATH` to a trusted Bridge checkout’s `src` directory to include the upstream parser and consolidation comparisons.
 
 ## Reproduce CI Verify
 
@@ -19,14 +19,16 @@ PYTHONPATH="../MacroFactor-Workout-Bridge/src" python3 -B -m tools.verify
 
 Keep the temporary directory outside the checkout. CI uses the runner's temporary
 directory and synthetic fixtures only. It fails on errors, failures, skipped tests
-or empty discovery. The ordinary local unittest command still allows the workout
-test to skip when Bridge is absent. CI imports the parser without running a sync,
-accessing accounts or uploading reports. Keep the pinned workbook versions within
+or empty discovery. Ordinary local unittest discovery skips comparisons against upstream Bridge code
+when that checkout is absent. CI exercises the real Bridge archive workflow on
+synthetic fixtures without accessing accounts or uploading reports. Keep the pinned workbook versions within
 the range in `requirements.txt` when updating their wheel hashes.
 
 ## Work with synthetic data
 
 On Mac, run `sh tests/check_dashboard.sh` for Swift summary checks and synthetic layouts. Run `sh tests/check_paired_sync.sh` for Bonjour discovery, encrypted pairing, scheduling, reconnects, offline review recovery and revocation. It uses ephemeral credentials, a temporary home and the bundled history code with Python 3.11+. Allow local networking for this test. Run `sh tests/check_health_sync.sh` for the one-time Python TLS receiver on loopback. The Python suite also needs loopback sockets and `/usr/bin/openssl`. See the [dashboard guide](docs/Dashboard.md) for native builds and the [pairing guide](docs/HealthSync.md#verify) for physical-device checks.
+
+Run `sh tests/check_workout_bridge.sh` on Mac for connection, recovery, automatic checks and synthetic sheet layouts. The paired sync test also delivers a bundled workout import to the phone cache. Python's normal test discovery exercises synthetic Bridge manifests, archives, CSV and XLSX files. Cadence's isolated Mac bundle includes the adapted parser under `cadence/_bridge`, with its [MIT license](cadence/_bridge/LICENSE) and [source provenance](cadence/_bridge/PROVENANCE.md). Keep its behavior checked against the public Bridge revision pinned in CI when changing it. Never use a personal Bridge workspace as a fixture.
 
 - Keep all personal files outside the checkout, including the original project handoff, previews, device exports, generated reports and coach workbooks. Never share a pairing code or paste one into a bug report.
 - Invent examples from scratch. Even a small extract with names removed can reveal personal details through timestamps, routes or device identifiers.

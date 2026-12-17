@@ -1,10 +1,10 @@
 # Local history on Mac
 
-Cadence reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. With [automatic HealthKit sync](HealthSync.md), the Mac app receives changes from a paired iPhone and updates the same database and reports. Neither path runs Workout Sync or writes coach workbooks.
+Cadence reads historical files and builds a private offline HTML review and a [native dashboard summary](Dashboard.md). File imports run offline. With [automatic HealthKit sync](HealthSync.md), the Mac app receives changes from a paired iPhone. With [Workout Bridge connected](Dashboard.md#connect-workout-bridge), it also reads verified archived exercise logs. Both paths update the same private database and reports. Coach workbooks are updated only through the separate Bridge approval flow.
 
 ## Run a review
 
-Use Python 3.11 or newer from this checkout. Keep exports outside Git. Use a trusted copy of each export, ideally covering all available history. Only the workbook reader needs openpyxl.
+Use Python 3.11 or newer from this checkout. Keep exports outside Git. Use a trusted copy of each export, ideally covering all available history. Only nutrition workbook imports need openpyxl.
 
 ```sh
 python3 -m venv .venv
@@ -13,14 +13,15 @@ python3 -m pip install -r requirements.txt
 python3 -m cadence --apple "$HOME/Downloads/export.zip"
 ```
 
-Each input is optional after the first import. To add nutrition or workouts, use the actual filenames on your Mac. For workouts, point Python at the trusted MacroFactor Workout Bridge source directory that provides `load_exercise_log_with_diagnostics`.
+Each input is optional after the first import. To add nutrition or workouts, use the actual filenames on your Mac. Cadence includes a read-only Workout Bridge parser, so a separate Bridge code checkout is unnecessary for manual CSV imports.
 
 ```sh
 python3 -m cadence --nutrition "$HOME/Downloads/nutrition.xlsx"
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="../MacroFactor Workout Bridge/src" \
-  python3 -m cadence --workouts "$HOME/Downloads/workouts.csv"
+python3 -m cadence --workouts "$HOME/Downloads/workouts.csv"
 python3 -m cadence
 ```
+
+To refresh once from a Bridge workspace without opening the Mac app, run `python3 -m cadence --bridge "/path/to/local-data"`. You may add `--ending YYYY-MM-DD` for an earlier Saturday. This command reads verified archives already created by Bridge and does not save a connection setting. The Mac app's **Workout Bridge** panel manages ongoing checks.
 
 ## Where reviews live
 
@@ -43,8 +44,20 @@ Save any past review you want to keep in a separate private location. Quit Caden
 | File | What Cadence uses |
 | --- | --- |
 | [Apple Health export](https://support.apple.com/guide/iphone/iph5ede58c3d/ios) | In Health on iPhone, choose Summary → profile → Export All Health Data. Transfer the ZIP to the Mac. The reader streams the single `export.xml` without extracting the archive. Raw XML also works. |
-| MacroFactor nutrition XLSX | Use the all-time workbook with separate daily sheets, or Quick Export plus Food Log. Cadence ignores workouts in the workbook and uses the separate validated CSV for sets. |
-| MacroFactor Workouts granular CSV | Export all time in pounds. Keep exercise base weight, reps, set type and reps in reserve (RIR). Bridge validates the CSV. Cadence joins base weight by row and preserves repeated sets. |
+| MacroFactor nutrition XLSX | Use the all-time workbook with separate daily sheets, or Quick Export plus Food Log. Cadence reads sets separately from a workout CSV or verified Bridge archives. |
+| MacroFactor Workouts granular CSV | Export all time in pounds. Keep exercise base weight, reps, set type and reps in reserve (RIR). Cadence's bundled Bridge parser validates the CSV. Cadence retains base weight and repeated sets. |
+
+### Workout Bridge archives
+
+Cadence checks the SHA-256 hash of each archived CSV or XLSX exercise log against Bridge’s intake manifests. Only completed sets with positive reps count. Cadence ignores loose inbox files, weekly `current/` shortcuts and coach workbooks. You can close Bridge once it archives the export. If an archive is missing or has changed, restore a verified copy in Bridge and choose **Refresh now**. Cadence retains the last valid review.
+
+Cadence keeps whole training dates. Duplicate archives count once, and identical repeated sets within one session stay distinct. A weekly export can add new dates without removing older ones. A snapshot containing every previous set plus additional sets wins for that day. For incompatible versions, Cadence favors Bridge’s higher-ranked export, prioritizing clean files and broader coverage. It preserves conflicting manual dates. Review the conflict count in Cadence and check **Source status…** in Bridge for competing exports.
+
+Cadence uses the exercise names from the logs and includes equipment base weight in lift matching when available. Missing base weights match only other missing values. Cadence stores the selected archive hash for each imported date in its private database. It sends the weekly review to the paired phone without the workspace path or raw exercise logs.
+
+**A manual `--workouts` CSV replaces all workout rows in Cadence**, including workouts previously read from Bridge. Disconnect Bridge first if you want to switch back to manual imports and use a complete all-time export. Disconnecting alone leaves imported training history intact.
+
+### Apple Health exports
 
 Apple Health coverage includes supported weight, body fat, waist, food energy and macros, walking and running distance, steps, active and basal energy, resting heart rate, SDNN heart rate variability, VO₂ max, asleep intervals, running and soccer duration, and running distance when recorded as a workout total. Distance for walking and running combined cannot establish running pace. Values depend on what contributing apps actually shared. Review units, sources and gaps before interpreting a change.
 

@@ -15,6 +15,14 @@ Cadence opens the earlier `Saturday.json` until a new report is available for th
 3. For manual imports, follow the [history guide](History.md). With an existing database, `python3 -m cadence` regenerates both reports. Use `--ending YYYY-MM-DD` to choose a past Saturday.
 4. The Mac opens its current `Cadence.json` and refreshes it after a paired update. A new installation stores the file in `~/Library/Application Support/Cadence`. An existing Saturday database stays in its original folder. **Open summary** (⌘O) keeps another file on screen until you return to **Load latest local review** (⌘R). Reloading never runs an import.
 
+### Connect Workout Bridge
+
+1. Add an exercise-log CSV or XLSX export in pounds to MacroFactor Workout Bridge and use its **Auto-load inboxes** or **Refresh inboxes** action to validate and archive it. An all-time export gives the broadest initial coverage. Cadence reads only Bridge's archived workout exports, so an unprocessed file in the inbox does not update Cadence.
+2. In Cadence on Mac, choose **Workout Bridge** from the toolbar or opening screen. Choose the `local-data` folder used by Bridge. Cadence remembers that folder for this installation. The Bridge app can close after it archives an export.
+3. Cadence checks the folder when you connect, at launch and about every two minutes while running. Choose **Refresh now** to check immediately. The panel shows the latest workout, imported sets, training days and a count of conflicting dates. If an archive needs attention, review **Source status…** in Bridge and retry. If you move the folder, disconnect and choose it again.
+
+Cadence keeps older training dates when a newer export covers fewer weeks and preserves repeated sets within a workout. For conflicting exports on the same date, it uses one date's set list and flags the conflict for review. Your paired iPhone receives the updated weekly review at its next successful sync. The review still ends on the most recent Saturday, so later workouts appear in the following review. **Disconnect** stops checks and retains workout history already imported into Cadence. It does not affect Bridge files or coach workbooks.
+
 ```sh
 xcodebuild -project Cadence.xcodeproj -scheme Cadence -configuration Release \
   -destination 'platform=macOS' -derivedDataPath .build/DerivedData build

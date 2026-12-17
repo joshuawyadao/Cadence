@@ -2,6 +2,8 @@
 
 Pair once in Cadence. Your iPhone reads the Apple Health measures you allow and sends changes to the Mac. The Mac updates your history and returns the weekly review, including any workouts and nutrition already imported. Both dashboards refresh automatically. The iPhone keeps the last verified review available offline.
 
+When the Mac [connects to Workout Bridge](Dashboard.md#connect-workout-bridge), new validated workouts appear in the next successful paired review, including an unchanged HealthKit exchange. Workout history stays in the Mac database and the iPhone receives the review summary.
+
 ## Pair once
 
 1. Run the [updated Cadence apps](Dashboard.md) on both devices. On Mac, install Python 3.11 or newer if needed. The app looks for `python3` in `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. It includes the history code and needs no active Terminal window or virtual environment. On iPhone, use a signing team and app identifier with [HealthKit and Background Delivery](https://developer.apple.com/documentation/Xcode/configuring-healthkit-access) enabled.

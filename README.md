@@ -8,6 +8,8 @@ Cadence brings training, nutrition, activity and recovery into a private weekly 
 
 [Pair your iPhone and Mac once](docs/HealthSync.md) to sync Apple Health automatically. Your iPhone reads weight, steps, sleep and resting heart rate. The Mac updates your history and sends the weekly review back to your phone. Keep Cadence running on an awake Mac on the same local network.
 
+On Mac, [connect a MacroFactor Workout Bridge workspace](docs/Dashboard.md#connect-workout-bridge) to bring validated workout history into the same review. Cadence checks its archived exports while running, then shares the updated review with your paired iPhone on its next sync.
+
 ## Get started
 
 - Open [Cadence.xcodeproj](Cadence.xcodeproj) and follow the [dashboard guide](docs/Dashboard.md) to build the apps.
@@ -30,7 +32,7 @@ Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the 
 | --- | --- |
 | 1 · Historical data | Read local Apple Health and MacroFactor exports on Mac, identify gaps and duplicates, and verify a 12-week comparison. |
 | 2 · Dashboard | Explore trends and matched lifts in light and dark layouts on Mac and iPhone. |
-| 3 · Automation | Paired HealthKit updates, foreground retries and offline iPhone reviews are available. Workout automation, scheduling and stale-data warnings are planned. |
+| 3 · Automation | Paired HealthKit updates, foreground retries and offline iPhone reviews are available. Cadence can read validated Workout Bridge archives. Automatic workout downloads, automatic nutrition updates, scheduling and stale-data warnings are planned. |
 | 4 · Insights | Put weekly changes in context with training milestones and related trends. |
 | 5 · Reviews | Look back over months, quarters, half-years and years. |
 
