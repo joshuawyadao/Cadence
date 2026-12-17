@@ -2,7 +2,47 @@ import Foundation
 
 @main
 struct MacroFactorExportTests {
+    static func checkWorkoutsOnMac() throws {
+        typealias C = MacroFactorExport.Control
+        typealias Step = MacroFactorExport.Step
+        func check(_ controls: [C], _ expected: Step, startingAt stage: MacroFactorExport.Stage = .more) throws {
+            let actual = try MacroFactorExport.navigation(controls, startingAt: stage)
+            precondition(actual == expected, "Unexpected navigation action: \(actual)")
+        }
+        let more = C("More", role: "AXStaticText")
+        let data = C("Data Export", role: "AXStaticText")
+        let tab = "Granular Export\nTab 2 of 2"
+        let granular = C(tab, role: "AXGenericElement", selected: true)
+        let workout = C("Export Workout Log", role: "AXStaticText")
+        let other = [C("Export Food Log"), C("Workout Log Notes"), C("Export")]
+        try check([C("Dashboard"), C("", role: "AXGenericElement")], .wait)
+        try check([more], .scroll(.dataExport))
+        try check([more, data], .press(.dataExport, 1))
+        try check([more, C("Data Export", pressable: false)], .scroll(.dataExport))
+        try check([data, C(tab), C("Export")], .press(.granularExport, 1))
+        try check([data, C("Granular Export\nTab 2 of 3")], .wait)
+        try check([data, granular, C("Export Workout Log", visible: false)] + other, .scroll(.workoutLog))
+        try check([data, granular] + other + [workout], .press(.export, 5))
+        try check([data, granular, workout], .press(.export, 2), startingAt: .workoutLog)
+        try check([data, granular] + other, .scroll(.workoutLog))
+        try check([C("Export Workout Log", role: "AXStaticText")], .wait)
+        try check([C("More", role: "AXButton")], .press(.more, 0))
+        do {
+            _ = try MacroFactorExport.navigation([data, granular, workout, workout], startingAt: .more)
+            preconditionFailure("Ambiguous workout export must stop")
+        } catch is MacroFactorExport.ExportError {}
+        assert(MacroFactorExport.readySave([C("Export ready"), C("Save"), C("Share")]) == 1)
+        assert(MacroFactorExport.readySave([C("Save"), C("Share")]) == nil)
+        assert(MacroFactorExport.readySave([C("Export ready"), C("Save"), C("Save")]) == nil)
+        assert(MacroFactorExport.readySave([C("Export ready"), C("Save", visible: false)]) == nil)
+        assert(MacroFactorExport.isGoField(role: "AXTextField", prompt: nil, goCount: 0,
+                                           sheetID: "GoToWindow", fieldID: "PathTextField"))
+        assert(!MacroFactorExport.isGoField(role: "AXTextField", prompt: nil, goCount: 0,
+                                            sheetID: "save-panel", fieldID: "PathTextField"))
+    }
+
     static func main() throws {
+        try checkWorkoutsOnMac()
         assert(MacroFactorExport.bundleID == "com.sbs.train")
         let stages = MacroFactorExport.Stage.allCases
         assert(stages.count == 5)

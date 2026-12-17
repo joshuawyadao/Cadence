@@ -352,7 +352,7 @@ struct WorkoutExportView: View {
                     .accessibilityLabel("Back to connection")
                 Text("MacroFactor exports").font(.title3.bold())
             }
-            Text("Sign in to MacroFactor Workouts on this Mac. Use English controls, pounds and an all-time range. Leave Workouts in front while Cadence saves the log.")
+            Text("In Workouts, open More → Data Export → Granular Export. Scroll to Logs and set Workout Log to All Time. Use pounds, then leave this screen open for the test.")
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     status(bridge.setup.installed, "MacroFactor Workouts")
@@ -407,7 +407,7 @@ struct WorkoutExportView: View {
                     Text("Last successful export \(success.formatted())").foregroundStyle(.secondary)
                 }
             } else {
-                Text("A test saves a verified log in the connected Bridge archive and updates your review.")
+                Text("The test uses Export Workout Log and saves a verified log in your Bridge archive.")
                     .foregroundStyle(.secondary)
             }
             Divider()
@@ -425,7 +425,7 @@ struct WorkoutExportView: View {
             if bridge.setup.companionScheduled {
                 Label("Turn off weekly sync in Workout Sync before using Saturday exports in Cadence.", systemImage: "calendar.badge.exclamationmark")
             } else {
-                Text("Keep Cadence running and the Mac awake and unlocked. Cadence tries once between 8 AM and noon, local time.")
+                Text("Keep Cadence running and the Mac awake and unlocked. Leave Workouts on Granular Export for Saturday. If it opens on Dashboard, tap More before retrying.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

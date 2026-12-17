@@ -22,14 +22,18 @@ struct MacroFactorExport: WorkoutLogSource {
 
         var errorDescription: String? {
             switch self {
+            case .unavailable("More"):
+                return "Open More in the Workouts sidebar, then try again. Leave Workouts on Granular Export for Saturday runs."
+            case .unavailable("Go to Folder shortcut"), .unavailable("Go to Folder destination"),
+                 .unavailable("verified Save destination"):
+                return "Close the Save dialog and the export preview in Workouts. Retry with Workouts in front until saving finishes."
             case .unavailable(let stage):
                 return "MacroFactor stopped at \(stage). Save the workout log manually and add it in Workout Bridge."
             }
         }
     }
 
-    // An exact, unique match is required at every stage. These names are based on
-    // MacroFactor's documented export flow and need a signed-in field check.
+    // Only exact, unambiguous workout actions are eligible.
     enum Stage: Int, CaseIterable {
         case more, dataExport, granularExport, workoutLog, export
 
@@ -86,8 +90,110 @@ struct MacroFactorExport: WorkoutLogSource {
         return canSelect ? (.workoutLog, index) : nil
     }
 
-    static func isGoField(role: String?, prompt: String?, goCount: Int) -> Bool {
+    // The iPad app on Mac exposes many buttons as pressable text. Titles,
+    // offscreen rows and a selected tab may have the same labels as actions.
+    struct Control {
+        let name: String
+        let role: String
+        let pressable: Bool
+        let visible: Bool
+        let selected: Bool
+        let checked: Bool?
+
+        init(_ name: String, role: String = "AXStaticText", pressable: Bool = true,
+             visible: Bool = true, selected: Bool = false, checked: Bool? = nil) {
+            self.name = name == "Granular Export\nTab 2 of 2" ? "Granular Export" : name
+            self.role = role
+            self.pressable = pressable
+            self.visible = visible
+            self.selected = selected
+            self.checked = checked
+        }
+
+        var textRow: Bool { role == kAXStaticTextRole || role == "AXGenericElement" }
+        var actionable: Bool {
+            visible && pressable && (textRow || [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole,
+                                                 kAXMenuItemRole, kAXPopUpButtonRole].contains(role))
+        }
+    }
+
+    enum Step: Equatable {
+        case wait
+        case scroll(Stage)
+        case press(Stage, Int)
+    }
+
+    static func navigation(_ controls: [Control], startingAt stage: Stage) throws -> Step {
+        let morePage = controls.contains { $0.visible && $0.textRow && $0.name == "More" }
+        let dataPage = controls.contains { $0.visible && $0.textRow && $0.name == "Data Export" }
+        let granular = controls.contains { $0.visible && $0.name == "Granular Export" && $0.selected }
+        let inLog = (dataPage && granular) || stage == .workoutLog || stage == .export
+        let names = controls.map { c -> String in
+            guard c.actionable else { return "" }
+            if c.name == "Granular Export" && c.selected { return "" }
+            if c.textRow {
+                switch c.name {
+                case "Data Export" where morePage && !granular: break
+                case "Granular Export" where dataPage: break
+                case "Export Workout Log", "Export Exercise Log", "Export":
+                    guard inLog else { return "" }
+                default: return ""
+                }
+            }
+            return c.name
+        }
+        if inLog && names.contains("Export") && names.contains(where: Stage.workoutLog.labels.contains)
+            && !controls.contains(where: { Stage.export.labels.contains($0.name) }) {
+            var choices: [Int: Bool] = [:]
+            for (index, control) in controls.enumerated()
+                where control.role == kAXCheckBoxRole || control.role == kAXRadioButtonRole {
+                guard let value = control.checked else {
+                    throw ExportError.unavailable("an unreadable export selection")
+                }
+                choices[index] = value
+            }
+            if let (step, index) = try granularAction(names: names, choices: choices, canSelect: stage != .export) {
+                return .press(step, index)
+            }
+            return .wait
+        }
+        let first: Stage = inLog && stage != .export ? .workoutLog : stage
+        if let (step, index) = try nextStage(names, startingAt: first) { return .press(step, index) }
+        if inLog && stage != .export { return .scroll(.workoutLog) }
+        if morePage && stage.rawValue <= Stage.dataExport.rawValue { return .scroll(.dataExport) }
+        return .wait
+    }
+
+    static func readySave(_ controls: [Control]) -> Int? {
+        guard controls.filter({ $0.visible && $0.name == "Export ready" }).count == 1 else { return nil }
+        let saves = controls.indices.filter { controls[$0].actionable && controls[$0].name == "Save" }
+        return saves.count == 1 ? saves[0] : nil
+    }
+
+    private func control(_ element: AXUIElement) -> Control {
+        let role = stringAttribute(kAXRoleAttribute, of: element) ?? ""
+        let name = accessibleName(element) ?? ""
+        var size = CGSize.zero
+        if let value = attribute(kAXSizeAttribute, of: element), CFGetTypeID(value) == AXValueGetTypeID() {
+            _ = AXValueGetValue(value as! AXValue, .cgSize, &size)
+        }
+        var actions: CFArray?
+        let pressable = !name.isEmpty && boolAttribute(kAXEnabledAttribute, of: element) != false &&
+            AXUIElementCopyActionNames(element, &actions) == .success &&
+            (actions as? [String])?.contains(kAXPressAction) == true
+        var checked: Bool?
+        if role == kAXCheckBoxRole || role == kAXRadioButtonRole,
+           let number = attribute(kAXValueAttribute, of: element) as? NSNumber, number == 0 || number == 1 {
+            checked = number.boolValue
+        }
+        return Control(name, role: role, pressable: pressable, visible: size.width > 0 && size.height > 0,
+                       selected: boolAttribute(kAXSelectedAttribute, of: element) == true, checked: checked)
+    }
+
+    static func isGoField(role: String?, prompt: String?, goCount: Int,
+                          sheetID: String? = nil, fieldID: String? = nil) -> Bool {
         guard role == kAXTextFieldRole || role == kAXComboBoxRole else { return false }
+        if sheetID == "GoToWindow" && fieldID == "PathTextField" { return goCount <= 1 }
         if goCount == 1 { return true }
         return goCount == 0 && ["Go to Folder", "Go to the folder:", "Go to the folder"].contains(prompt ?? "")
     }
@@ -122,14 +228,12 @@ struct MacroFactorExport: WorkoutLogSource {
         AXUIElementSetMessagingTimeout(app, 1)
         var pending: Stage? = .more
         while let stage = pending {
-            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
-                throw ExportError.unavailable("foreground app changed")
-            }
-            let deadline = Date().addingTimeInterval(6)
-            var match: (Stage, AXUIElement)?
-            var nextScroll = Date().addingTimeInterval(1.2)
+            let deadline = Date().addingTimeInterval(9)
+            var nextScroll = Date()
             var scrolls = 0
-            while Date() < deadline {
+            var waitingFor = stage
+            var pressed = false
+            while !pressed && Date() < deadline {
                 guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
                     throw ExportError.unavailable("foreground app changed")
                 }
@@ -137,53 +241,36 @@ struct MacroFactorExport: WorkoutLogSource {
                     Thread.sleep(forTimeInterval: 0.15)
                     continue
                 }
-                let controls = actionableElements(in: focused)
-                let names = controls.map { accessibleName($0) ?? "" }
-                let action: (Stage, Int)?
-                // On a repeat run the app may still show the granular picker.
-                let pickerVisible = names.contains("Export") && names.contains(where: Stage.workoutLog.labels.contains)
-                if pickerVisible, !names.contains(where: Stage.export.labels.contains),
-                   stage == .workoutLog || stage == .export || allElements(in: focused).contains(where: {
-                       stringAttribute(kAXRoleAttribute, of: $0) == kAXStaticTextRole &&
-                       (accessibleName($0) ?? stringAttribute(kAXValueAttribute, of: $0)) == "Granular Export"
-                   }) {
-                    var choices: [Int: Bool] = [:]
-                    for (index, control) in controls.enumerated() {
-                        let role = stringAttribute(kAXRoleAttribute, of: control)
-                        if role == kAXCheckBoxRole || role == kAXRadioButtonRole {
-                            guard let number = attribute(kAXValueAttribute, of: control) as? NSNumber,
-                                  number == 0 || number == 1 else {
-                                throw ExportError.unavailable("an unreadable export selection")
-                            }
-                            choices[index] = number.boolValue
-                        }
-                    }
-                    action = try Self.granularAction(names: names, choices: choices, canSelect: stage != .export)
-                } else {
-                    action = try Self.nextStage(names, startingAt: stage)
+                let elements = allElements(in: focused)
+                let controls = elements.map(control)
+                let step = try Self.navigation(controls, startingAt: stage)
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                      let current = focusedWindow(of: app), CFEqual(focused, current) else {
+                    throw ExportError.unavailable("foreground window changed")
                 }
-                if let (matched, index) = action {
-                    match = (matched, controls[index])
-                    break
-                }
-                if (stage == .workoutLog || stage == .dataExport), scrolls < 4, Date() >= nextScroll {
-                    let scrollAreas = allElements(in: focused).filter {
-                        stringAttribute(kAXRoleAttribute, of: $0) == kAXScrollAreaRole
+                switch step {
+                case .press(let matched, let index):
+                    let button = elements[index]
+                    let fresh = control(button)
+                    guard fresh.actionable, fresh.name == controls[index].name,
+                          AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else {
+                        throw ExportError.unavailable(matched.description)
                     }
-                    if scrollAreas.count == 1, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid {
-                        _ = AXUIElementPerformAction(scrollAreas[0], "AXScrollDownByPage" as CFString)
+                    pending = Stage(rawValue: matched.rawValue + 1)
+                    pressed = true
+                case .scroll(let target):
+                    waitingFor = target
+                    let areas = controls.indices.filter { controls[$0].role == kAXScrollAreaRole && controls[$0].visible }
+                    if areas.count == 1, scrolls < 8, Date() >= nextScroll {
+                        _ = AXUIElementPerformAction(elements[areas[0]], "AXScrollDownByPage" as CFString)
+                        scrolls += 1
+                        nextScroll = Date().addingTimeInterval(0.65)
                     }
-                    scrolls += 1
-                    nextScroll = Date().addingTimeInterval(0.8)
+                case .wait: break
                 }
-                Thread.sleep(forTimeInterval: 0.15)
+                Thread.sleep(forTimeInterval: pressed ? 0.35 : 0.15)
             }
-            guard let (matched, control) = match, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
-                  AXUIElementPerformAction(control, kAXPressAction as CFString) == .success else {
-                throw ExportError.unavailable(stage.description)
-            }
-            pending = Stage(rawValue: matched.rawValue + 1)
-            Thread.sleep(forTimeInterval: 0.3)
+            guard pressed else { throw ExportError.unavailable(waitingFor.description) }
         }
         if (try manager.contentsOfDirectory(atPath: target.path)).isEmpty {
             try saveFromPanel(app: app, pid: pid, directory: target)
@@ -234,8 +321,22 @@ struct MacroFactorExport: WorkoutLogSource {
                 throw ExportError.unavailable("foreground app changed before save")
             }
             if let candidate = focusedWindow(of: app) {
+                let elements = allElements(in: candidate)
+                let labels = elements.map(control)
+                if !choseLocalSave, let index = Self.readySave(labels) {
+                    guard let current = focusedWindow(of: app), CFEqual(current, candidate),
+                          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                          AXUIElementPerformAction(elements[index], kAXPressAction as CFString) == .success else {
+                        throw ExportError.unavailable("Save on Export ready")
+                    }
+                    choseLocalSave = true
+                    Thread.sleep(forTimeInterval: 0.35)
+                    continue
+                }
                 let controls = actionableElements(in: candidate)
-                if controls.contains(where: { accessibleName($0) == "Save" }) {
+                if controls.contains(where: { accessibleName($0) == "Save" }),
+                   elements.contains(where: { stringAttribute(kAXRoleAttribute, of: $0) == kAXTextFieldRole &&
+                       ["Save As:", "Save As", "Name:"].contains(accessibleName($0) ?? "") }) {
                     window = candidate
                     break
                 }
@@ -261,10 +362,9 @@ struct MacroFactorExport: WorkoutLogSource {
               !filename.isEmpty, !filename.contains("/") else {
             throw ExportError.unavailable("Save As filename")
         }
-        // Command-Shift-G opens the native Go to Folder sheet for this process.
-        // Keyboard events are posted to the verified MacroFactor PID only.
-        try postKey(5, flags: [.maskCommand, .maskShift], pid: pid)
+        try postKey(5, flags: [.maskCommand, .maskShift], pid: pid, app: app, window: panel, field: fields[0])
         let goDeadline = Date().addingTimeInterval(4)
+        var goSheet: AXUIElement?
         var goField: AXUIElement?
         var goButton: AXUIElement?
         while Date() < goDeadline {
@@ -279,7 +379,10 @@ struct MacroFactorExport: WorkoutLogSource {
                     if !CFEqual(element, fields[0]),
                        Self.isGoField(role: stringAttribute(kAXRoleAttribute, of: element),
                                       prompt: accessibleName(element) ?? stringAttribute(kAXPlaceholderValueAttribute, of: element),
-                                      goCount: buttons.count) {
+                                      goCount: buttons.count,
+                                      sheetID: stringAttribute(kAXIdentifierAttribute, of: current),
+                                      fieldID: stringAttribute(kAXIdentifierAttribute, of: element)) {
+                        goSheet = current
                         goField = element
                         goButton = buttons.first
                         break
@@ -288,7 +391,7 @@ struct MacroFactorExport: WorkoutLogSource {
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
-        guard let destinationField = goField, !CFEqual(destinationField, fields[0]),
+        guard let sheet = goSheet, let destinationField = goField, !CFEqual(destinationField, fields[0]),
               NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
               AXUIElementSetAttributeValue(destinationField, kAXValueAttribute as CFString, directory.path as CFTypeRef) == .success,
               stringAttribute(kAXValueAttribute, of: destinationField) == directory.path,
@@ -296,26 +399,34 @@ struct MacroFactorExport: WorkoutLogSource {
               NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
             throw ExportError.unavailable("Go to Folder destination")
         }
+        // Allow the native sheet to resolve its path suggestion before confirming.
+        Thread.sleep(forTimeInterval: 0.55)
+        guard let current = focusedWindow(of: app), CFEqual(current, sheet),
+              stringAttribute(kAXValueAttribute, of: destinationField) == directory.path,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+            throw ExportError.unavailable("the selected folder")
+        }
         if let go = goButton {
             guard AXUIElementPerformAction(go, kAXPressAction as CFString) == .success else {
                 throw ExportError.unavailable("Go to Folder action")
             }
         } else {
-            try postKey(36, flags: [], pid: pid)
+            try postKey(36, flags: [], pid: pid, app: app, window: sheet, field: destinationField)
         }
         let returnDeadline = Date().addingTimeInterval(5)
         while Date() < returnDeadline {
             guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
                 throw ExportError.unavailable("foreground app changed after destination selection")
             }
-            if let current = focusedWindow(of: app) {
+            if let current = focusedWindow(of: app), CFEqual(current, panel) {
                 let buttons = actionableElements(in: current).filter { accessibleName($0) == "Save" }
                 let folders = allElements(in: current).filter {
                     stringAttribute(kAXRoleAttribute, of: $0) == kAXPopUpButtonRole
                 }.flatMap { Array(Set([accessibleName($0), stringAttribute(kAXValueAttribute, of: $0)].compactMap { $0 })) }
                 if Self.canConfirmSave(buttons: buttons.compactMap(accessibleName),
                                        folders: folders, target: directory.lastPathComponent) {
-                    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                    guard stringAttribute(kAXValueAttribute, of: fields[0]) == filename,
+                          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
                           AXUIElementPerformAction(buttons[0], kAXPressAction as CFString) == .success else {
                         throw ExportError.unavailable("Save action")
                     }
@@ -327,16 +438,32 @@ struct MacroFactorExport: WorkoutLogSource {
         throw ExportError.unavailable("verified Save destination")
     }
 
-    private func postKey(_ key: CGKeyCode, flags: CGEventFlags, pid: pid_t) throws {
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+    private func postKey(_ key: CGKeyCode, flags: CGEventFlags, pid: pid_t,
+                         app: AXUIElement, window: AXUIElement, field: AXUIElement) throws {
+        // The sheet appears before macOS moves keyboard focus to its text field.
+        let deadline = Date().addingTimeInterval(2)
+        while Date() < deadline {
+            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                  let current = focusedWindow(of: app), CFEqual(current, window) else {
+                throw ExportError.unavailable("foreground window changed")
+            }
+            if let focused = attribute(kAXFocusedUIElementAttribute, of: app), CFEqual(focused, field) { break }
+            Thread.sleep(forTimeInterval: 0.08)
+        }
+        guard let focused = attribute(kAXFocusedUIElementAttribute, of: app), CFEqual(focused, field),
+              let current = focusedWindow(of: app), CFEqual(current, window),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
               let down = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true),
               let up = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: false) else {
             throw ExportError.unavailable("Go to Folder shortcut")
         }
         down.flags = flags
         up.flags = flags
-        down.postToPid(pid)
-        up.postToPid(pid)
+        // The iPad app routes these shortcuts through the foreground Mac sheet.
+        // Never type paths or filenames with keyboard events.
+        down.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.08)
+        up.post(tap: .cghidEventTap)
     }
 
     private func focusedWindow(of app: AXUIElement) -> AXUIElement? {
