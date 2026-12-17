@@ -7,8 +7,8 @@ Connect the Mac app to a chosen MacroFactor Workout Bridge workspace so verified
 - Out: Downloading exports from MacroFactor, nutrition automation, coach workbooks, writes to Bridge, cloud services and configurable schedules.
 
 ## Action items
-- [ ] Check Bridge’s manifest and consolidation rules, Cadence’s existing workout imports and the paired review path.
-- [ ] Include the pinned Bridge reader and license in Cadence’s isolated Mac bundle and verify it against synthetic Bridge exports.
+- [x] Check Bridge’s manifest and consolidation rules, Cadence’s existing workout imports and the paired review path.
+- [x] Include the pinned Bridge reader and license in Cadence’s isolated Mac bundle and verify it against synthetic Bridge exports.
 - [ ] Read only validated archives, check hashes and coverage, reconcile overlapping dates and preserve repeated sets, equipment variants and older workouts.
 - [ ] Refresh the private history and reports together, preserve HealthKit progress and test unchanged, missing, conflicting and invalid data.
 - [ ] Add a Mac connection sheet, remembered workspace, automatic checks, manual refresh and disconnect. Serialize history updates and keep manually opened reviews visible.

@@ -1,0 +1,1 @@
+Adapted from joshuawyadao/MacroFactor-Workout-Bridge at 61713ac793bdad58a5ea7cc95e55c0ab9348b1d7, MIT licensed. Only exercise-log parsing and read-only XLSX access are included. Cadence adds equipment base weight to each validated set.

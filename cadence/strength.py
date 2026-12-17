@@ -1,38 +1,30 @@
 """Read the Bridge's validated sets and compare like-for-like loads."""
 
-import csv
 from datetime import date, timedelta
 import math
 from collections import defaultdict
 from statistics import median
 
 
+def set_values(record):
+    values = tuple(float(x) if x is not None else None
+                   for x in (record.base_weight, record.weight, record.reps, record.rir))
+    if any(x is not None and not math.isfinite(x) for x in values):
+        raise ValueError("Invalid workout number.")
+    return (record.workout_date.isoformat(), record.workout, record.exercise,
+            record.set_type, *values)
+
+
 def read_sets(path):
-    try:
-        from macrofactor_bridge.importers import load_exercise_log_with_diagnostics
-    except ModuleNotFoundError as exc:
-        raise ValueError("Add the trusted Bridge src directory to PYTHONPATH for workouts.") from exc
+    from ._bridge.importers import load_exercise_log_with_diagnostics
+
     if path.suffix.lower() != ".csv":
         raise ValueError("Use the all-time granular workout CSV in pounds.")
-    log = load_exercise_log_with_diagnostics(path)
-    # Bridge intentionally omits the equipment base weight. Join the same CSV
-    # by logical record number so even identical working sets survive.
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        headers = {h.strip(): h for h in reader.fieldnames or []}
-        base = next((headers[h] for h in ("Exercise Base Weight (lb)", "Exercise Base Weight (lbs)")
-                     if h in headers), None)
-        if not base:
-            raise ValueError("Expected an exercise base weight column in pounds.")
-        for n, (raw, record) in enumerate(zip(reader, log.records, strict=True), 2):
-            if record.source_row != n or not record.exercise:
-                raise ValueError("Workout rows do not match the validated export.")
-            values = [float(x) if x is not None and str(x).strip() else None
-                      for x in (raw[base], record.weight, record.reps, record.rir)]
-            if any(x is not None and not math.isfinite(x) for x in values):
-                raise ValueError("Invalid workout number.")
-            yield (n, record.workout_date.isoformat(), record.workout, record.exercise,
-                   record.set_type, *values)
+    log = load_exercise_log_with_diagnostics(path, require_base=True)
+    for record in log.records:
+        if not record.exercise:
+            raise ValueError("Missing exercise in workout export.")
+        yield (record.source_row, *set_values(record))
 
 
 def matched_lifts(db, start, end, *, match_effort=True):
