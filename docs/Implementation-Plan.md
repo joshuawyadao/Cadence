@@ -1,25 +1,18 @@
 # Plan
 
-Automate More → Data Export → Granular Export from the Mac Workouts dashboard for setup, test exports and Saturday runs.
+Verify the Workout Bridge feature against the reviewed Cadence tooling and document the new ingestion, scheduling and privacy boundaries.
 
 ## Scope
-- In: Prefer labeled Accessibility controls, use optional local sidebar recognition for an unlabeled More, verify navigation and offer a navigation-only setup action.
-- Out: Changing permissions automatically, keeping images, selecting a new range or unit, modifying the connected history or schedule during testing, or running a live export.
+- In: Compatibility with the verification PR, architecture, status, decisions, synthetic regression checks, native builds and independent review.
+- Out: Live exports, personal records, changing schedules or permissions, deployment and merging this feature.
 
 ## Action items
-- [x] Confirm the Dashboard failure, alternate Accessibility labels, menu actions and the visibility of the sidebar text.
-- [x] Cover the navigation decision, sidebar matching, unsupported layouts, stale windows and safe stopping in tests/CheckMacroFactorExport.swift.
-- [x] Add an in-memory, window-specific sidebar reader and a single verified More action, keeping existing workout-only and foreground checks.
-- [x] Share navigation across setup, manual and scheduled export. Surface optional permission, retry guidance and a preview that cannot export in the Mac sheet.
-- [x] Update the Xcode target, Mac check scripts, synthetic bridge checks, README.md, CONTRIBUTING.md, docs/Dashboard.md and docs/Design.md.
-- [x] Verify Dashboard through Granular Export in the running app without pressing Export, then check resume, missing access and failure cases.
-- [x] Run the Mac setup and export checks, tools.verify, signed Release build and Git whitespace checks. Record remaining limitations.
-
-## Verification
-- The original selector repeatedly waited on Dashboard. Workouts exposed the sidebar as a single unnamed element and provided no matching menu action. The new Dashboard fixture failed before the fix and passed afterward.
-- Navigation-only runs on a signed-in Mac reached the visible workout log controls from Dashboard through More, from Dashboard with a restored export page, and from Granular Export. No live file export or scheduled run was performed. The selected range and personal history were left unchanged.
-- The optional sidebar reader requires screen access when Accessibility cannot identify More. It checks four labels and the current window before one click. Unsupported or obscured layouts require a manual More selection.
-- Both Swift check scripts passed, including permission recovery, schedule isolation, stale-window and preview cases. The 77 Python tests, signed Mac Release build, bundled reader comparison and Git whitespace check passed.
+- [ ] Confirm the Workout Bridge branch and base, preserve the earlier navigation record and check for overlapping changes.
+- [ ] Integrate the reviewed verification tooling and preserve the current README, feature changes and test intent.
+- [ ] Align docs/Architecture.md, docs/Status.md and docs/Decisions.md with the bundled parser, export controls, pairing and recovery.
+- [ ] Verify the CLI, parser parity and synthetic import tests against the pinned parser. Keep the existing behavioral tests unless the review identifies a gap.
+- [ ] Run relevant native checks and Mac and simulator builds in isolation. Separate manual checks from synthetic results.
+- [ ] Check links, privacy and the complete diff. Publish for code review, verify CI and record outstanding release checks.
 
 ## Open questions
-- None
+- None.
