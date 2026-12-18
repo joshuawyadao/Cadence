@@ -1,25 +1,19 @@
 # Plan
 
-Fix Test export on the Mac by matching the navigation, workout-only action and save controls exposed by MacroFactor Workouts.
+Simplify MacroFactor setup in Phase 3C.2.1 with a suggested Workout Bridge folder and one Mac sheet for connecting, testing and choosing Saturday exports.
 
 ## Scope
-- In: Resume from the current Workouts screen, verify visible controls before acting, handle unavailable navigation safely, and retain private export staging.
-- Out: Changing account or system permissions, enabling a schedule, writing personal history during diagnosis, changing coach files or sending data.
+- In: Local workspace discovery, permission status, a guided test, history-only connections, recovery and the current connection and schedule.
+- Out: Changing Bridge or iPhone code, scanning the Mac, changing permissions or schedules automatically, running a live account export or modifying personal history during development.
 
 ## Action items
-- [x] Reproduce the More failure with the running app and compare the dashboard, More, Data Export and Granular Export accessibility elements.
-- [x] Add synthetic regression cases in tests/CheckMacroFactorExport.swift for pressable text, tab labels, resume, hidden controls, ambiguity and workout-only selection.
-- [x] Update Dashboard/MacroFactorExport.swift to navigate verified screens and use bounded scrolling while protecting foreground focus and the private save destination.
-- [x] Check the local save workflow where authorized and keep the manual recovery route when a control cannot be verified.
-- [x] Align the Mac setup and recovery text in Dashboard/WorkoutBridge.swift and docs/Dashboard.md with the observed Mac interface.
-- [x] Run both Swift export and bridge checks, tools.verify, a signed Mac build and a read-only comparison with the open app. Check Git whitespace.
-- [x] Record verification limits, review the diff and save the fix on the current branch.
-
-## Verification
-- On the same Granular Export screen the original selector stopped at More. The repaired selector found the selected tab, scrolled to the dedicated Export Workout Log action and handled Export ready and the native Save sheet.
-- With permission, a local test of the Mac exporter used the current seven-day range. The reader verified completed sets with no skipped rows. Temporary exports were deleted. The test did not publish to the connected archive, change a schedule or exercise a live Saturday run.
-- The Dashboard sidebar may expose no accessible More control. Open More manually if needed and leave Workouts on Granular Export for subsequent runs. Cadence does not guess a screen position or change the date range.
-- Both Swift check scripts passed, including the updated tests/CheckMacroFactorExport.swift. All 77 tools.verify tests passed. The macOS Release build, signature verification, setup and scheduled layout checks, and Git whitespace check passed.
+- [ ] Confirm Cadence and Bridge preference precedence, archive validation, scheduling guards and existing Mac entry points.
+- [ ] Suggest a single managed Bridge workspace from its saved setting or known installation locations. Stop on missing saved paths, unsafe layouts or multiple matches.
+- [ ] Keep suggestions separate from the connection until explicit approval. Reuse verification for both Connect & Test Sync and history-only connections, and preserve existing schedules.
+- [ ] Combine the setup checklist, manual choice, actionable recovery, latest workout, verified history and optional Saturday exports in one Mac sheet.
+- [ ] Exercise discovery, relaunch, no implicit imports, permissions, failed and empty archives, retry, disconnect and schedule isolation in synthetic Swift tests.
+- [ ] Update README.md, CONTRIBUTING.md and docs/Dashboard.md, docs/Design.md and docs/History.md for discovery, opt-in actions and troubleshooting.
+- [ ] Run sh tests/check_workout_bridge.sh and sh tests/check_macrofactor_export.sh, inspect layouts, run tools.verify, build and verify the signed Mac app and check the Git diff.
 
 ## Open questions
 - None
