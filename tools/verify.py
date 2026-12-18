@@ -15,7 +15,7 @@ def run_suite():
 def outcome(result):
     if not result.wasSuccessful():
         return "failed"
-    if not result.testsRun or result.skipped:
+    if not result.testsRun or result.skipped or result.expectedFailures:
         return "incomplete"
     return "passed"
 
@@ -35,7 +35,8 @@ def summary_exit_code():
             "tests_run": result.testsRun,
             "failures": len(result.failures) + len(result.unexpectedSuccesses),
             "errors": len(result.errors),
-            "skipped": len(result.skipped),
+            # Expected failures ran, but did not establish a passing assertion.
+            "skipped": len(result.skipped) + len(result.expectedFailures),
         }), file=output)
         return 0 if status == "passed" else 1
 
@@ -50,7 +51,7 @@ if __name__ == "__main__":
     result = run_suite()
     if not result.testsRun:
         raise SystemExit("No Cadence tests discovered.")
-    if result.skipped:
+    if result.skipped or result.expectedFailures:
         raise SystemExit("CI requires every test, including the Bridge integration.")
     if not result.wasSuccessful():
         raise SystemExit(1)

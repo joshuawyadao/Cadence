@@ -14,4 +14,4 @@ Start with the [README](README.md) for the product and roadmap, [contribution gu
 
 ## Before merge
 
-Keep main release-ready. Use a pull request and leave the merge to the maintainer. CI Verify runs on pushes and pull requests. Require a passing check, independent review of the current changes and any device checks needed for stability. Resolve blockers and repeat affected checks after fixes. Record any remaining limits. A passing suite alone cannot establish physical device delivery or real export coverage.
+Follow the [release-ready main policy](docs/Decisions.md#release-ready-main). Keep your pull request up to date with main, resolve review conversations and leave the merge to the maintainer. CI Verify runs on pushes and pull requests. Require a passing check, independent review of the current changes and any device checks needed for stability. Resolve blockers and repeat affected checks after fixes. Record any remaining limits. A passing suite alone cannot establish physical device delivery or real export coverage.

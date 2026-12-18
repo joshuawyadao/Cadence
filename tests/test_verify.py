@@ -75,10 +75,22 @@ class Sample(unittest.TestCase):
     def test_surprise(self): pass
 """, "failed", 1, failures=1)
 
+    def test_expected_failure_is_incomplete_and_counted_as_skipped(self):
+        self.check_summary(SAMPLE + """
+    @unittest.expectedFailure
+    def test_known_failure(self): self.fail("fixture")
+""", "incomplete", 1, skipped=1)
+
+    def test_discovery_import_error_is_failed_without_leaking_details(self):
+        self.check_summary('raise RuntimeError("private fixture detail")',
+                           "failed", 1, errors=1)
+
     def test_verbose_command_keeps_strict_exit_and_diagnostics(self):
         for case, code, message in [
             ("def test_ok(self): pass", 0, "test_ok"),
             ("def test_skip(self): self.skipTest('fixture')", 1, "CI requires every test"),
+            ("@unittest.expectedFailure\n    def test_known(self): self.fail('fixture')",
+             1, "CI requires every test"),
             ("def test_fail(self): self.fail('fixture')", 1, "FAILED"),
             ("def test_error(self): raise RuntimeError('fixture')", 1, "RuntimeError"),
             ("pass", 1, "No Cadence tests discovered."),

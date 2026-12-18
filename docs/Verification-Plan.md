@@ -19,3 +19,14 @@ Give contributors an optional counts-only JSON result from the same synthetic su
 ## Open questions
 
 - None.
+
+## December 18 follow-up
+
+- [x] Check the open pull request, branch tips, CI identity and branch settings.
+- [x] Exercise incomplete and failing suites through both output modes without exposing test details.
+- [x] Tighten the verifier while keeping the version one summary compatible.
+- [x] Record each decision with status, date, stable identifier and evidence. Document the actual main branch requirements.
+- [x] Run the full synthetic suite with pinned dependencies and check compatibility in a disposable combined tree.
+- [ ] Recheck the hosted checks and independent review on the final revision before the maintainer considers merging.
+
+The [pull request](https://github.com/joshuawyadao/Cadence/pull/4) records the current review and CI results.
