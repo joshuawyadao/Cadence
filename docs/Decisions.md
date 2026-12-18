@@ -22,9 +22,9 @@ Each ID is stable. Dates show when each decision was documented. Earlier choices
 
 ## Separate workout workflow
 
-**ID** — CAD-002 · **Status** — Active · **Recorded** — December 18, 2026.
+**ID** — CAD-002 · **Status** — Updated by [CAD-005](#bundled-workout-log-parser) and [CAD-006](#mac-workout-export-controls) · **Recorded** — December 18, 2026.
 
-**Decision** — Use the public Bridge parser for set validation while keeping workout acquisition and coach workbook changes outside the history import. See [Architecture](Architecture.md#data-flow) and the [design brief](Design.md#bridge-and-later-phases).
+**Decision** — Keep workout acquisition and coach workbook changes separate from the history importer. Initially the parser was loaded from an independent Bridge checkout. The Mac app now bundles the reader and can acquire a workout log in a separate step. See [Architecture](Architecture.md#data-flow) and the [design brief](Design.md#bridge-and-later-phases).
 
 **Why** — Set comparisons require validated workout detail. Workbook writes require their own preview and explicit approval.
 
@@ -61,3 +61,31 @@ Each ID is stable. Dates show when each decision was documented. Earlier choices
 **Evidence** — [Main branch rules](https://github.com/joshuawyadao/Cadence/rules/29556364), [CI Verify](../.github/workflows/ci.yml) and [contributor checks](../CONTRIBUTING.md#reproduce-ci-verify).
 
 **Revisit when** — The release process, maintainer team or required checks change.
+
+## Bundled workout log parser
+
+**ID** — CAD-005 · **Status** — Active · **Recorded** — December 18, 2026.
+
+**Decision** — Ship the exercise log reader and read-only spreadsheet support with the Mac app. Compare the adapted code with a pinned upstream revision in CI. Keep the upstream license and provenance with the reader.
+
+**Why** — The installed app needs to read verified history without relying on a developer checkout or an ambient Python path. This adds a maintenance obligation whenever the export format changes.
+
+**Alternatives** — Requiring a separate working tree makes the app depend on local setup. Shipping the whole Bridge tool would bring unrelated workbook operations into the app.
+
+**Evidence** — [Parser source and revision](../cadence/_bridge/PROVENANCE.md), [parity tests](../tests/test_bridge_parser.py), [archive checks](../tests/test_bridge_workspace.py) and [history recovery tests](../tests/test_bridge_sync.py).
+
+**Revisit when** — The upstream parser changes, an export format changes or parity checks reveal a difference.
+
+## Mac workout export controls
+
+**ID** — CAD-006 · **Status** — Active · **Recorded** — December 18, 2026.
+
+**Decision** — Offer history-only connection, navigation preview, explicit test export and an optional Saturday schedule. Keep preview free of export and scheduling side effects. Use the selected range. Verify the foreground app and the workout-only controls before acting. Only an explicit action may request screen access.
+
+**Why** — Navigation can change with the installed app or permissions. A preview lets the user check the route and range. Requiring a successful test and explicit opt-in reduces unintended scheduled actions.
+
+**Alternatives** — Manual archive import remains available for unsupported layouts. Blind clicks could trigger an unrelated export. Connecting a folder alone is insufficient permission to schedule an export.
+
+**Evidence** — [UI guards](../tests/CheckMacroFactorExport.swift), [setup and scheduling](../tests/CheckWorkoutBridge.swift), [publication and retry](../tests/test_workout_export.py) and [paired review delivery](../tests/CheckPairedSync.swift).
+
+**Revisit when** — Workouts changes its controls, a supported export API becomes available or scheduling conditions change. Verify the real flow with the [Mac checklist](Dashboard.md#export-workouts-from-the-mac) before relying on it.
