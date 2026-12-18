@@ -40,6 +40,22 @@ class WorkoutExportTests(unittest.TestCase):
         self.assertEqual(len(list((self.workspace / "manifests").iterdir())), 1)
         self.assertEqual(list((self.workspace / "inbox/macrofactor").iterdir()), [])
 
+    def test_retry_after_review_failure_reuses_the_committed_archive(self):
+        # Publication succeeded, but the local review could not be regenerated.
+        with patch("cadence.workout_export.refresh_workouts", side_effect=OSError("interrupted")):
+            with self.assertRaises(OSError):
+                publish(self.workspace, self.source, self.history)
+
+        archive, = archives(self.workspace)
+        manifest, = (self.workspace / "manifests").iterdir()
+        before = manifest.read_bytes()
+        result = publish(self.workspace, self.source, self.history)
+        self.assertEqual((result["exports"], result["sets"]), (1, 1))
+        self.assertEqual(archives(self.workspace), (archive,))
+        self.assertEqual(list((self.workspace / "manifests").iterdir()), [manifest])
+        self.assertEqual(manifest.read_bytes(), before)
+        self.assertEqual(len(list((self.workspace / "archive/macrofactor").iterdir())), 1)
+
     def test_only_completed_sets_determine_export_date(self):
         self.source.write_text(HEADER + ROW + "2024-04-01,Day A,Squat,Standard Set,100,0,1,45\n")
         result = publish(self.workspace, self.source, self.history)
