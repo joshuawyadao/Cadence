@@ -32,6 +32,8 @@ Run `sh tests/check_workout_bridge.sh` on Mac for connection, recovery, automati
 
 Run `sh tests/check_macrofactor_export.sh` for the Mac export control guards. The Workout Bridge check covers scheduling, test gating and recovery. `tests/test_workout_export.py` exercises synthetic log publication, duplicate bytes and rejected files. Preserve the workout-only boundary and use synthetic files for every test. An automated export depends on an installed, signed-in MacroFactor Workouts app and Cadence Accessibility permission, so a developer machine without those can verify the guards and importer without driving a live account.
 
+The Mac **MacroFactor** setup suggests Bridge's saved workspace or a managed workspace near a known installation. Keep discovery bounded, validate the structure, and test missing or ambiguous paths with synthetic directories. Suggestions must not import history until confirmed. Exercise discovery in `tests/CheckWorkoutDiscovery.swift`. Cover **Connect history only**, **Connect & Test Sync**, permission changes, retries and retained schedule settings in `tests/CheckWorkoutBridge.swift`.
+
 - Keep all personal files outside the checkout, including the original project handoff, previews, device exports, generated reports and coach workbooks. Never share a pairing code or paste one into a bug report.
 - Invent examples from scratch. Even a small extract with names removed can reveal personal details through timestamps, routes or device identifiers.
 - Use fictional values in bug reports and screenshots. Describe coverage problems with a small example, such as two records representing the same workout or a day with no food log.

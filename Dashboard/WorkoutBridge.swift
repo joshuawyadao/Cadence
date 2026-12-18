@@ -84,8 +84,15 @@ final class WorkoutBridge: ObservableObject {
         discovery = nil
         problem = nil
         let suggestion = await discover()
-        guard token == generation, workspace == nil, !working else { return }
+        guard !Task.isCancelled, token == generation, workspace == nil, !working else { return }
         discovery = suggestion
+    }
+
+    func finishSetup() {
+        guard workspace == nil, !working else { return }
+        generation += 1
+        discovery = nil
+        problem = nil
     }
 
     func choose(_ folder: URL) {
@@ -287,85 +294,36 @@ struct WorkoutBridgeView: View {
     @ObservedObject var bridge: WorkoutBridge
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDisconnect = false
-    @State private var showExports = false
+    @State private var confirmSchedule = false
+
+    private var folder: URL? { bridge.workspace ?? bridge.discovery?.folder }
+    private var connected: Bool { bridge.workspace != nil }
+    private var tested: Bool { bridge.schedule.lastSuccess != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Label("Workout Bridge", systemImage: "dumbbell").font(.title2.bold())
+                Label("MacroFactor Workouts", systemImage: "dumbbell").font(.title2.bold())
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
+                    .disabled(bridge.working)
             }
-            if showExports, bridge.workspace != nil {
-                WorkoutExportView(bridge: bridge, back: { showExports = false })
-            } else if let workspace = bridge.workspace {
-                Label("\(workspace.deletingLastPathComponent().lastPathComponent) / \(workspace.lastPathComponent)", systemImage: "folder")
-                    .foregroundStyle(.secondary).lineLimit(1).help(workspace.path)
-                if bridge.working {
-                    ProgressView(bridge.exporting ? "Exporting workouts…" : "Checking workout history…")
-                }
-                if let result = bridge.result {
-                    if bridge.problem == nil {
-                        Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else {
-                        Text("Last successful refresh").font(.headline)
-                    }
-                    VStack(spacing: 10) {
-                        detail("Latest workout", Day.iso.date(from: result.latest).map(Day.long.string(from:)) ?? result.latest)
-                        detail("Training days", result.days.formatted())
-                        detail("Sets in Cadence", result.sets.formatted())
-                        detail("Verified archives", result.exports.formatted())
-                    }
-                    .padding(14)
-                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
-                    if result.conflicts > 0 {
-                        Label {
-                            Text("\(result.conflicts) \(result.conflicts == 1 ? "day has" : "days have") conflicting sets. Cadence kept one version per day. Check Source status in Workout Bridge.")
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                        }
-                    }
-                }
-                if let checked = bridge.lastCheck {
-                    Text("Last checked \(checked.formatted())").foregroundStyle(.secondary)
-                }
-                HStack {
-                    Button("Refresh now") { Task { await bridge.check() } }.disabled(bridge.working)
-                    Button("MacroFactor exports…") {
-                        bridge.checkSetup()
-                        showExports = true
-                    }
-                    Spacer()
-                    Button("Disconnect", role: .destructive) { confirmDisconnect = true }
-                        .disabled(bridge.working)
-                }
-                if bridge.schedule.issue != nil {
-                    Label("The last export failed. Open MacroFactor exports to retry.", systemImage: "exclamationmark.triangle")
-                } else if bridge.schedule.weekly {
-                    if bridge.setup.companionScheduled || !bridge.setup.ready {
-                        Label("Saturday exports paused. Check MacroFactor setup.", systemImage: "calendar.badge.exclamationmark")
-                    } else {
-                        Label("Saturday exports enabled", systemImage: "calendar")
-                    }
-                }
-                Text("Cadence checks for new archives about every two minutes while running.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            } else {
-                Text("Choose the local-data folder from MacroFactor Workout Bridge. Cadence will add verified workouts to your weekly review.")
-                if bridge.working {
-                    ProgressView("Checking workout history…")
-                } else {
-                    Button("Choose Bridge folder…") { chooseFolder() }.buttonStyle(.borderedProminent)
-                }
-                Text("Connecting only reads verified archives. You can set up automatic exports after connecting.")
-                    .font(.footnote).foregroundStyle(.secondary)
+            ViewThatFits(in: .vertical) {
+                content.fixedSize(horizontal: false, vertical: true)
+                ScrollView { content }
             }
-            if !showExports, let problem = bridge.problem { Label(problem, systemImage: "exclamationmark.triangle") }
+            .frame(maxHeight: 540)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(24)
         .frame(width: 470)
-        .onAppear { if bridge.schedule.weekly { bridge.checkSetup() } }
+        .task {
+            bridge.checkSetup()
+            if bridge.discovery == nil { await bridge.findWorkspace() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            bridge.checkSetup()
+        }
         .confirmationDialog("Disconnect Workout Bridge?", isPresented: $confirmDisconnect) {
             Button("Disconnect", role: .destructive) { bridge.disconnect() }
         } message: {
@@ -373,103 +331,195 @@ struct WorkoutBridgeView: View {
         }
     }
 
-    private func detail(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).foregroundStyle(.secondary)
-            Spacer()
-            Text(value).monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func chooseFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.message = "Choose the local-data folder used by Workout Bridge."
-        if panel.runModal() == .OK, let folder = panel.url {
-            Task { await bridge.connect(folder) }
-        }
-    }
-}
-
-struct WorkoutExportView: View {
-    @ObservedObject var bridge: WorkoutBridge
-    let back: () -> Void
-    @State private var confirmSchedule = false
-
-    var body: some View {
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Button(action: back) { Image(systemName: "chevron.left") }
-                    .accessibilityLabel("Back to connection")
-                Text("MacroFactor exports").font(.title3.bold())
+            if !connected {
+                Text("Add workouts to your weekly review. A successful test lets you turn on Saturday exports.")
             }
-            Text("In Workouts, open More → Data Export → Granular Export. Scroll to Logs and set Workout Log to All Time. Use pounds, then leave this screen open for the test.")
             VStack(alignment: .leading, spacing: 10) {
+                workspaceRow
+                Divider()
                 HStack {
                     status(bridge.setup.installed, "MacroFactor Workouts")
                     Spacer()
-                    if !bridge.setup.installed {
+                    if bridge.setup.installed {
+                        Button("Open Workouts") {
+                            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: MacroFactorExport.bundleID) {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                    } else {
                         Button("Get the app") {
                             NSWorkspace.shared.open(URL(string: "https://apps.apple.com/us/app/macrofactor-workouts-tracker/id6737156524")!)
                         }
                     }
                 }
                 HStack {
-                    status(bridge.setup.accessibility, "Cadence Accessibility access")
+                    status(bridge.setup.accessibility, "Accessibility access")
                     Spacer()
                     if !bridge.setup.accessibility {
-                        Button("Open settings…") {
-                            // Request access only as a direct response to this setup action.
-                            let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-                            _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
-                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-                        }
+                        Button("Open settings…") { openSettings() }
                     }
                 }
             }
+            .controlSize(.small)
+            .disabled(bridge.working)
             .padding(14)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
-            if !bridge.setup.accessibility {
-                Text("Accessibility lets Cadence operate the export controls. Enable Cadence in System Settings, then check again.")
-                    .foregroundStyle(.secondary)
+
+            if let problem = bridge.problem, !bridge.emptyWorkspace {
+                warning(problem)
             }
-            HStack {
-                Button(bridge.schedule.lastSuccess == nil ? "Test export" : "Export now") {
-                    Task { await bridge.exportWorkouts() }
+            if connected, let result = bridge.result {
+                history(result)
+            }
+
+            if !bridge.working {
+                if folder != nil && !bridge.setup.accessibility {
+                    Text("Allow Cadence in System Settings to export workouts. You can import history without Accessibility access.")
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(bridge.working || !bridge.setup.ready)
-                if bridge.exporting {
-                    ProgressView().controlSize(.small)
-                    Text("Exporting…")
-                } else {
-                    Button("Check setup") { bridge.checkSetup() }
-                }
-            }
-            if let failure = bridge.schedule.issue {
-                Label(failure, systemImage: "exclamationmark.triangle")
-            }
-            if let success = bridge.schedule.lastSuccess {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let latest = bridge.exportLatest {
-                        Text("Latest completed workout   \(Day.iso.date(from: latest).map(Day.long.string(from:)) ?? latest)")
+                if folder != nil && bridge.setup.ready && (!tested || bridge.schedule.issue != nil) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("In Workouts, open More → Data Export → Granular Export.")
                             .fontWeight(.medium)
+                        Text("Under Logs, set Workout Log to All Time and use pounds. Leave Workouts in front during the test.")
                     }
-                    Text("Last successful export \(success.formatted())").foregroundStyle(.secondary)
+                }
+            }
+            if folder != nil {
+                syncActions
+            }
+            if connected {
+                if let issue = bridge.schedule.issue {
+                    // A previous release stored the manual-export advice as the last error.
+                    if issue.hasPrefix("MacroFactor stopped at More.") {
+                        warning("Click More in the Workouts sidebar, then retry the export here.")
+                    } else {
+                        warning(issue)
+                    }
+                }
+                if tested {
+                    schedule
+                }
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let checked = bridge.lastCheck {
+                            Text("Checked \(checked.formatted(date: .abbreviated, time: .shortened))")
+                        }
+                        Text("Checks every two minutes")
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Refresh now") { Task { await bridge.check() } }
+                    Button("Disconnect", role: .destructive) { confirmDisconnect = true }
+                }
+                .controlSize(.small)
+                .disabled(bridge.working)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var workspaceRow: some View {
+        if let folder {
+            HStack {
+                let available = bridge.problem == nil || bridge.emptyWorkspace
+                if connected {
+                    status(available, available ? "Workout Bridge connected" : "Check Workout Bridge")
+                } else {
+                    status(available, "Workout Bridge detected")
+                }
+                Spacer()
+                if !connected { Button("Choose another folder…") { chooseFolder() } }
+            }
+            Text((folder.path as NSString).abbreviatingWithTildeInPath)
+                .font(.caption).foregroundStyle(.secondary)
+                .lineLimit(1).truncationMode(.middle).help(folder.path)
+            if connected && bridge.emptyWorkspace {
+                Text("Ready for your first workout export.").font(.callout)
+            }
+        } else if let discovery = bridge.discovery {
+            HStack {
+                status(false, "Workout Bridge folder")
+                Spacer()
+                Button("Choose folder…") { chooseFolder() }
+            }
+            if bridge.problem == nil {
+                switch discovery {
+                case .ambiguous: Text("Several workspaces were found. Choose the one you use in Workout Bridge.")
+                case .unavailable: Text("Bridge’s saved folder is unavailable. Restore it or choose its new location.")
+                default: Text("Choose your Workout Bridge folder or its local-data folder.")
+                }
+            }
+            Button("Look again") { Task { await bridge.findWorkspace() } }
+        } else {
+            ProgressView("Looking for Workout Bridge…")
+        }
+    }
+
+    private var syncActions: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if bridge.working {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text(bridge.exporting ? "Exporting workouts…" : "Checking workout history…")
                 }
             } else {
-                Text("The test uses Export Workout Log and saves a verified log in your Bridge archive.")
-                    .foregroundStyle(.secondary)
+                HStack {
+                    if connected {
+                        Button(tested ? "Export now" : "Test export") {
+                            Task { await bridge.exportWorkouts() }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!bridge.canTest)
+                    } else {
+                        Button("Connect & Test Sync") { Task { await bridge.connectSuggested(test: true) } }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(!bridge.canTest)
+                        Button("Connect history only") { Task { await bridge.connectSuggested(test: false) } }
+                    }
+                    if !bridge.setup.ready {
+                        Spacer()
+                        Button("Check setup") { bridge.checkSetup() }.controlSize(.small)
+                    }
+                }
+                if !tested {
+                    Text(connected
+                         ? "The test saves a verified workout log to Bridge and updates your review."
+                         : "Both options verify and import archived workouts. The test also saves a new workout log to Bridge.")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else if let success = bridge.schedule.lastSuccess {
+                    Text("Last successful export \(success.formatted())").font(.callout).foregroundStyle(.secondary)
+                }
             }
-            Divider()
+        }
+    }
+
+    private func history(_ result: WorkoutResult) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            let latest = bridge.exportLatest ?? result.latest
+            HStack {
+                Text(bridge.exportLatest == nil ? "Latest workout" : "Latest completed workout")
+                Spacer()
+                Text(Day.iso.date(from: latest).map(Day.long.string(from:)) ?? latest).fontWeight(.medium)
+            }
+            Text("\(result.days) \(result.days == 1 ? "training day" : "training days") · \(result.sets) \(result.sets == 1 ? "set" : "sets") · \(result.exports) \(result.exports == 1 ? "verified archive" : "verified archives")")
+                .font(.callout).foregroundStyle(.secondary)
+            if result.conflicts > 0 {
+                warning("\(result.conflicts) \(result.conflicts == 1 ? "day has" : "days have") conflicting sets. Cadence kept one version per day. Check Source status in Workout Bridge.")
+            }
+        }
+    }
+
+    private var schedule: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Divider().padding(.bottom, 4)
             Toggle("Automatically export Saturdays at 8 AM", isOn: Binding(
                 get: { bridge.schedule.weekly },
                 set: { if $0 { confirmSchedule = true } else { bridge.setWeekly(false) } }
             ))
-            .disabled(bridge.exporting || (!bridge.schedule.weekly && (bridge.schedule.lastSuccess == nil ||
+            .disabled(bridge.working || (!bridge.schedule.weekly && (bridge.problem != nil ||
                       bridge.schedule.issue != nil || !bridge.setup.ready || bridge.setup.companionScheduled)))
             .confirmationDialog("Have you checked the exported workouts?", isPresented: $confirmSchedule) {
                 Button("Enable Saturday exports") { bridge.setWeekly(true) }
@@ -477,15 +527,13 @@ struct WorkoutExportView: View {
                 Text("Confirm that the workout date and range match MacroFactor. Cadence will bring Workouts to the front each Saturday morning.")
             }
             if bridge.setup.companionScheduled {
-                Label("Turn off weekly sync in Workout Sync before using Saturday exports in Cadence.", systemImage: "calendar.badge.exclamationmark")
+                warning("Turn off weekly sync in Workout Sync before using Saturday exports in Cadence.")
+            } else if bridge.schedule.weekly && (!bridge.setup.ready || bridge.problem != nil) {
+                warning("Saturday exports are paused. Check the setup above.")
             } else {
-                Text("Keep Cadence running and the Mac awake and unlocked. Leave Workouts on Granular Export for Saturday. If it opens on Dashboard, tap More before retrying.")
+                Text("Keep Cadence running and the Mac awake and unlocked. Leave Workouts on Granular Export. If it opens on Dashboard, click More before retrying.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-        }
-        .onAppear { bridge.checkSetup() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            bridge.checkSetup()
         }
     }
 
@@ -497,6 +545,32 @@ struct WorkoutExportView: View {
                 .foregroundStyle(ready ? Color.green : Color.secondary)
         }
         .accessibilityValue(ready ? "Ready" : "Setup needed")
+    }
+
+    private func warning(_ message: String) -> some View {
+        Label(message, systemImage: "exclamationmark.triangle")
+            .font(.callout).foregroundStyle(.primary)
+            .symbolRenderingMode(.multicolor)
+    }
+
+    private func openSettings() {
+        // Only ask for Accessibility access in direct response to this action.
+        let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose your Workout Bridge folder or its local-data folder."
+        if let folder { panel.directoryURL = folder.deletingLastPathComponent() }
+        if panel.runModal() == .OK, let selected = panel.url {
+            bridge.choose(selected)
+        }
     }
 }
 #endif

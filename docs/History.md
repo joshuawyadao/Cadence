@@ -21,7 +21,7 @@ python3 -m cadence --workouts "$HOME/Downloads/workouts.csv"
 python3 -m cadence
 ```
 
-To refresh once from a Bridge workspace without opening the Mac app, run `python3 -m cadence --bridge "/path/to/local-data"`. You may add `--ending YYYY-MM-DD` for an earlier Saturday. This command reads verified archives already created by Bridge and does not save a connection setting. The Mac app's **Workout Bridge** panel manages ongoing checks.
+To refresh once from a Bridge workspace without opening the Mac app, run `python3 -m cadence --bridge "/path/to/local-data"`. You may add `--ending YYYY-MM-DD` for an earlier Saturday. This command reads verified archives already created by Bridge and does not save a connection setting. On Mac, the **MacroFactor** sheet suggests a managed Bridge workspace for confirmation and manages ongoing checks. Choose **Connect history only** there when you want archives without the Workouts export setup.
 
 ## Where reviews live
 

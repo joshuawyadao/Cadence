@@ -31,7 +31,7 @@ struct CheckWorkoutBridge {
         guard let image = ImageRenderer(content: view).cgImage,
               let bytes = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
         else { fatalError("Cannot render Workout Bridge sheet") }
-        precondition(image.width == 470 && image.height > 120)
+        precondition(image.width == 470 && image.height > 120 && image.height < 630)
         let root = URL(fileURLWithPath: CommandLine.arguments[1])
         try bytes.write(to: root.appending(path: name + ".png"))
     }
@@ -63,18 +63,6 @@ struct CheckWorkoutBridge {
         print("Verified private staging, shared lock, file confinement and cleanup after success or failure.")
     }
 
-    static func renderExports(_ bridge: WorkoutBridge, name: String) throws {
-        let view = WorkoutExportView(bridge: bridge, back: {})
-            .fixedSize(horizontal: false, vertical: true).padding(24).frame(width: 470)
-            .background(Color(nsColor: .windowBackgroundColor))
-        guard let image = ImageRenderer(content: view).cgImage,
-              let bytes = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
-        else { fatalError("Cannot render export settings") }
-        precondition(image.width == 470 && image.height < 630)
-        let root = URL(fileURLWithPath: CommandLine.arguments[1])
-        try bytes.write(to: root.appending(path: name + ".png"))
-    }
-
     static func checkSchedule(folder: URL, defaults: UserDefaults, valid: WorkoutResult) async throws {
         func local(_ day: Int, _ hour: Int) -> Date {
             Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
@@ -101,7 +89,7 @@ struct CheckWorkoutBridge {
         let first = controller()
         await first.connect(folder)
         first.checkSetup()
-        try renderExports(first, name: "setup")
+        try render(first, name: "setup")
         await first.exportWorkouts()
         setup.installed = true
         await first.exportWorkouts()
@@ -129,7 +117,7 @@ struct CheckWorkoutBridge {
         setup.companionScheduled = false
         first.setWeekly(true)
         precondition(first.schedule.weekly)
-        try renderExports(first, name: "scheduled")
+        try render(first, name: "scheduled")
         await first.automaticCheck()
         let restored = controller()
         precondition(restored.schedule.weekly)
@@ -187,6 +175,20 @@ struct CheckWorkoutBridge {
         precondition(WorkoutDiscovery.suggest(saved: "", candidates: paths).folder?.path == folder.path)
         precondition(paths.contains { $0.path == root.appending(path: "MacroFactor Workout Bridge/local-data").path })
 
+        let preview = WorkoutBridge(defaults: defaults, discover: {
+            .found(URL(fileURLWithPath: "/Users/Shared/MacroFactor Workout Bridge/local-data", isDirectory: true))
+        }, setup: {
+            ExportSetup(installed: true, accessibility: true, companionScheduled: false)
+        }, exporter: { _ in fatalError("Opening setup must never export") },
+           refresh: { _ in fatalError("Opening setup must never import") })
+        await preview.findWorkspace()
+        preview.checkSetup()
+        try render(preview, name: "first-run")
+        preview.finishSetup()
+        precondition(preview.discovery == nil && preview.workspace == nil && !preview.canTest)
+        precondition(defaults.string(forKey: "workoutBridgeWorkspace") == nil)
+        precondition(defaults.data(forKey: "workoutBridgeExports") == nil)
+
         var setup = ExportSetup(installed: true, accessibility: false, companionScheduled: false)
         let reads = Attempts()
         var exports = 0
@@ -232,6 +234,7 @@ struct CheckWorkoutBridge {
         await restored.findWorkspace()
         precondition(restored.workspace?.path == folder.path && restored.schedule.weekly)
         restored.choose(root)
+        restored.finishSetup()
         precondition(restored.schedule.weekly && restored.workspace?.path == folder.path)
         restored.disconnect()
         connect.disconnect()
@@ -261,6 +264,8 @@ struct CheckWorkoutBridge {
         precondition(history.discovery == .unavailable)
         history.choose(parent)
         precondition(history.discovery?.folder?.path == folder.path && history.workspace == nil)
+        try render(history, name: "manual")
+        precondition(history.discovery?.folder?.path == folder.path, "Reopening the sheet must keep the reviewed selection")
         await history.connectSuggested(test: false)
         precondition(history.workspace?.path == folder.path && history.result?.exports == valid.exports)
         precondition(history.schedule.lastSuccess == nil && !history.schedule.weekly)
@@ -284,10 +289,13 @@ struct CheckWorkoutBridge {
         try await checkStaging(in: folder, result: valid)
         try checkDiscovery(in: folder.appending(path: "discovery"))
         try await checkGuidedSetup(in: folder, defaults: defaults, valid: valid)
-        let controller = WorkoutBridge(defaults: defaults, refresh: { url in
+        let controller = WorkoutBridge(defaults: defaults, discover: { .missing }, setup: {
+            ExportSetup(installed: false, accessibility: false, companionScheduled: false)
+        }, refresh: { url in
             if url.lastPathComponent == folder.lastPathComponent { return valid }
             throw HistoryEngine.Failure.workspace
         })
+        await controller.findWorkspace()
         try render(controller, name: "choose")
         await controller.connect(other)
         precondition(controller.workspace == nil, "Rejected workspace must not become paired")

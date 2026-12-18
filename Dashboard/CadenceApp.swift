@@ -84,7 +84,7 @@ struct DashboardWindow: View {
                         Button("Choose summary") { choose = true }
                         #else
                         Button("iPhone sync") { health = true }.buttonStyle(.borderedProminent)
-                        Button("Workout Bridge") { workouts = true }
+                        Button("MacroFactor") { workouts = true }
                         Button("Choose summary") { choose = true }
                         #endif
                     }
@@ -102,8 +102,8 @@ struct DashboardWindow: View {
                 #else
                 Button { health = true } label: { Label("iPhone sync", systemImage: "iphone") }
                     .help("iPhone sync")
-                Button { workouts = true } label: { Label("Workout Bridge", systemImage: "dumbbell") }
-                    .help("Workout Bridge")
+                Button { workouts = true } label: { Label("MacroFactor", systemImage: "dumbbell") }
+                    .help("MacroFactor")
                 Button { load(local, manual: false) } label: {
                     Label("Load latest local review", systemImage: "arrow.clockwise")
                 }.keyboardShortcut("r")
@@ -149,7 +149,7 @@ struct DashboardWindow: View {
             if count > 0 && !manualReview { load(local, manual: false) }
         }
         .sheet(isPresented: $health) { MacSyncView(sync: mac) }
-        .sheet(isPresented: $workouts) { WorkoutBridgeView(bridge: bridge) }
+        .sheet(isPresented: $workouts, onDismiss: { bridge.finishSetup() }) { WorkoutBridgeView(bridge: bridge) }
         #endif
     }
 
