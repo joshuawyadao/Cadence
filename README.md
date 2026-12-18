@@ -39,3 +39,17 @@ Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the 
 Keep personal exports, databases, reports, screenshots and coach workbooks on your own devices, outside this checkout. Use only synthetic examples in contributions, issues and pull requests.
 
 [Contributing](CONTRIBUTING.md) · [Report a vulnerability privately](SECURITY.md)
+
+## Project docs
+
+Start with [current capabilities and limits](docs/Status.md), then follow the [architecture](docs/Architecture.md), [design brief](docs/Design.md) and [engineering decisions](docs/Decisions.md). Contributors using coding agents can find the project workflow in [AGENTS.md](AGENTS.md).
+
+## Verification summary
+
+Follow [Reproduce CI Verify](CONTRIBUTING.md#reproduce-ci-verify) for Python 3.11, dependencies and the pinned parser. Keep the usual command for detailed diagnostics. To get only counts from a single run, use the same environment with this flag.
+
+```sh
+PYTHONPATH="../MacroFactor-Workout-Bridge/src" python3 -B -m tools.verify --summary-json
+```
+
+Version 1 reports `tests_run`, `failures` (including unexpected successes), `errors` and `skipped` (skipped tests plus expected failures). Expected failures are incomplete because they do not establish a passing assertion. The `outcome` is `failed` for any failure or error, then `incomplete` for skips, expected failures or zero tests, otherwise `passed`. Only a pass exits with zero. A setup error can precede the first test, and subtests can produce multiple findings per test. Treat missing output or a contradictory exit code as unverified. See the [privacy decision](docs/Decisions.md#counts-only-verification-result).
