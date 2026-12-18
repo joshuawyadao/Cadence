@@ -175,6 +175,99 @@ struct CheckWorkoutBridge {
         print("Verified setup, test gate, schedule window, pause, relaunch, retry, overlap and workspace isolation.")
     }
 
+    static func checkGuidedSetup(in root: URL, defaults: UserDefaults, valid: WorkoutResult) async throws {
+        let parent = root.appending(path: "installed")
+        let folder = parent.appending(path: "local-data", directoryHint: .isDirectory)
+        for path in ["inbox/macrofactor", "archive/macrofactor", "manifests"] {
+            try FileManager.default.createDirectory(at: folder.appending(path: path), withIntermediateDirectories: true)
+        }
+        let app = parent.appending(path: "dist/MacroFactor Workout Bridge.app")
+        let cadence = root.appending(path: "Cadence/.build/CadenceMac/Build/Products/Release/Cadence.app")
+        let paths = WorkoutDiscovery.locations(bridgeApp: app, cadenceApp: cadence)
+        precondition(WorkoutDiscovery.suggest(saved: "", candidates: paths).folder?.path == folder.path)
+        precondition(paths.contains { $0.path == root.appending(path: "MacroFactor Workout Bridge/local-data").path })
+
+        var setup = ExportSetup(installed: true, accessibility: false, companionScheduled: false)
+        let reads = Attempts()
+        var exports = 0
+        var fail = true
+        let connect = WorkoutBridge(defaults: defaults, discover: { .found(folder) }, setup: { setup },
+                                    exporter: { selected in
+            precondition(selected.path == folder.path)
+            exports += 1
+            if fail { throw MacroFactorExport.ExportError.unavailable("More") }
+            var receipt = valid
+            receipt.exportLatest = valid.latest
+            return receipt
+        }, refresh: { selected in
+            precondition(selected.path == folder.path)
+            _ = await reads.next()
+            throw HistoryEngine.Failure.empty
+        })
+        await connect.findWorkspace()
+        connect.checkSetup()
+        precondition(connect.discovery?.folder == folder && connect.workspace == nil)
+        try render(connect, name: "permission")
+        await connect.connectSuggested(test: true)
+        let unapprovedReads = await reads.count
+        precondition(exports == 0 && unapprovedReads == 0 && !connect.canTest)
+        precondition(defaults.string(forKey: "workoutBridgeWorkspace") == nil)
+        setup.accessibility = true
+        connect.checkSetup()
+        precondition(connect.canTest)
+        try render(connect, name: "suggested")
+        await connect.connectSuggested(test: true)
+        let approvedReads = await reads.count
+        precondition(approvedReads == 1 && exports == 1 && connect.workspace?.path == folder.path)
+        precondition(connect.schedule.issue?.contains("More") == true && connect.emptyWorkspace)
+        try render(connect, name: "retry")
+        fail = false
+        await connect.exportWorkouts()
+        precondition(exports == 2 && !connect.emptyWorkspace && connect.schedule.lastSuccess != nil)
+        precondition(connect.schedule.issue == nil && !connect.schedule.weekly)
+        try render(connect, name: "tested")
+        connect.setWeekly(true)
+        let restored = WorkoutBridge(defaults: defaults, discover: { fatalError("Saved connection must win") },
+                                     setup: { setup }, refresh: { _ in valid })
+        await restored.findWorkspace()
+        precondition(restored.workspace?.path == folder.path && restored.schedule.weekly)
+        restored.choose(root)
+        precondition(restored.schedule.weekly && restored.workspace?.path == folder.path)
+        restored.disconnect()
+        connect.disconnect()
+
+        let rejected = WorkoutBridge(defaults: defaults, discover: { .found(folder) }, setup: { setup },
+                                     exporter: { _ in fatalError("Tried exporting into an invalid archive") },
+                                     refresh: { _ in throw HistoryEngine.Failure.invalidArchive })
+        await rejected.findWorkspace()
+        await rejected.connectSuggested(test: true)
+        precondition(rejected.workspace == nil && rejected.problem?.contains("Source status") == true)
+        precondition(defaults.string(forKey: "workoutBridgeWorkspace") == nil)
+        try render(rejected, name: "invalid")
+
+        setup.installed = false
+        setup.accessibility = false
+        let history = WorkoutBridge(defaults: defaults, discover: { .ambiguous }, setup: { setup },
+                                    exporter: { _ in fatalError("History-only setup activated Workouts") },
+                                    refresh: { selected in
+            precondition(selected.path == folder.path)
+            return valid
+        })
+        await history.findWorkspace()
+        await history.connectSuggested(test: false)
+        precondition(history.workspace == nil)
+        try render(history, name: "ambiguous")
+        history.choose(root)
+        precondition(history.discovery == .unavailable)
+        history.choose(parent)
+        precondition(history.discovery?.folder?.path == folder.path && history.workspace == nil)
+        await history.connectSuggested(test: false)
+        precondition(history.workspace?.path == folder.path && history.result?.exports == valid.exports)
+        precondition(history.schedule.lastSuccess == nil && !history.schedule.weekly)
+        history.disconnect()
+        print("Verified guided setup, saved-folder priority, permission checks, archive rejection, retry and history only.")
+    }
+
     static func main() async throws {
         _ = NSApplication.shared
         NSApp.finishLaunching()
@@ -189,6 +282,8 @@ struct CheckWorkoutBridge {
         let valid = WorkoutResult(exports: 2, sets: 9, days: 3, latest: "2024-03-30",
                                   conflicts: 1, changed: false)
         try await checkStaging(in: folder, result: valid)
+        try checkDiscovery(in: folder.appending(path: "discovery"))
+        try await checkGuidedSetup(in: folder, defaults: defaults, valid: valid)
         let controller = WorkoutBridge(defaults: defaults, refresh: { url in
             if url.lastPathComponent == folder.lastPathComponent { return valid }
             throw HistoryEngine.Failure.workspace

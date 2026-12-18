@@ -7,6 +7,9 @@ import SwiftUI
 final class WorkoutBridge: ObservableObject {
     static let shared = WorkoutBridge()
     @Published private(set) var workspace: URL?
+    @Published private(set) var discovery: WorkoutDiscovery?
+    @Published private(set) var emptyWorkspace = false
+    private let discover: @Sendable () async -> WorkoutDiscovery
     @Published private(set) var working = false
     @Published private(set) var lastCheck: Date?
     @Published private(set) var result: WorkoutResult?
@@ -31,6 +34,7 @@ final class WorkoutBridge: ObservableObject {
     private static let preference = "workoutBridgeWorkspace"
 
     init(defaults: UserDefaults = .standard,
+         discover: @escaping @Sendable () async -> WorkoutDiscovery = { WorkoutDiscovery.current() },
          sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
          now: @escaping () -> Date = Date.init,
          setup: @escaping @MainActor () -> ExportSetup = { ExportSetup.current() },
@@ -38,6 +42,7 @@ final class WorkoutBridge: ObservableObject {
          exporter: @escaping @MainActor (URL) async throws -> WorkoutResult = { try await WorkoutExport.run(workspace: $0) },
          refresh: @escaping @Sendable (URL) async throws -> WorkoutResult = { try await HistoryEngine.refreshWorkouts(at: $0) }) {
         self.defaults = defaults
+        self.discover = discover
         self.refresh = refresh
         self.sleep = sleep
         self.now = now
@@ -70,6 +75,44 @@ final class WorkoutBridge: ObservableObject {
         }
     }
 
+    // Suggestions are scoped to setup. Only a confirmed, verified connection may
+    // start the refresh timer or change the stored workspace and its schedule.
+    func findWorkspace() async {
+        guard workspace == nil, !working else { return }
+        generation += 1
+        let token = generation
+        discovery = nil
+        problem = nil
+        let suggestion = await discover()
+        guard token == generation, workspace == nil, !working else { return }
+        discovery = suggestion
+    }
+
+    func choose(_ folder: URL) {
+        guard workspace == nil, !working else { return }
+        generation += 1
+        discovery = WorkoutDiscovery.selected(folder)
+        problem = discovery == .unavailable
+            ? "Choose a managed Workout Bridge folder or the folder containing its local-data directory." : nil
+    }
+
+    func connectSuggested(test: Bool) async {
+        guard workspace == nil, !working, let folder = discovery?.folder else { return }
+        if test {
+            checkSetup()
+            guard setup.ready else { return }
+        }
+        await connect(folder)
+        guard test, !Task.isCancelled, workspace?.path == folder.path else { return }
+        await exportWorkouts()
+    }
+
+    var canTest: Bool {
+        guard !working, setup.ready else { return false }
+        if workspace == nil { return discovery?.folder != nil }
+        return problem == nil || emptyWorkspace
+    }
+
     func connect(_ folder: URL) async {
         guard !working else { return }
         let candidate = folder.standardizedFileURL
@@ -78,25 +121,28 @@ final class WorkoutBridge: ObservableObject {
             return
         }
         working = true
+        let token = generation
         let initial: WorkoutResult?
         do {
             initial = try await refresh(candidate)
         } catch {
+            guard token == generation else { working = false; return }
             if case HistoryEngine.Failure.empty = error {
                 initial = nil
             } else {
                 working = false
                 if case HistoryEngine.Failure.missingRuntime = error {
-                    problem = "Install Python 3.11 or newer on this Mac, then choose the Bridge folder again."
+                    problem = "Install Python 3.11 or newer on this Mac, then try connecting again."
                 } else if case HistoryEngine.Failure.invalidArchive = error {
                     problem = "The Bridge folder was found, but a workout archive could not be verified. Check Source status in Workout Bridge."
                 } else {
-                    problem = "Couldn’t connect to that Workout Bridge folder. Check its archives and choose the local-data folder."
+                    problem = "Couldn’t read the Bridge folder. Restore it or choose another managed workspace."
                 }
                 return
             }
         }
         working = false
+        guard token == generation else { return }
         timer?.cancel()
         timer = nil
         if schedule.workspace != candidate.path {
@@ -104,6 +150,8 @@ final class WorkoutBridge: ObservableObject {
             exportLatest = nil
             defaults.removeObject(forKey: Self.exportPreference)
         }
+        discovery = nil
+        emptyWorkspace = initial == nil
         workspace = candidate
         defaults.set(candidate.path, forKey: Self.preference)
         result = initial
@@ -124,17 +172,20 @@ final class WorkoutBridge: ObservableObject {
             guard token == generation else { return }
             let shouldReload = next.changed || lastCheck == nil || problem != nil
             result = next
+            emptyWorkspace = false
             lastCheck = Date()
             problem = nil
             if shouldReload { refreshed += 1 }
         } catch {
             guard token == generation else { return }
+            emptyWorkspace = false
             if case HistoryEngine.Failure.empty = error {
+                emptyWorkspace = true
                 problem = "No workouts yet. Test a MacroFactor export here or archive a log in Workout Bridge."
             } else if case HistoryEngine.Failure.workspace = error {
                 problem = "The chosen Workout Bridge folder is unavailable. Restore it or disconnect and choose it again."
             } else if case HistoryEngine.Failure.invalidArchive = error {
-                problem = "A workout archive needs attention in Workout Bridge. Your last Cadence review is unchanged."
+                problem = "Check Source status in Workout Bridge, then refresh. Your last review is unchanged."
             } else if case HistoryEngine.Failure.missingRuntime = error {
                 problem = "Install Python 3.11 or newer on this Mac, then refresh workouts."
             } else {
@@ -155,7 +206,7 @@ final class WorkoutBridge: ObservableObject {
         guard let workspace, schedule.workspace == workspace.path, !exporting else { return }
         checkSetup()
         if enabled {
-            guard schedule.lastSuccess != nil, schedule.issue == nil, setup.ready, !setup.companionScheduled else { return }
+            guard problem == nil, schedule.lastSuccess != nil, schedule.issue == nil, setup.ready, !setup.companionScheduled else { return }
         }
         schedule.weekly = enabled
         saveSchedule()
@@ -170,7 +221,7 @@ final class WorkoutBridge: ObservableObject {
     func exportWorkouts(scheduled: Bool = false) async {
         guard let workspace, schedule.workspace == workspace.path, !working else { return }
         checkSetup()
-        guard setup.ready else { return }
+        guard canTest else { return }
         // A locked session or a missing prerequisite can recover inside the window.
         if scheduled {
             guard schedule.due(at: now()), !setup.companionScheduled, sessionAvailable() else { return }
@@ -193,6 +244,7 @@ final class WorkoutBridge: ObservableObject {
             exportLatest = latest
             schedule.lastSuccess = now()
             result = next
+            emptyWorkspace = false
             lastCheck = now()
             problem = nil
             refreshed += 1
@@ -214,7 +266,7 @@ final class WorkoutBridge: ObservableObject {
     }
 
     func disconnect() {
-        guard !exporting else { return }
+        guard !working else { return }
         schedule = ExportSchedule(workspace: "")
         exportLatest = nil
         defaults.removeObject(forKey: Self.exportPreference)
@@ -223,6 +275,8 @@ final class WorkoutBridge: ObservableObject {
         timer = nil
         defaults.removeObject(forKey: Self.preference)
         workspace = nil
+        discovery = .missing
+        emptyWorkspace = false
         result = nil
         lastCheck = nil
         problem = nil
