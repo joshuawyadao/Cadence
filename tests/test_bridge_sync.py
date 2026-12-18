@@ -120,6 +120,18 @@ class BridgeSyncTests(unittest.TestCase):
         build(self.folder, {"workouts": manual}, END)
         self.assertEqual([r[1] for r in self.stored()], [80, 100])
 
+    def test_matching_archive_does_not_claim_a_manual_date(self):
+        manual = self.home / "manual.csv"
+        manual.write_text(HEADER + row(END, 100))
+        build(self.folder, {"workouts": manual}, END)
+        self.add(row(END, 100))
+        self.assertEqual(self.read()["conflicts"], 0)
+
+        # A broader, higher-ranked archive can add a day but cannot rewrite the manual one.
+        self.add(row(END - timedelta(days=1), 70), row(END, 95))
+        self.assertEqual(self.read()["conflicts"], 1)
+        self.assertEqual(self.stored(), [("2024-03-29", 70, 45), ("2024-03-30", 100, 45)])
+
     def test_failures_roll_back_and_never_publish_partial_history(self):
         self.add(row(END, 100))
         self.read()

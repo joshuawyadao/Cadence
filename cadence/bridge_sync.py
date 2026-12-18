@@ -92,6 +92,9 @@ def _apply(db, sources, fingerprint, selected, conflicts):
         incoming = Counter(map(_identity, rows))
         if incoming < previous:
             continue
+        # A matching export does not give Bridge permission to replace a manual date later.
+        if incoming == previous and day not in owners:
+            continue
         if not previous <= incoming:
             conflicts.add(day)
             if owners.get(day) not in active:
