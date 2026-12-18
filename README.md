@@ -8,7 +8,7 @@ Cadence brings training, nutrition, activity and recovery into a private weekly 
 
 [Pair your iPhone and Mac once](docs/HealthSync.md) to sync Apple Health automatically. Your iPhone reads weight, steps, sleep and resting heart rate. The Mac updates your history and sends the weekly review back to your phone. Keep Cadence running on an awake Mac on the same local network.
 
-On Mac, open **MacroFactor** to [connect a MacroFactor Workout Bridge workspace](docs/Dashboard.md#connect-workout-bridge) and bring validated workout history into the same review. Cadence suggests a detected Bridge folder, then guides you through a test export from MacroFactor Workouts. You can opt in to Saturday morning exports after a successful test. Cadence shares the updated review with your paired iPhone on its next sync.
+On Mac, open **MacroFactor** to [connect a MacroFactor Workout Bridge workspace](docs/Dashboard.md#connect-workout-bridge) and bring validated workout history into the same review. Cadence suggests a detected Bridge folder and can navigate the signed-in Workouts app for a test export. You can preview the export screen to check the range, then opt in to Saturday morning exports after a successful test. Cadence shares the updated review with your paired iPhone on its next sync.
 
 ## Get started
 

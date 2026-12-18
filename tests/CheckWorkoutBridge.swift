@@ -273,6 +273,61 @@ struct CheckWorkoutBridge {
         print("Verified guided setup, saved-folder priority, permission checks, archive rejection, retry and history only.")
     }
 
+    static func checkNavigationOnly(defaults: UserDefaults) async throws {
+        var setup = ExportSetup(installed: true, accessibility: false, companionScheduled: false)
+        var visits = 0
+        var fail = true
+        var overlap: (() async -> Void)?
+        let bridge = WorkoutBridge(defaults: defaults, discover: { .missing }, setup: { setup },
+                                   exporter: { _ in fatalError("Navigation opened an export") },
+                                   openExportScreen: {
+            visits += 1
+            await overlap?()
+            if fail { throw MacroFactorExport.ExportError.unavailable("sidebar access") }
+        }, refresh: { _ in fatalError("Navigation imported a workspace") })
+        await bridge.showExportScreen()
+        precondition(visits == 0 && !bridge.navigating && bridge.navigationIssue == nil)
+        setup.accessibility = true
+        await bridge.showExportScreen()
+        precondition(visits == 1 && bridge.navigationIssue?.contains("screen access") == true && !bridge.exportScreenReady)
+        // An already open More page needs no screen permission.
+        fail = false
+        await bridge.showExportScreen()
+        precondition(visits == 2 && bridge.navigationIssue == nil && bridge.exportScreenReady)
+        precondition(bridge.workspace == nil && bridge.schedule.lastSuccess == nil && !bridge.schedule.weekly)
+        precondition(defaults.string(forKey: "workoutBridgeWorkspace") == nil)
+        precondition(defaults.data(forKey: "workoutBridgeExports") == nil)
+        bridge.finishSetup()
+        precondition(!bridge.exportScreenReady)
+        let path = "/Users/Shared/Example Bridge/local-data"
+        let schedule = ExportSchedule(workspace: path, weekly: true, lastSuccess: Date())
+        let saved = try JSONEncoder().encode(schedule)
+        defaults.set(path, forKey: "workoutBridgeWorkspace")
+        defaults.set(saved, forKey: "workoutBridgeExports")
+        setup.screenAccess = true
+        let connected = WorkoutBridge(defaults: defaults, setup: { setup },
+                                      exporter: { _ in fatalError("Preview allowed an overlapping export") },
+                                      openExportScreen: {
+            visits += 1
+            await overlap?()
+        }, refresh: { _ in fatalError("Preview refreshed history") })
+        overlap = {
+            precondition(connected.navigating)
+            await connected.showExportScreen()
+            await connected.exportWorkouts()
+            await connected.automaticCheck()
+            connected.setWeekly(false)
+            connected.disconnect()
+        }
+        await connected.showExportScreen()
+        overlap = nil
+        precondition(visits == 3 && connected.schedule.weekly && connected.workspace?.path == path)
+        precondition(defaults.data(forKey: "workoutBridgeExports") == saved && connected.exportScreenReady)
+        try render(connected, name: "navigation-ready")
+        connected.disconnect()
+        print("Verified navigation preview has no export, archive or scheduling side effects.")
+    }
+
     static func main() async throws {
         _ = NSApplication.shared
         NSApp.finishLaunching()
@@ -289,6 +344,7 @@ struct CheckWorkoutBridge {
         try await checkStaging(in: folder, result: valid)
         try checkDiscovery(in: folder.appending(path: "discovery"))
         try await checkGuidedSetup(in: folder, defaults: defaults, valid: valid)
+        try await checkNavigationOnly(defaults: defaults)
         let controller = WorkoutBridge(defaults: defaults, discover: { .missing }, setup: {
             ExportSetup(installed: false, accessibility: false, companionScheduled: false)
         }, refresh: { url in

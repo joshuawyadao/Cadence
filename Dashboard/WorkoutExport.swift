@@ -7,6 +7,7 @@ struct ExportSetup {
     var installed: Bool
     var accessibility: Bool
     var companionScheduled: Bool
+    var screenAccess = false
     var ready: Bool { installed && accessibility }
 
     @MainActor static func current() -> ExportSetup {
@@ -15,7 +16,8 @@ struct ExportSetup {
         return ExportSetup(
             installed: NSWorkspace.shared.urlForApplication(withBundleIdentifier: MacroFactorExport.bundleID) != nil,
             accessibility: AXIsProcessTrusted(),
-            companionScheduled: FileManager.default.fileExists(atPath: job.path)
+            companionScheduled: FileManager.default.fileExists(atPath: job.path),
+            screenAccess: CGPreflightScreenCaptureAccess()
         )
     }
 
@@ -65,18 +67,33 @@ enum WorkoutExport {
         }
     }
 
+    static func openExportScreen() async throws {
+        let lock = try acquireLock(in: FileManager.default.temporaryDirectory)
+        defer { close(lock) }
+        try await launchApp()
+        try await Task.detached(priority: .userInitiated) {
+            try MacroFactorExport().openExportScreen()
+        }.value
+    }
+
+    private static func acquireLock(in temporary: URL) throws -> Int32 {
+        let lock = open(temporary.appending(path: "org.workoutbridge.sync.lock").path,
+                        O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard lock >= 0 else { throw ExportFailure("Couldn’t lock the workout export. Try again.") }
+        guard flock(lock, LOCK_EX | LOCK_NB) == 0 else {
+            close(lock)
+            throw ExportFailure("Another workout export is running. Try again when it finishes.")
+        }
+        return lock
+    }
+
     // Share Workout Sync's advisory lock before activating the app. Keep it until
     // the importer is finished with the file, including manual or failed attempts.
     static func stage(in temporary: URL, source: any WorkoutLogSource,
                       launch: @MainActor () async throws -> Void,
                       publish: (URL) async throws -> WorkoutResult) async throws -> WorkoutResult {
-        let lock = open(temporary.appending(path: "org.workoutbridge.sync.lock").path,
-                        O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard lock >= 0 else { throw ExportFailure("Couldn’t lock the workout export. Try again.") }
+        let lock = try acquireLock(in: temporary)
         defer { close(lock) }
-        guard flock(lock, LOCK_EX | LOCK_NB) == 0 else {
-            throw ExportFailure("Another workout export is running. Try again when it finishes.")
-        }
         let folder = temporary.appending(path: "Cadence-Workout-" + UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
                                                 attributes: [.posixPermissions: 0o700])

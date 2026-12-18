@@ -23,7 +23,11 @@ struct MacroFactorExport: WorkoutLogSource {
         var errorDescription: String? {
             switch self {
             case .unavailable("More"):
-                return "Open More in the Workouts sidebar, then try again. Leave Workouts on Granular Export for Saturday runs."
+                return "Return to the Workouts dashboard with its sidebar visible, or click More yourself and retry."
+            case .unavailable("sidebar access"):
+                return "Allow screen access in Cadence’s MacroFactor setup to find More, or click More in Workouts and retry."
+            case .unavailable("Data Export"), .unavailable("Granular Export"):
+                return "Open More in Workouts and check that Data Export is available in English. Then retry."
             case .unavailable("Go to Folder shortcut"), .unavailable("Go to Folder destination"),
                  .unavailable("verified Save destination"):
                 return "Close the Save dialog and the export preview in Workouts. Retry with Workouts in front until saving finishes."
@@ -119,11 +123,28 @@ struct MacroFactorExport: WorkoutLogSource {
 
     enum Step: Equatable {
         case wait
+        case readSidebar
+        case ready
         case scroll(Stage)
         case press(Stage, Int)
     }
 
-    static func navigation(_ controls: [Control], startingAt stage: Stage) throws -> Step {
+    static func navigation(_ controls: [Control], startingAt stage: Stage, preview: Bool = false) throws -> Step {
+        let step = try nextAction(controls, startingAt: stage)
+        // Never select a log or trigger an export from the setup preview.
+        if preview, case .press(let target, _) = step, target == .workoutLog || target == .export { return .ready }
+        return step
+    }
+
+    // Workouts may restore the previous Data Export page when the More tab opens.
+    static func sidebarDestination(_ controls: [Control]) -> Bool {
+        let titles = controls.filter { $0.visible && $0.textRow }.map(\.name)
+        guard !titles.contains("Dashboard") else { return false }
+        if titles.contains("More") { return titles.filter { $0 == "More" }.count == 1 }
+        return uniqueMatch(titles, for: .dataExport) != nil && uniqueMatch(titles, for: .granularExport) != nil
+    }
+
+    private static func nextAction(_ controls: [Control], startingAt stage: Stage) throws -> Step {
         let morePage = controls.contains { $0.visible && $0.textRow && $0.name == "More" }
         let dataPage = controls.contains { $0.visible && $0.textRow && $0.name == "Data Export" }
         let granular = controls.contains { $0.visible && $0.name == "Granular Export" && $0.selected }
@@ -161,6 +182,15 @@ struct MacroFactorExport: WorkoutLogSource {
         if let (step, index) = try nextStage(names, startingAt: first) { return .press(step, index) }
         if inLog && stage != .export { return .scroll(.workoutLog) }
         if morePage && stage.rawValue <= Stage.dataExport.rawValue { return .scroll(.dataExport) }
+        if stage == .more && !dataPage && !granular && !controls.contains(where: { $0.visible && $0.name == "More" }) {
+            let visible = controls.filter(\.visible)
+            guard visible.filter({ $0.role == kAXStaticTextRole && $0.name == "Dashboard" }).count == 1,
+                  visible.filter({ $0.role == kAXScrollAreaRole }).count == 1,
+                  visible.contains(where: { $0.role == "AXGenericElement" && $0.name.isEmpty }),
+                  !visible.contains(where: { [kAXSheetRole, kAXMenuRole, kAXTextFieldRole, "AXDialog"].contains($0.role) })
+            else { return .wait }
+            return .readSidebar
+        }
         return .wait
     }
 
@@ -213,6 +243,33 @@ struct MacroFactorExport: WorkoutLogSource {
               (try manager.contentsOfDirectory(atPath: target.path)).isEmpty else {
             throw ExportError.unavailable("the empty export folder")
         }
+        let (app, pid) = try navigate(preview: false)
+        if (try manager.contentsOfDirectory(atPath: target.path)).isEmpty {
+            try saveFromPanel(app: app, pid: pid, directory: target)
+        }
+        let deadline = Date().addingTimeInterval(12)
+        while Date() < deadline {
+            if let file = try Self.candidateExportFile(in: target) {
+                let first = try Self.regularFileStat(file)
+                Thread.sleep(forTimeInterval: 0.5)
+                let second = try Self.regularFileStat(file)
+                if first.st_dev == second.st_dev && first.st_ino == second.st_ino &&
+                    first.st_size == second.st_size && first.st_mtimespec.tv_sec == second.st_mtimespec.tv_sec &&
+                    first.st_mtimespec.tv_nsec == second.st_mtimespec.tv_nsec,
+                    try Self.candidateExportFile(in: target)?.lastPathComponent == file.lastPathComponent {
+                    return file
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        throw ExportError.unavailable("the export destination or save dialog")
+    }
+
+    func openExportScreen() throws {
+        _ = try navigate(preview: true)
+    }
+
+    private func navigate(preview: Bool) throws -> (AXUIElement, pid_t) {
         guard AXIsProcessTrusted() else { throw ExportError.unavailable("Accessibility permission") }
         let apps = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID)
         let startup = Date().addingTimeInterval(8)
@@ -226,6 +283,7 @@ struct MacroFactorExport: WorkoutLogSource {
         let pid = apps[0].processIdentifier
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 1)
+        var awaitingMore = false
         var pending: Stage? = .more
         while let stage = pending {
             let deadline = Date().addingTimeInterval(9)
@@ -243,12 +301,30 @@ struct MacroFactorExport: WorkoutLogSource {
                 }
                 let elements = allElements(in: focused)
                 let controls = elements.map(control)
-                let step = try Self.navigation(controls, startingAt: stage)
+                if awaitingMore {
+                    guard Self.sidebarDestination(controls) else {
+                        waitingFor = .more
+                        Thread.sleep(forTimeInterval: 0.15)
+                        continue
+                    }
+                    awaitingMore = false
+                    waitingFor = stage
+                }
+                let step = try Self.navigation(controls, startingAt: stage, preview: preview)
                 guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
                       let current = focusedWindow(of: app), CFEqual(focused, current) else {
                     throw ExportError.unavailable("foreground window changed")
                 }
                 switch step {
+                case .ready:
+                    return (app, pid)
+                case .readSidebar:
+                    guard let area = controls.firstIndex(where: { $0.role == kAXScrollAreaRole && $0.visible })
+                    else { throw ExportError.unavailable("More") }
+                    try openSidebar(app: app, pid: pid, window: focused, scroll: elements[area])
+                    awaitingMore = true
+                    pending = .dataExport
+                    pressed = true
                 case .press(let matched, let index):
                     let button = elements[index]
                     let fresh = control(button)
@@ -272,25 +348,61 @@ struct MacroFactorExport: WorkoutLogSource {
             }
             guard pressed else { throw ExportError.unavailable(waitingFor.description) }
         }
-        if (try manager.contentsOfDirectory(atPath: target.path)).isEmpty {
-            try saveFromPanel(app: app, pid: pid, directory: target)
+        return (app, pid)
+    }
+
+    private func frame(of element: AXUIElement) -> CGRect? {
+        var origin = CGPoint.zero
+        var size = CGSize.zero
+        guard let position = attribute(kAXPositionAttribute, of: element),
+              let extent = attribute(kAXSizeAttribute, of: element),
+              CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(extent) == AXValueGetTypeID(),
+              AXValueGetValue(position as! AXValue, .cgPoint, &origin),
+              AXValueGetValue(extent as! AXValue, .cgSize, &size) else { return nil }
+        return CGRect(origin: origin, size: size)
+    }
+
+    private func openSidebar(app: AXUIElement, pid: pid_t, window: AXUIElement, scroll: AXUIElement) throws {
+        guard CGPreflightScreenCaptureAccess() else { throw ExportError.unavailable("sidebar access") }
+        guard let bounds = frame(of: window), let content = frame(of: scroll),
+              let strip = WorkoutSidebar.strip(window: bounds, scroll: content),
+              let id = WorkoutSidebar.windowID(pid: pid, frame: bounds),
+              let point = WorkoutSidebar.locate(pid: pid, windowID: id, frame: bounds, strip: strip)
+        else { throw ExportError.unavailable("More") }
+
+        // Text recognition is asynchronous. Reject changes to the page, window, or hit target.
+        let currentElements = allElements(in: window)
+        guard try Self.navigation(currentElements.map(control), startingAt: .more) == .readSidebar,
+              let focused = focusedWindow(of: app), CFEqual(focused, window),
+              frame(of: window) == bounds, frame(of: scroll) == content,
+              WorkoutSidebar.windowID(pid: pid, frame: bounds) == id else {
+            throw ExportError.unavailable("foreground window changed")
         }
-        let deadline = Date().addingTimeInterval(12)
-        while Date() < deadline {
-            if let file = try Self.candidateExportFile(in: target) {
-                let first = try Self.regularFileStat(file)
-                Thread.sleep(forTimeInterval: 0.5)
-                let second = try Self.regularFileStat(file)
-                if first.st_dev == second.st_dev && first.st_ino == second.st_ino &&
-                    first.st_size == second.st_size && first.st_mtimespec.tv_sec == second.st_mtimespec.tv_sec &&
-                    first.st_mtimespec.tv_nsec == second.st_mtimespec.tv_nsec,
-                    try Self.candidateExportFile(in: target)?.lastPathComponent == file.lastPathComponent {
-                    return file
-                }
-            }
-            Thread.sleep(forTimeInterval: 0.2)
+        var hit: AXUIElement?
+        var owner = pid_t()
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit) == .success,
+              let hit, AXUIElementGetPid(hit, &owner) == .success, owner == pid,
+              let hitWindow = attribute(kAXWindowAttribute, of: hit), CFEqual(hitWindow, window),
+              stringAttribute(kAXRoleAttribute, of: hit) == "AXGenericElement", accessibleName(hit) == nil,
+              let hitFrame = frame(of: hit), hitFrame.contains(point), hitFrame.width >= bounds.width * 0.9,
+              let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left),
+              let up = CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: point, mouseButton: .left),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+            throw ExportError.unavailable("More")
         }
-        throw ExportError.unavailable("the export destination or save dialog")
+        // The iPad app ignores mouse events posted directly to its process. Only
+        // post a foreground click while this exact hit target is still unobstructed.
+        let flags = CGEventSource.flagsState(.combinedSessionState)
+        guard flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift]).isEmpty,
+              !CGEventSource.buttonState(.combinedSessionState, button: .left),
+              !CGEventSource.buttonState(.combinedSessionState, button: .right),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+            throw ExportError.unavailable("More")
+        }
+        for event in [down, up] {
+            event.setIntegerValueField(.mouseEventClickState, value: 1)
+            event.post(tap: .cghidEventTap)
+        }
     }
 
     static func candidateExportFile(in directory: URL) throws -> URL? {

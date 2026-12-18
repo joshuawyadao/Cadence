@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import ApplicationServices
+import CoreGraphics
 import SwiftUI
 
 @MainActor
@@ -17,6 +18,9 @@ final class WorkoutBridge: ObservableObject {
     @Published private(set) var refreshed = 0
     @Published private(set) var schedule = ExportSchedule(workspace: "")
     @Published private(set) var exporting = false
+    @Published private(set) var navigating = false
+    @Published private(set) var navigationIssue: String?
+    @Published private(set) var exportScreenReady = false
     @Published private(set) var exportLatest: String?
     @Published private(set) var setup = ExportSetup(installed: false, accessibility: false, companionScheduled: false)
 
@@ -25,6 +29,7 @@ final class WorkoutBridge: ObservableObject {
     private let readSetup: @MainActor () -> ExportSetup
     private let sessionAvailable: @MainActor () -> Bool
     private let exporter: @MainActor (URL) async throws -> WorkoutResult
+    private let openExportScreen: @MainActor () async throws -> Void
 
     private let defaults: UserDefaults
     private let refresh: @Sendable (URL) async throws -> WorkoutResult
@@ -40,6 +45,7 @@ final class WorkoutBridge: ObservableObject {
          setup: @escaping @MainActor () -> ExportSetup = { ExportSetup.current() },
          sessionAvailable: @escaping @MainActor () -> Bool = { ExportSetup.sessionAvailable() },
          exporter: @escaping @MainActor (URL) async throws -> WorkoutResult = { try await WorkoutExport.run(workspace: $0) },
+         openExportScreen: @escaping @MainActor () async throws -> Void = { try await WorkoutExport.openExportScreen() },
          refresh: @escaping @Sendable (URL) async throws -> WorkoutResult = { try await HistoryEngine.refreshWorkouts(at: $0) }) {
         self.defaults = defaults
         self.discover = discover
@@ -49,6 +55,7 @@ final class WorkoutBridge: ObservableObject {
         self.readSetup = setup
         self.sessionAvailable = sessionAvailable
         self.exporter = exporter
+        self.openExportScreen = openExportScreen
         if let path = defaults.string(forKey: Self.preference) {
             workspace = URL(fileURLWithPath: path, isDirectory: true)
             if let data = defaults.data(forKey: Self.exportPreference),
@@ -78,7 +85,7 @@ final class WorkoutBridge: ObservableObject {
     // Suggestions are scoped to setup. Only a confirmed, verified connection may
     // start the refresh timer or change the stored workspace and its schedule.
     func findWorkspace() async {
-        guard workspace == nil, !working else { return }
+        guard workspace == nil, !working, !navigating else { return }
         generation += 1
         let token = generation
         discovery = nil
@@ -89,14 +96,16 @@ final class WorkoutBridge: ObservableObject {
     }
 
     func finishSetup() {
-        guard workspace == nil, !working else { return }
+        guard !working, !navigating else { return }
+        clearNavigation()
+        guard workspace == nil else { return }
         generation += 1
         discovery = nil
         problem = nil
     }
 
     func choose(_ folder: URL) {
-        guard workspace == nil, !working else { return }
+        guard workspace == nil, !working, !navigating else { return }
         generation += 1
         discovery = WorkoutDiscovery.selected(folder)
         problem = discovery == .unavailable
@@ -104,7 +113,7 @@ final class WorkoutBridge: ObservableObject {
     }
 
     func connectSuggested(test: Bool) async {
-        guard workspace == nil, !working, let folder = discovery?.folder else { return }
+        guard workspace == nil, !working, !navigating, let folder = discovery?.folder else { return }
         if test {
             checkSetup()
             guard setup.ready else { return }
@@ -115,13 +124,13 @@ final class WorkoutBridge: ObservableObject {
     }
 
     var canTest: Bool {
-        guard !working, setup.ready else { return false }
+        guard !working, !navigating, setup.ready else { return false }
         if workspace == nil { return discovery?.folder != nil }
         return problem == nil || emptyWorkspace
     }
 
     func connect(_ folder: URL) async {
-        guard !working else { return }
+        guard !working, !navigating else { return }
         let candidate = folder.standardizedFileURL
         guard candidate.isFileURL else {
             problem = "Choose a local Workout Bridge folder."
@@ -170,7 +179,7 @@ final class WorkoutBridge: ObservableObject {
     }
 
     func check() async {
-        guard let workspace, !working else { return }
+        guard let workspace, !working, !navigating else { return }
         let token = generation
         working = true
         defer { working = false }
@@ -205,12 +214,32 @@ final class WorkoutBridge: ObservableObject {
         setup = readSetup()
     }
 
+    private func clearNavigation() {
+        navigationIssue = nil
+        exportScreenReady = false
+    }
+
+    func showExportScreen() async {
+        guard !working, !navigating else { return }
+        checkSetup()
+        guard setup.ready else { return }
+        navigating = true
+        clearNavigation()
+        defer { navigating = false }
+        do {
+            try await openExportScreen()
+            exportScreenReady = true
+        } catch {
+            navigationIssue = error.localizedDescription
+        }
+    }
+
     private func saveSchedule() {
         defaults.set(try? JSONEncoder().encode(schedule), forKey: Self.exportPreference)
     }
 
     func setWeekly(_ enabled: Bool) {
-        guard let workspace, schedule.workspace == workspace.path, !exporting else { return }
+        guard let workspace, schedule.workspace == workspace.path, !exporting, !navigating else { return }
         checkSetup()
         if enabled {
             guard problem == nil, schedule.lastSuccess != nil, schedule.issue == nil, setup.ready, !setup.companionScheduled else { return }
@@ -233,6 +262,7 @@ final class WorkoutBridge: ObservableObject {
         if scheduled {
             guard schedule.due(at: now()), !setup.companionScheduled, sessionAvailable() else { return }
         }
+        clearNavigation()
         working = true
         exporting = true
         // Record the attempt before activating another app. Failed exports require a
@@ -273,7 +303,8 @@ final class WorkoutBridge: ObservableObject {
     }
 
     func disconnect() {
-        guard !working else { return }
+        guard !working, !navigating else { return }
+        clearNavigation()
         schedule = ExportSchedule(workspace: "")
         exportLatest = nil
         defaults.removeObject(forKey: Self.exportPreference)
@@ -306,7 +337,7 @@ struct WorkoutBridgeView: View {
                 Label("MacroFactor Workouts", systemImage: "dumbbell").font(.title2.bold())
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
-                    .disabled(bridge.working)
+                    .disabled(bridge.working || bridge.navigating)
             }
             ViewThatFits(in: .vertical) {
                 content.fixedSize(horizontal: false, vertical: true)
@@ -361,9 +392,18 @@ struct WorkoutBridgeView: View {
                         Button("Open settings…") { openSettings() }
                     }
                 }
+                if bridge.setup.ready {
+                    HStack {
+                        status(bridge.setup.screenAccess, "Find More on Dashboard")
+                        Spacer()
+                        if !bridge.setup.screenAccess {
+                            Button("Allow screen access…") { requestScreenAccess() }
+                        }
+                    }
+                }
             }
             .controlSize(.small)
-            .disabled(bridge.working)
+            .disabled(bridge.working || bridge.navigating)
             .padding(14)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
 
@@ -379,22 +419,38 @@ struct WorkoutBridgeView: View {
                     Text("Allow Cadence in System Settings to export workouts. You can import history without Accessibility access.")
                         .foregroundStyle(.secondary)
                 }
-                if folder != nil && bridge.setup.ready && (!tested || bridge.schedule.issue != nil) {
+                if bridge.setup.ready && (!tested || bridge.schedule.issue != nil) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("In Workouts, open More → Data Export → Granular Export.")
+                        Text("Cadence opens Granular Export from the Workouts dashboard.")
                             .fontWeight(.medium)
-                        Text("Under Logs, set Workout Log to All Time and use pounds. Leave Workouts in front during the test.")
+                        Text("The test uses your selected date range. For full history, check that Workout Log is set to All Time and use pounds.")
                     }
                 }
             }
+            if bridge.setup.ready && !bridge.setup.screenAccess {
+                Text("Optional screen access lets Cadence find More when Accessibility can’t. Cadence reads the Workouts sidebar on this Mac and saves no images.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if bridge.setup.installed {
+                HStack {
+                    Button("Open export screen") { Task { await bridge.showExportScreen() } }
+                        .disabled(bridge.working || bridge.navigating || !bridge.setup.ready)
+                    if bridge.navigating { ProgressView().controlSize(.small) }
+                }
+                if bridge.exportScreenReady {
+                    Text("Workout Log is ready. No file was exported.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                if let issue = bridge.navigationIssue { warning(issue) }
+            }
             if folder != nil {
-                syncActions
+                syncActions.disabled(bridge.navigating)
             }
             if connected {
-                if let issue = bridge.schedule.issue {
+                if let issue = bridge.schedule.issue, bridge.navigationIssue == nil, !bridge.exportScreenReady {
                     // A previous release stored the manual-export advice as the last error.
-                    if issue.hasPrefix("MacroFactor stopped at More.") {
-                        warning("Click More in the Workouts sidebar, then retry the export here.")
+                    if issue.hasPrefix("MacroFactor stopped at More.") || issue.hasPrefix("Open More in the Workouts sidebar") {
+                        warning("The last export stopped at More. Retry from Dashboard with screen access or click More in Workouts.")
                     } else {
                         warning(issue)
                     }
@@ -519,7 +575,7 @@ struct WorkoutBridgeView: View {
                 get: { bridge.schedule.weekly },
                 set: { if $0 { confirmSchedule = true } else { bridge.setWeekly(false) } }
             ))
-            .disabled(bridge.working || (!bridge.schedule.weekly && (bridge.problem != nil ||
+            .disabled(bridge.working || bridge.navigating || (!bridge.schedule.weekly && (bridge.problem != nil ||
                       bridge.schedule.issue != nil || !bridge.setup.ready || bridge.setup.companionScheduled)))
             .confirmationDialog("Have you checked the exported workouts?", isPresented: $confirmSchedule) {
                 Button("Enable Saturday exports") { bridge.setWeekly(true) }
@@ -531,7 +587,7 @@ struct WorkoutBridgeView: View {
             } else if bridge.schedule.weekly && (!bridge.setup.ready || bridge.problem != nil) {
                 warning("Saturday exports are paused. Check the setup above.")
             } else {
-                Text("Keep Cadence running and the Mac awake and unlocked. Leave Workouts on Granular Export. If it opens on Dashboard, click More before retrying.")
+                Text("Keep Cadence running and the Mac awake and unlocked. Cadence opens the export screen each Saturday. If More cannot be identified, allow screen access or click More before retrying.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -558,6 +614,14 @@ struct WorkoutBridgeView: View {
         let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+
+    private func requestScreenAccess() {
+        // macOS shows its permission prompt only for this explicit setup action.
+        if !CGRequestScreenCaptureAccess() {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+        }
+        bridge.checkSetup()
     }
 
     private func chooseFolder() {

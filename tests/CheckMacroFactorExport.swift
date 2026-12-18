@@ -1,7 +1,37 @@
 import Foundation
+import CoreGraphics
 
 @main
 struct MacroFactorExportTests {
+    static func checkSidebar() {
+        typealias Label = WorkoutSidebar.Label
+        let window = CGRect(x: -1200, y: 110, width: 1024, height: 800)
+        let scroll = CGRect(x: -1135, y: 157, width: 956, height: 753)
+        let strip = WorkoutSidebar.strip(window: window, scroll: scroll)!
+        precondition(strip == CGRect(x: -1200, y: 110, width: 65, height: 800))
+        precondition(WorkoutSidebar.strip(window: window, scroll: window) == nil)
+        precondition(WorkoutSidebar.strip(window: window, scroll: scroll.offsetBy(dx: 100, dy: 0)) == nil)
+        let item: [String: Any] = [kCGWindowOwnerPID as String: pid_t(94), kCGWindowLayer as String: 0,
+                                   kCGWindowNumber as String: CGWindowID(87), kCGWindowBounds as String: window.dictionaryRepresentation]
+        precondition(WorkoutSidebar.matchingWindow(pid: 94, frame: window, windows: [item]) == 87)
+        precondition(WorkoutSidebar.matchingWindow(pid: 95, frame: window, windows: [item]) == nil)
+        precondition(WorkoutSidebar.matchingWindow(pid: 94, frame: window.offsetBy(dx: 1, dy: 0), windows: [item]) == nil)
+        precondition(WorkoutSidebar.matchingWindow(pid: 94, frame: window, windows: [item, item]) == nil)
+        func label(_ name: String, _ y: CGFloat, x: CGFloat = 0.5, confidence: Float = 0.5) -> Label {
+            Label(text: name, confidence: confidence,
+                  bounds: CGRect(x: x - 0.16, y: 1 - y / strip.height - 0.005, width: 0.32, height: 0.01))
+        }
+        let anchors = [label("Dashboard", 326), label("Workout", 384), label("Levels", 487)]
+        let more = label("More", 545)
+        let target = WorkoutSidebar.more(in: strip, labels: [more] + anchors)
+        precondition(target == CGPoint(x: -1167.5, y: 655))
+        for labels in [anchors, [more], anchors + [more, more], anchors + [label("More options", 545)],
+                       anchors + [label("More", 545, confidence: 0.2)], anchors + [label("More", 545, x: 0.78)],
+                       anchors + [label("More", 322)], anchors + [label("More", 630)]] {
+            precondition(WorkoutSidebar.more(in: strip, labels: labels) == nil)
+        }
+    }
+
     static func checkWorkoutsOnMac() throws {
         typealias C = MacroFactorExport.Control
         typealias Step = MacroFactorExport.Step
@@ -16,6 +46,28 @@ struct MacroFactorExportTests {
         let workout = C("Export Workout Log", role: "AXStaticText")
         let other = [C("Export Food Log"), C("Workout Log Notes"), C("Export")]
         try check([C("Dashboard"), C("", role: "AXGenericElement")], .wait)
+        let dashboard = [C("Dashboard"), C("", role: "AXGenericElement"), C("", role: "AXScrollArea")]
+        let start = try MacroFactorExport.navigation(dashboard, startingAt: .more)
+        precondition(start == .readSidebar, "A signed-in Dashboard with an unlabeled sidebar must try verified navigation")
+        try check(dashboard + [C("More", role: "AXButton")], .press(.more, 3))
+        try check(dashboard + [C("", role: "AXSheet")], .wait)
+        try check(dashboard + [C("", role: "AXScrollArea")], .wait)
+        try check(dashboard, .wait, startingAt: .dataExport)
+        precondition(!MacroFactorExport.sidebarDestination(dashboard))
+        precondition(!MacroFactorExport.sidebarDestination(dashboard + [more]))
+        precondition(!MacroFactorExport.sidebarDestination([data]))
+        precondition(!MacroFactorExport.sidebarDestination([more, more]))
+        precondition(MacroFactorExport.sidebarDestination([more]))
+        precondition(MacroFactorExport.sidebarDestination([data, C(tab)]))
+        precondition(MacroFactorExport.sidebarDestination([data, granular, workout]))
+        let preview = try MacroFactorExport.navigation([data, granular, workout], startingAt: .more, preview: true)
+        precondition(preview == .ready, "Preview must stop before Export Workout Log")
+        let picker = [data, granular, C("Workout Log", role: "AXCheckBox", checked: false), C("Export")]
+        let selection = try MacroFactorExport.navigation(picker, startingAt: .workoutLog, preview: true)
+        precondition(selection == .ready, "Preview must not toggle a log checkbox")
+        let hidden = try MacroFactorExport.navigation([data, granular, C("Export Workout Log", visible: false)],
+                                                      startingAt: .workoutLog, preview: true)
+        precondition(hidden == .scroll(.workoutLog))
         try check([more], .scroll(.dataExport))
         try check([more, data], .press(.dataExport, 1))
         try check([more, C("Data Export", pressable: false)], .scroll(.dataExport))
@@ -42,6 +94,7 @@ struct MacroFactorExportTests {
     }
 
     static func main() throws {
+        checkSidebar()
         try checkWorkoutsOnMac()
         assert(MacroFactorExport.bundleID == "com.sbs.train")
         let stages = MacroFactorExport.Stage.allCases

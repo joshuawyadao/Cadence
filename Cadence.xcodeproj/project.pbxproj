@@ -23,6 +23,7 @@
 		BFF265D4AC6541E09223C87C /* WorkoutDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFF265D4AC6541E09223C87D /* WorkoutDiscovery.swift */; };
 		6D862F5B0BC497F43BA747AC /* WorkoutExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0CAD57785CEF4DC4E7C0A63 /* WorkoutExport.swift */; };
 		8AC529D12DA6C803F9B18DC4 /* MacroFactorExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49ACB3572D7DCE7F7DF2E579 /* MacroFactorExport.swift */; };
+		AC1808D4D69741E98FAE5EC2 /* WorkoutSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1808D4D69741E98FAE5EC3 /* WorkoutSidebar.swift */; };
 		6B85E5F1D69217D23AB07834 /* HealthObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24B1BEF2AC59E3278766F4DF /* HealthObservation.swift */; };
 		7357FA6317CD9E4EE2AC4166 /* MacSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CC8936BD5D1887742152D4A /* MacSync.swift */; };
 		8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2F5C89D033AD6C57283C9B /* TrendCard.swift */; };
@@ -49,6 +50,7 @@
 		BFF265D4AC6541E09223C87D /* WorkoutDiscovery.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkoutDiscovery.swift; sourceTree = "<group>"; };
 		A0CAD57785CEF4DC4E7C0A63 /* WorkoutExport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkoutExport.swift; sourceTree = "<group>"; };
 		49ACB3572D7DCE7F7DF2E579 /* MacroFactorExport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacroFactorExport.swift; sourceTree = "<group>"; };
+		AC1808D4D69741E98FAE5EC3 /* WorkoutSidebar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkoutSidebar.swift; sourceTree = "<group>"; };
 		1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeeklyTakeaway.swift; sourceTree = "<group>"; };
 		19BD1BF2E192C7894F28DCD2 /* History.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 		1AB2AB104BD80CD9CD31574A /* Cadence.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cadence.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -110,6 +112,7 @@
 				BFF265D4AC6541E09223C87D /* WorkoutDiscovery.swift */,
 				A0CAD57785CEF4DC4E7C0A63 /* WorkoutExport.swift */,
 				49ACB3572D7DCE7F7DF2E579 /* MacroFactorExport.swift */,
+				AC1808D4D69741E98FAE5EC3 /* WorkoutSidebar.swift */,
 				0CC8936BD5D1887742152D4A /* MacSync.swift */,
 				24B1BEF2AC59E3278766F4DF /* HealthObservation.swift */,
 				CB5AFE7CCDB333D6B1FA0037 /* PhoneSync.swift */,
@@ -273,6 +276,7 @@
 				BFF265D4AC6541E09223C87C /* WorkoutDiscovery.swift in Sources */,
 				6D862F5B0BC497F43BA747AC /* WorkoutExport.swift in Sources */,
 				8AC529D12DA6C803F9B18DC4 /* MacroFactorExport.swift in Sources */,
+				AC1808D4D69741E98FAE5EC2 /* WorkoutSidebar.swift in Sources */,
 				7357FA6317CD9E4EE2AC4166 /* MacSync.swift in Sources */,
 				6B85E5F1D69217D23AB07834 /* HealthObservation.swift in Sources */,
 				9468E0FD483AECB6AB0AD704 /* PhoneSync.swift in Sources */,
