@@ -21,6 +21,7 @@ MAX_BODY = 64 * 1024 * 1024
 
 
 def _current_review(db, database: Path, report: Path, summary: Path, end: date):
+    """Return the verified review and whether the local files were rebuilt."""
     try:
         if min(report.stat().st_mtime_ns, summary.stat().st_mtime_ns) < database.stat().st_mtime_ns:
             raise ValueError("The review needs an update.")
@@ -28,15 +29,17 @@ def _current_review(db, database: Path, report: Path, summary: Path, end: date):
         if not matches_summary(db, encoded):
             raise ValueError("The summary does not match this history.")
         data = json.loads(encoded)
-        if (data["version"] != 1 or [p["id"] for p in data["periods"]] !=
+        if (data["version"] != 1 or
+                set(data.get("sources", {})) != {"apple", "nutrition", "workouts"} or
+                [p["id"] for p in data["periods"]] !=
                 ["4", "12", "26", "all"] or
                 any(p["end"] != end.isoformat() or p.get("partial") != (end >= date.today())
                     for p in data["periods"])):
             raise ValueError("The review is from another Saturday.")
-        return data
+        return data, False
     except (OSError, ValueError, KeyError, TypeError):
         # Return the generated object directly, without reopening a replaceable file.
-        return _generate(db, end, report, summary)
+        return _generate(db, end, report, summary), True
 
 
 def exchange(body: bytes, folder: Path, end: date | None = None) -> bytes:
@@ -64,7 +67,7 @@ def exchange(body: bytes, folder: Path, end: date | None = None) -> bytes:
                 raise ValueError("Out-of-order update.")
             if current == "-":
                 raise ValueError("The first review needs readable samples.")
-            data = _current_review(db, database, report, summary, end)
+            data, _ = _current_review(db, database, report, summary, end)
             return json.dumps({"revision": current, "review": data},
                               allow_nan=False, separators=(",", ":")).encode()
         return _generate(db, end, report, summary, body)

@@ -2,6 +2,8 @@ import SwiftUI
 
 struct DashboardView: View {
     let snapshot: DashboardSnapshot
+    let activity: SyncActivity?
+    let openSettings: (DataSource) -> Void
     @State private var selection = "12"
     @State private var expanded = false
     @AppStorage("overviewSettings") private var settingsRaw = ""
@@ -14,7 +16,8 @@ struct DashboardView: View {
                 ScrollView {
                     DashboardContent(period: period, periods: snapshot.periods, width: width,
                                      selection: $selection, expanded: $expanded,
-                                     settingsRaw: $settingsRaw, markersRaw: $markersRaw)
+                                     settingsRaw: $settingsRaw, markersRaw: $markersRaw,
+                                     sources: snapshot.sources, activity: activity, openSettings: openSettings)
                         .frame(width: width)
                         .frame(maxWidth: .infinity)
                 }
@@ -128,6 +131,10 @@ struct DashboardContent: View {
     @Binding var expanded: Bool
     @Binding var settingsRaw: String
     @Binding var markersRaw: String
+    let sources: SourceHistory?
+    let activity: SyncActivity?
+    let openSettings: (DataSource) -> Void
+    @State private var showingSources = false
     @Environment(\.dynamicTypeSize) private var size
     private enum Sheet: Hashable, Identifiable {
         case settings(String?), markers, evidence(String, WeeklyTakeaway? = nil)
@@ -151,6 +158,11 @@ struct DashboardContent: View {
         let secondary = settings.secondary(Array(period.metrics.keys))
         VStack(alignment: .leading, spacing: tight ? 12 : 16) {
             CadenceHeader(period: period, compact: tight)
+            TimelineView(.everyMinute) { context in
+                SourceStatusView(overview: SourceOverview(history: sources, reviewEnd: period.end,
+                                                          activity: activity, now: context.date),
+                                 wide: width >= 960, expanded: $showingSources, openSettings: openSettings)
+            }
             ViewThatFits(in: .horizontal) {
                 HStack {
                     periodLabel.fixedSize()

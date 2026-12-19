@@ -9,6 +9,9 @@ Cadence has a local Python history engine and a shared SwiftUI dashboard for Mac
 ```mermaid
 flowchart LR
   Exports[Local exports] --> Import[Python readers and import]
+  Workouts[Mac workout export] --> Archive[Bridge workout archive]
+  Archive --> Verify[Verify manifests and parse sets]
+  Verify --> Store
   Health[HealthKit on iPhone] --> Pair[Paired local transfer]
   Pair --> Store[Mac SQLite history]
   Import --> Store
@@ -20,7 +23,25 @@ flowchart LR
 
 The `cadence` package reads Apple Health XML, nutrition workbooks, and validated workout CSV data. `cadence/__main__.py` coordinates manual imports and report generation. `cadence/store.py` stores source snapshots and normalized observations in SQLite. `cadence/review.py` builds date ranges and evidence. `cadence/dashboard.py` produces the versioned summary that the apps read. `cadence/render.py` creates the offline HTML review. The [history guide](History.md#what-happens-on-import) is the contract for replacement imports, duplicate handling, source selection, missing days, and comparison thresholds.
 
-The workout path uses the independent Bridge parser via a trusted `PYTHONPATH`. `cadence/strength.py` joins the original CSV base weight to validated sets and compares matched lifts. The parser is pinned for [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify). Cadence does not write a coach workbook. The [design brief](Design.md#bridge-and-later-phases) describes the longer workout automation boundary.
+### Source freshness
+
+The version 1 summary includes an optional `sources` object for `apple`, `nutrition` and `workouts`. Each entry carries a nullable `latest` calendar day and `imported_at` UTC Unix timestamp in seconds. The writer uses full effective sample coverage, completed workout dates and the latest changed import per family. The paired and Bridge refresh paths rebuild earlier verified caches once. Existing files still decode without this field.
+
+[SourceFreshness.swift](../Dashboard/SourceFreshness.swift) compares record days against the viewer’s local date, independent of the chart range. [SourceStatusView.swift](../Dashboard/SourceStatusView.swift) renders the status and routes to existing setup sheets. Device failures, Bridge checks and schedule state remain local. The panel only reads status.
+
+### Workout Bridge on the Mac
+
+The [history store](../cadence/store.py) binds the per-date sources in `bridge_days` to one workout snapshot in `bridge_snapshot`. Before replacing a conflicting date, the importer checks that snapshot against the current workout entry in `files` and checks the source archive is still present. Snapshot, dates and sets change in the same SQLite transaction. See [CAD-007](Decisions.md#workout-ownership-across-versions).
+
+[Connect history only](Dashboard.md#connect-workout-bridge) reads the selected workspace. The Mac suggests folders through [discovery](../Dashboard/WorkoutDiscovery.swift) and waits for confirmation. [Archive verification](../cadence/bridge_workspace.py) checks managed paths, hashes and intake metadata. [Refresh](../cadence/bridge_sync.py) verifies the inputs again before updating local history and preserves dates outside a narrower export. The [history guide](History.md#workout-bridge-archives) explains duplicates, conflicting days and recovery.
+
+For a [Mac export](Dashboard.md#export-workouts-from-the-mac), the [controller](../Dashboard/WorkoutBridge.swift) separates navigation preview, test export and opt-in Saturday scheduling. [Export controls](../Dashboard/MacroFactorExport.swift) target the foreground Workouts window. The [sidebar reader](../Dashboard/WorkoutSidebar.swift) can recognize an unlabeled control in memory with permission. The [publisher](../cadence/workout_export.py) validates a staged workout log before publishing its archive and then its intake manifest. A retry can reuse a verified archive if the subsequent refresh failed. Cadence leaves coach workbooks untouched.
+
+The Mac app bundles [an adapted parser](../cadence/_bridge/PROVENANCE.md) through [the build script](../tools/bundle_history.sh). The history importer uses that copy. [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify) supplies the pinned upstream parser via `PYTHONPATH` for comparisons. See [the integration decision](Decisions.md#bundled-workout-log-parser).
+
+### Paired updates
+
+The Mac can refresh the paired review after a workout import even when the HealthKit revision stays unchanged. [Pairing tests](../tests/CheckPairedSync.swift) cover the offline cache and rejection of remote file requests.
 
 The iPhone reads supported HealthKit measures. `Dashboard/PhoneSync.swift` manages foreground and background retry, while `Dashboard/HealthSync.swift` prepares changes. The paired local transport crosses to `Dashboard/MacSync.swift` and `Dashboard/HistoryEngine.swift`, which invokes the bundled Python engine through `cadence/app_sync.py`. The Mac applies changes, regenerates its review, and sends a verified summary back to the phone for offline use. See the [pairing guide](HealthSync.md) for discovery, security, timing, and recovery behavior.
 

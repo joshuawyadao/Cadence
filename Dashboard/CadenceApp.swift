@@ -6,6 +6,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Login launches can restore the app without opening a window.
         Task { await MacSync.shared.restore() }
+        WorkoutBridge.shared.launch()
     }
 }
 #endif
@@ -42,22 +43,51 @@ struct DashboardWindow: View {
     @State private var problem = false
     @State private var help = false
     @State private var health = false
+    #if os(macOS)
+    @State private var workouts = false
+    #endif
     @State private var manualReview = false
     #if os(iOS)
     @ObservedObject private var phone = PhoneSync.shared
     #else
     @ObservedObject private var mac = MacSync.shared
+    @ObservedObject private var bridge = WorkoutBridge.shared
     #endif
 
     private var local: URL {
         DashboardSnapshot.localReview()
     }
 
+    private var activity: SyncActivity? {
+        guard !manualReview else { return nil }
+        #if os(iOS)
+        return SyncActivity(paired: phone.paired, lastSync: phone.lastSync, healthProblem: phone.problem,
+                            backgroundUnavailable: phone.backgroundUnavailable)
+        #else
+        var status = SyncActivity(paired: mac.paired, lastSync: mac.lastSync, healthProblem: mac.problem)
+        if bridge.workspace != nil {
+            status.lastCheck = bridge.lastCheck
+            status.lastExport = bridge.schedule.lastSuccess
+            // An empty archive is expected until the first successful export.
+            status.bridgeProblem = bridge.emptyWorkspace && bridge.schedule.issue != nil ? nil : bridge.problem
+            status.exportProblem = bridge.schedule.issue
+            status.weekly = bridge.schedule.weekly
+            status.paused = !bridge.setup.ready || bridge.setup.companionScheduled
+        }
+        return status
+        #endif
+    }
+
     var body: some View {
         NavigationStack {
             Group {
                 if let data {
-                    DashboardView(snapshot: data)
+                    DashboardView(snapshot: data, activity: activity) { source in
+                        if source == .health { health = true }
+                        #if os(macOS)
+                        if source == .workouts { workouts = true }
+                        #endif
+                    }
                 } else {
                     ContentUnavailableView {
                         VStack(spacing: 10) {
@@ -79,6 +109,7 @@ struct DashboardWindow: View {
                         Button("Choose summary") { choose = true }
                         #else
                         Button("iPhone sync") { health = true }.buttonStyle(.borderedProminent)
+                        Button("MacroFactor") { workouts = true }
                         Button("Choose summary") { choose = true }
                         #endif
                     }
@@ -96,6 +127,8 @@ struct DashboardWindow: View {
                 #else
                 Button { health = true } label: { Label("iPhone sync", systemImage: "iphone") }
                     .help("iPhone sync")
+                Button { workouts = true } label: { Label("MacroFactor", systemImage: "dumbbell") }
+                    .help("MacroFactor")
                 Button { load(local, manual: false) } label: {
                     Label("Load latest local review", systemImage: "arrow.clockwise")
                 }.keyboardShortcut("r")
@@ -137,7 +170,11 @@ struct DashboardWindow: View {
         .onReceive(mac.$lastSync) { date in
             if date != nil && !manualReview { load(local, manual: false) }
         }
+        .onReceive(bridge.$refreshed) { count in
+            if count > 0 && !manualReview { load(local, manual: false) }
+        }
         .sheet(isPresented: $health) { MacSyncView(sync: mac) }
+        .sheet(isPresented: $workouts, onDismiss: { bridge.finishSetup() }) { WorkoutBridgeView(bridge: bridge) }
         #endif
     }
 
