@@ -39,7 +39,9 @@ for i in range(84):
         for j, (name, change) in enumerate([("Cable Row", 1), ("Bench Press", 1),
                                            ("Chest Fly", -1), ("Squat", 0), ("Biceps Curl", -1)]):
             db.execute("INSERT INTO sets VALUES(?,?, '', ?, 'Standard',0,?,8,2)",
-                       (i*10+j, day, name, 80 + (10 * change if i > 41 else 0)))
+                       (i*10+j, day, name, 95 if i == 78 and j == 0 else 80 + (10 * change if i > 41 else 0)))
+    if i >= 49 and i % 7 in (2, 3, 4):
+        db.execute("INSERT INTO sets VALUES(?,?, '', 'Bodyweight', 'Standard',0,0,8,2)", (i*10, day))
 folder = Path(sys.argv[1])
 data = snapshot(db, review(db, end))
 def write(name, review_data):
@@ -48,6 +50,7 @@ def write(name, review_data):
 write("fixture", data)
 for weeks in (1, 5):
     edge = deepcopy(data)
+    edge.pop("weekly_bests")  # Older summaries predate weekly bests.
     edge["periods"][-1] = period(review(db, end, weeks, match_effort=False), "all", False)
     write(f"valid-{weeks}", edge)
     if weeks == 1:
@@ -55,6 +58,15 @@ for weeks in (1, 5):
         steps["compare"] = True
         steps["prior"] = steps["recent"]
         write("invalid-one-week", edge)
+
+for key, value in [("recent_day", "2024-06-22"), ("prior_day", "2024-06-23"),
+                   ("prior_n", 999), ("recent", 90), ("rir", -1)]:
+    bad = deepcopy(data)
+    bad["weekly_bests"][0][key] = value
+    write("invalid-" + key, bad)
+bad = deepcopy(data)
+bad["periods"][-1]["partial"] = True
+write("invalid-partial-best", bad)
 
 for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "sparse-comparison"):
     bad = deepcopy(data)
@@ -76,7 +88,7 @@ for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "spar
     write("invalid-" + case, bad)
 PY
 swiftc Dashboard/History.swift Dashboard/CadenceBrand.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
-    Dashboard/WeeklyTakeaway.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
+    Dashboard/WeeklyTakeaway.swift tests/CheckWeeklyRecap.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
     Dashboard/MetricTarget.swift Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift \
     -o "$output/check"
 "$output/check" "$output/fixture.json" "$output"

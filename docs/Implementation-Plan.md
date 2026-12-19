@@ -9,8 +9,8 @@ Build the Phase 4 weekly recap on a separate branch from main using imported his
 ## Action items
 - [x] Check the roadmap, design, status, history and dashboard contracts against main and identify overlap with [Phase 3](https://github.com/joshuawyadao/Cadence/pull/5).
 - [x] Summarize new weekly bests against earlier imported standard sets matched by exercise, base, reps and reported effort. Test gaps, ties, corrections, dates, partial weeks and cached reviews.
-- [ ] Decode optional bests safely and count consecutive four-day weeks from the full history, keeping older reviews readable.
-- [ ] Reuse pinned takeaway rules for the lead observation and select related changes with sufficient shared coverage. Test missing evidence, markers, unit mismatches, short histories and training alone.
+- [x] Decode optional bests safely and count consecutive four-day weeks from the full history, keeping older reviews readable.
+- [x] Reuse pinned takeaway rules for the lead observation and select related changes with sufficient shared coverage. Test missing evidence, markers, unit mismatches, short histories and training alone.
 - [ ] Present a compact recap and inspectable evidence on Mac and iPhone. Keep the existing card comparison separate and avoid causal claims.
 - [ ] Update the README, status, dashboard, history and architecture guides with behavior, privacy boundaries and verification limits.
 - [ ] Run targeted Python tests, strict Python 3.11 verification with the pinned parser, dashboard and sync checks, Mac and iOS Simulator builds and Git checks.

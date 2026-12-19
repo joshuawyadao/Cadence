@@ -1,6 +1,8 @@
 import Foundation
 
 struct DashboardSnapshot: Decodable {
+    // Optional for Saturday summaries and reviews saved before weekly bests.
+    let weeklyBests: [WeeklyBest]?
     let version: Int
     let periods: [ReviewPeriod]
 
@@ -39,6 +41,14 @@ struct DashboardSnapshot: Decodable {
               let end = periods.first?.end,
               periods.allSatisfy({ $0.end == end && $0.isConsistent }) else {
             throw CocoaError(.fileReadCorruptFile)
+        }
+        if let bests = weeklyBests, !bests.isEmpty {
+            guard let history = periods.last, periods.allSatisfy({ $0.partial == false }),
+                  let count = history.training.last,
+                  Set(bests.map(\.recentDay)).count <= count,
+                  bests.allSatisfy({ $0.isConsistent(in: history) }) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
         }
         return self
     }
@@ -142,6 +152,26 @@ struct Trend: Decodable {
         let minimum = (period.half + 1) / 2
         return period.half > 0 && first.filter { $0 > 0 }.count >= minimum
             && last.filter { $0 > 0 }.count >= minimum
+    }
+}
+
+/// The first date each high load was reached, for one matched standard set.
+struct WeeklyBest: Decodable {
+    let name: String
+    let base: Double?
+    let reps, rir, prior, recent: Double
+    let priorDay, recentDay: Date
+    let priorN: Int
+
+    func isConsistent(in history: ReviewPeriod) -> Bool {
+        let sunday = Day.adding(-6, to: history.end)
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              prior > 0, recent > prior, recent.display(2) != prior.display(2),
+              reps > 0, rir >= 0, priorN > 0,
+              priorDay >= history.start, priorDay < sunday,
+              recentDay >= sunday, recentDay <= history.end else { return false }
+        let week = Int(priorDay.timeIntervalSince(history.start) / (7 * 86_400))
+        return history.training[week] > 0 && priorN <= history.training.dropLast().reduce(0, +)
     }
 }
 

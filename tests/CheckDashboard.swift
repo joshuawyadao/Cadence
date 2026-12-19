@@ -31,6 +31,7 @@ struct CheckDashboard {
         precondition(Trend.duration(7.75) == "7 hr 45 min")
         precondition(Trend.duration(7.999) == "8 hr")
         checkTakeaways(period)
+        checkRecap(snapshot)
         var settings = CardSettings(raw: "invalid")
         precondition(settings.pins == ["weight", "steps", "sleep", "resting_hr"] && settings.targets.isEmpty)
         precondition(settings.secondary(Array(period.metrics.keys)) == ["expenditure", "calories", "protein"])
@@ -124,9 +125,11 @@ struct CheckDashboard {
         for weeks in [1, 5] {
             let file = folder.appendingPathComponent("valid-\(weeks).json")
             let snapshot = try DashboardSnapshot.load(file)
+            precondition(snapshot.weeklyBests == nil)
             precondition(snapshot.periods.last?.weeks == weeks, "Wrong all-history length for \(weeks) weeks")
         }
-        for name in ["overcount", "missing-dates", "duplicate-date", "wrong-week", "one-week", "sparse-comparison"] {
+        for name in ["overcount", "missing-dates", "duplicate-date", "wrong-week", "one-week", "sparse-comparison",
+                     "recent_day", "prior_day", "prior_n", "recent", "rir", "partial-best"] {
             do {
                 _ = try DashboardSnapshot.load(folder.appendingPathComponent("invalid-\(name).json"))
                 preconditionFailure("Accepted inconsistent \(name) coverage")
