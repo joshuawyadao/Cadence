@@ -25,6 +25,8 @@ The `cadence` package reads Apple Health XML, nutrition workbooks, and validated
 
 ### Workout Bridge on the Mac
 
+The [history store](../cadence/store.py) binds the per-date sources in `bridge_days` to one workout snapshot in `bridge_snapshot`. Before replacing a conflicting date, the importer checks that snapshot against the current workout entry in `files` and checks the source archive is still present. Snapshot, dates and sets change in the same SQLite transaction. See [CAD-007](Decisions.md#workout-ownership-across-versions).
+
 [Connect history only](Dashboard.md#connect-workout-bridge) reads the selected workspace. The Mac suggests folders through [discovery](../Dashboard/WorkoutDiscovery.swift) and waits for confirmation. [Archive verification](../cadence/bridge_workspace.py) checks managed paths, hashes and intake metadata. [Refresh](../cadence/bridge_sync.py) verifies the inputs again before updating local history and preserves dates outside a narrower export. The [history guide](History.md#workout-bridge-archives) explains duplicates, conflicting days and recovery.
 
 For a [Mac export](Dashboard.md#export-workouts-from-the-mac), the [controller](../Dashboard/WorkoutBridge.swift) separates navigation preview, test export and opt-in Saturday scheduling. [Export controls](../Dashboard/MacroFactorExport.swift) target the foreground Workouts window. The [sidebar reader](../Dashboard/WorkoutSidebar.swift) can recognize an unlabeled control in memory with permission. The [publisher](../cadence/workout_export.py) validates a staged workout log before publishing its archive and then its intake manifest. A retry can reuse a verified archive if the subsequent refresh failed. Cadence leaves coach workbooks untouched.
