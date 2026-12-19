@@ -68,6 +68,7 @@ final class WorkoutBridge: ObservableObject {
     }
 
     func launch() {
+        if schedule.weekly { checkSetup() }
         startChecks(checkImmediately: true)
     }
 
@@ -250,6 +251,7 @@ final class WorkoutBridge: ObservableObject {
 
     func automaticCheck() async {
         await check()
+        if schedule.weekly && !working && !navigating { checkSetup() }
         guard !Task.isCancelled, !working, problem == nil, schedule.due(at: now()) else { return }
         await exportWorkouts(scheduled: true)
     }

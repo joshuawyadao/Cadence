@@ -212,6 +212,11 @@ struct CheckPairedSync {
         precondition(refreshed.periods[1].metrics["steps"]?.recent.average == 450)
         precondition(refreshed.periods[1].training.reduce(0, +) == 1)
         precondition(offline.periods[1].training == refreshed.periods[1].training)
+        precondition(recovered.sources?.workouts.latest == nil)
+        precondition(refreshed.sources?.workouts.latest == Day.iso.date(from: day))
+        precondition(refreshed.sources?.workouts.imported != nil)
+        precondition(offline.sources?.workouts == refreshed.sources?.workouts)
+        precondition(offline.sources?.apple == recovered.sources?.apple)
         print("Imported a verified Bridge archive and delivered it to the offline phone cache without new Health data.")
         try await engine.exportWorkouts(on: Day.iso.string(from: Day.adding(-7, to: Date())))
         let exported = try await resumed.update(trusted, journalURL: progress) { anchors, _ in

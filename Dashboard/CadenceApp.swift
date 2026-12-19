@@ -58,11 +58,36 @@ struct DashboardWindow: View {
         DashboardSnapshot.localReview()
     }
 
+    private var activity: SyncActivity? {
+        guard !manualReview else { return nil }
+        #if os(iOS)
+        return SyncActivity(paired: phone.paired, lastSync: phone.lastSync, healthProblem: phone.problem,
+                            backgroundUnavailable: phone.backgroundUnavailable)
+        #else
+        var status = SyncActivity(paired: mac.paired, lastSync: mac.lastSync, healthProblem: mac.problem)
+        if bridge.workspace != nil {
+            status.lastCheck = bridge.lastCheck
+            status.lastExport = bridge.schedule.lastSuccess
+            // An empty archive is expected until the first successful export.
+            status.bridgeProblem = bridge.emptyWorkspace && bridge.schedule.issue != nil ? nil : bridge.problem
+            status.exportProblem = bridge.schedule.issue
+            status.weekly = bridge.schedule.weekly
+            status.paused = !bridge.setup.ready || bridge.setup.companionScheduled
+        }
+        return status
+        #endif
+    }
+
     var body: some View {
         NavigationStack {
             Group {
                 if let data {
-                    DashboardView(snapshot: data)
+                    DashboardView(snapshot: data, activity: activity) { source in
+                        if source == .health { health = true }
+                        #if os(macOS)
+                        if source == .workouts { workouts = true }
+                        #endif
+                    }
                 } else {
                     ContentUnavailableView {
                         VStack(spacing: 10) {

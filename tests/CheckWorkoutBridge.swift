@@ -124,6 +124,11 @@ struct CheckWorkoutBridge {
         precondition(restored.schedule.weekly)
         now = local(19, 7)
         await restored.automaticCheck()
+        precondition(restored.setup.ready && calls == 2, "Refresh setup for the dashboard before the export window")
+        setup.accessibility = false
+        await restored.automaticCheck()
+        precondition(!restored.setup.ready && calls == 2, "Show a paused schedule without starting an export")
+        setup.accessibility = true
         now = local(19, 8)
         unlocked = false
         await restored.automaticCheck()

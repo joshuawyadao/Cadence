@@ -10,9 +10,9 @@ Show how current each source is in the Mac and iPhone dashboards, with clear ste
 - [x] Confirm import, record and device sync semantics against the [architecture](Architecture.md) and [history](History.md) guides.
 - [x] Add privacy-limited source dates to the native review and refresh older cached summaries on the next exchange.
 - [x] Test latest records, deletions, repeated syncs, older reviews and source isolation in the Python suite.
-- [ ] Add a shared, calendar-based status model for current, overdue, empty, unknown and failed sources.
-- [ ] Surface a compact dashboard summary and accessible per-source details with recovery actions and saved-review context.
-- [ ] Test native date boundaries, sync failure and recovery, and narrow and wide layouts with invented data.
+- [x] Add a shared, calendar-based status model for current, overdue, empty, unknown and failed sources.
+- [x] Surface a compact dashboard summary and accessible per-source details with recovery actions and saved-review context.
+- [x] Test native date boundaries, sync failure and recovery, and narrow and wide layouts with invented data.
 - [ ] Update the README, dashboard, sync, architecture, design and status guides with behavior and remaining device checks.
 - [ ] Run strict Python verification, dashboard, paired sync and Bridge checks, then build for Mac and iPhone Simulator in isolation.
 
