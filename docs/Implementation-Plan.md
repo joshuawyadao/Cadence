@@ -11,9 +11,9 @@ Build the Phase 4 weekly recap on a separate branch from main using imported his
 - [x] Summarize new weekly bests against earlier imported standard sets matched by exercise, base, reps and reported effort. Test gaps, ties, corrections, dates, partial weeks and cached reviews.
 - [x] Decode optional bests safely and count consecutive four-day weeks from the full history, keeping older reviews readable.
 - [x] Reuse pinned takeaway rules for the lead observation and select related changes with sufficient shared coverage. Test missing evidence, markers, unit mismatches, short histories and training alone.
-- [ ] Present a compact recap and inspectable evidence on Mac and iPhone. Keep the existing card comparison separate and avoid causal claims.
-- [ ] Update the README, status, dashboard, history and architecture guides with behavior, privacy boundaries and verification limits.
-- [ ] Run targeted Python tests, strict Python 3.11 verification with the pinned parser, dashboard and sync checks, Mac and iOS Simulator builds and Git checks.
+- [x] Present a compact recap and inspectable evidence on Mac and iPhone. Keep the existing card comparison separate and avoid causal claims.
+- [ ] Update the README, status, dashboard, history, design and architecture guides with behavior, privacy boundaries and verification limits.
+- [x] Run targeted Python tests, strict Python 3.11 verification with the pinned parser, dashboard and sync checks, Mac and iOS Simulator builds and Git checks.
 - [ ] Check overlap with Phase 3 without merging unpublished changes. After its merge, sync confirmed main into this branch, reconcile the combined summary and dashboard, and rerun affected checks before release.
 
 ## Open questions

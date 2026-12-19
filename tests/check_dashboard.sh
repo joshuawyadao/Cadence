@@ -21,7 +21,7 @@ for i in range(84):
     for metric, value, unit in [
         ("steps", 4200 + 27*i + 250*(i//7 % 3) + (800 if i >= 77 else 0), "count"),
         ("weight", 164 + i % 3, "lb"), ("protein", 123 + i % 7, "g"),
-        ("calories", 2100 + i % 3 * 60, "kcal"),
+        ("calories", 2100 + i % 3 * 60 + (200 if i >= 77 else 0), "kcal"),
         ("sleep", 7 + (i % 11) / 12 + (i // 28) / 6, "h"),
         ("resting_hr", 64 - i // 14 + i % 5, "bpm"),
         ("expenditure", 2500 + i % 9 * 20, "kcal"),
@@ -65,8 +65,12 @@ for key, value in [("recent_day", "2024-06-22"), ("prior_day", "2024-06-23"),
     bad["weekly_bests"][0][key] = value
     write("invalid-" + key, bad)
 bad = deepcopy(data)
-bad["periods"][-1]["partial"] = True
+for entry in bad["periods"]:
+    entry["partial"] = True
 write("invalid-partial-best", bad)
+bad = deepcopy(data)
+bad["periods"][0]["training"][-1] = 0
+write("invalid-training-overlap", bad)
 
 for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "sparse-comparison"):
     bad = deepcopy(data)
@@ -88,7 +92,7 @@ for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "spar
     write("invalid-" + case, bad)
 PY
 swiftc Dashboard/History.swift Dashboard/CadenceBrand.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
-    Dashboard/WeeklyTakeaway.swift tests/CheckWeeklyRecap.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
+    Dashboard/WeeklyTakeaway.swift Dashboard/WeeklyRecapSheet.swift tests/CheckWeeklyRecap.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
     Dashboard/MetricTarget.swift Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift \
     -o "$output/check"
 "$output/check" "$output/fixture.json" "$output"

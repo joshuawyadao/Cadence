@@ -59,7 +59,7 @@ struct WeeklyTakeaway: Hashable {
             if key == "sleep" {
                 headline = "You slept \(amount) \(change > 0 ? "longer" : "less") per logged day than the week before."
             } else if key == "steps" {
-                headline = "You averaged \(abs(change).display(0)) \(change > 0 ? "more" : "fewer") steps per day than the week before."
+                headline = "You averaged \(abs(change).display(0)) \(change > 0 ? "more" : "fewer") steps per logged day than the week before."
             } else {
                 headline = "\(title) averaged \(amount) \(direction) than the week before."
             }

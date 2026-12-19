@@ -70,10 +70,11 @@ struct CheckDashboard {
         try checkSummaryCoverage(in: folder)
         _ = NSApplication.shared
         NSApp.finishLaunching()
+        try renderRecap(snapshot, markers: restored, folder: folder)
         checkExpansionRow()
         checkCardActions(period, minimum)
         for item in snapshot.periods {
-            let content = DashboardContent(period: item, periods: snapshot.periods, width: 390,
+            let content = DashboardContent(period: item, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [], width: 390,
                                            selection: .constant(item.id), expanded: .constant(true),
                                            settingsRaw: .constant(settings.raw), markersRaw: .constant(restored.raw))
                 .frame(width: 390)
@@ -83,7 +84,7 @@ struct CheckDashboard {
         settings.pins = CardSettings.defaults
         for width in [1080, 390, 1000, 1090] {
             let custom = width == 1000
-            let view = DashboardContent(period: period, periods: snapshot.periods, width: CGFloat(width),
+            let view = DashboardContent(period: period, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [], width: CGFloat(width),
                                         selection: .constant("12"), expanded: .constant(custom),
                                         settingsRaw: .constant(width == 1080 ? "" : settings.raw),
                                         markersRaw: .constant(custom ? restored.raw : ""))
@@ -129,7 +130,7 @@ struct CheckDashboard {
             precondition(snapshot.periods.last?.weeks == weeks, "Wrong all-history length for \(weeks) weeks")
         }
         for name in ["overcount", "missing-dates", "duplicate-date", "wrong-week", "one-week", "sparse-comparison",
-                     "recent_day", "prior_day", "prior_n", "recent", "rir", "partial-best"] {
+                     "recent_day", "prior_day", "prior_n", "recent", "rir", "partial-best", "training-overlap"] {
             do {
                 _ = try DashboardSnapshot.load(folder.appendingPathComponent("invalid-\(name).json"))
                 preconditionFailure("Accepted inconsistent \(name) coverage")

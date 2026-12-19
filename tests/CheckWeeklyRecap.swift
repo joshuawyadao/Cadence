@@ -1,6 +1,25 @@
 import SwiftUI
 
 extension CheckDashboard {
+    @MainActor
+    static func renderRecap(_ snapshot: DashboardSnapshot, markers: WeekMarkers, folder: URL) throws {
+        let period = snapshot.periods[1]
+        let recap = WeeklyRecap(period: period, history: snapshot.periods.last!,
+                                bests: snapshot.weeklyBests!, pins: CardSettings.defaults)!
+        precondition(recap.related.contains { $0.key == "calories" })
+        precondition(markers.tags(ending: Day.adding(-7, to: recap.end)) == [.cut, .deload])
+        for width in [320, 390, 510] {
+            let content = WeeklyRecapDetails(recap: recap, period: period, markers: markers)
+                .padding(20).frame(width: CGFloat(width)).background(Color.surface)
+                .environment(\.colorScheme, width == 390 ? .dark : .light)
+                .environment(\.dynamicTypeSize, width == 320 ? .accessibility2 : .large)
+            guard let image = ImageRenderer(content: content).cgImage, image.width == width, image.height > 450,
+                  let bytes = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+            else { fatalError("Cannot render weekly recap") }
+            try bytes.write(to: folder.appendingPathComponent("recap-\(width).png"))
+        }
+    }
+
     static func checkRecap(_ snapshot: DashboardSnapshot) {
         let four = snapshot.periods[0]
         let history = snapshot.periods.last!

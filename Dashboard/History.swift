@@ -42,11 +42,18 @@ struct DashboardSnapshot: Decodable {
               periods.allSatisfy({ $0.end == end && $0.isConsistent }) else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        if let bests = weeklyBests, !bests.isEmpty {
-            guard let history = periods.last, periods.allSatisfy({ $0.partial == false }),
+        // Recaps combine the selected range with All. Older files can lack the
+        // new field, so enforce the combined contract on new summaries only.
+        if let bests = weeklyBests, let history = periods.last {
+            let priorDays = history.training.dropLast().reduce(0, +)
+            guard periods.allSatisfy({ period in
+                let overlap = min(period.weeks, history.weeks)
+                return period.partial == history.partial &&
+                    period.training.suffix(overlap) == history.training.suffix(overlap)
+            }), bests.isEmpty || history.partial == false,
                   let count = history.training.last,
                   Set(bests.map(\.recentDay)).count <= count,
-                  bests.allSatisfy({ $0.isConsistent(in: history) }) else {
+                  bests.allSatisfy({ $0.priorN <= priorDays && $0.isConsistent(in: history) }) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
         }
@@ -171,7 +178,7 @@ struct WeeklyBest: Decodable {
               priorDay >= history.start, priorDay < sunday,
               recentDay >= sunday, recentDay <= history.end else { return false }
         let week = Int(priorDay.timeIntervalSince(history.start) / (7 * 86_400))
-        return history.training[week] > 0 && priorN <= history.training.dropLast().reduce(0, +)
+        return history.training[week] > 0
     }
 }
 
