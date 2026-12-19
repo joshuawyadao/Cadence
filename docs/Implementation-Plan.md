@@ -35,5 +35,14 @@ The original guard rejected the complete settings menu in a synthetic replay. Bo
 
 Track the remaining release evidence on the pull request. Repeat CI and independent review on the pushed revision. With Workouts on Dashboard, choose **Open export screen** and verify that Cadence reaches the workout log without starting a download or changing the range.
 
+## Recover interrupted workout archive publication
+
+Close the gap between linking a validated Mac export and publishing its Bridge manifest. Keep both files write-once. Limit this change to the importer, synthetic tests and [archive guide](History.md#workout-bridge-archives).
+
+- [ ] Reproduce interruption between links and retry the same export in `tests/test_workout_export.py`.
+- [ ] Reuse only a regular file matching the validated size and full SHA-256 digest. Reject symlinks and conflicts. Keep an existing file intact if manifest publication fails again.
+- [ ] Verify a single readable manifest, history counts, subsequent retry and cleanup. Check the bundled Mac importer, related native paths, strict suite and documentation.
+- [ ] Document recovery and update the pull request evidence. Keep the live Dashboard preview and merge decision separate.
+
 ## Open questions
 - None.
