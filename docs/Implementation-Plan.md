@@ -7,9 +7,9 @@ Show how current each source is in the Mac and iPhone dashboards, with clear ste
 - Out: Changing schedules, permissions, workbook contents, pairing, personal data, notification delivery or the live export. The [Workout Bridge checks](Dashboard.md#export-workouts-from-the-mac) still need an unlocked Mac.
 
 ## Action items
-- [ ] Confirm import, record and device sync semantics against the [architecture](Architecture.md) and [history](History.md) guides.
-- [ ] Add privacy-limited source dates to the native review and refresh older cached summaries on the next exchange.
-- [ ] Test latest records, deletions, repeated syncs, older reviews and source isolation in the Python suite.
+- [x] Confirm import, record and device sync semantics against the [architecture](Architecture.md) and [history](History.md) guides.
+- [x] Add privacy-limited source dates to the native review and refresh older cached summaries on the next exchange.
+- [x] Test latest records, deletions, repeated syncs, older reviews and source isolation in the Python suite.
 - [ ] Add a shared, calendar-based status model for current, overdue, empty, unknown and failed sources.
 - [ ] Surface a compact dashboard summary and accessible per-source details with recovery actions and saved-review context.
 - [ ] Test native date boundaries, sync failure and recovery, and narrow and wide layouts with invented data.
