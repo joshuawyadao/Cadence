@@ -18,7 +18,7 @@ Cadence brings training, nutrition, activity and recovery into a private weekly 
 
 The app starts with weight, steps, sleep and resting heart rate. Choose **Customize** to pin different measures, change their order or set personal targets. Each chart keeps its color. Select the status below it to set a minimum, maximum or range for the displayed average.
 
-Open the weekly takeaway to inspect its dates and source. The cards compare the most recent six weeks with the previous six by default.
+Open the [**Weekly recap**](docs/Dashboard.md#weekly-recap) to see what changed alongside your pinned measures, inspect the dates and sources, and check training streaks and new bests in your imported workouts. The cards compare the most recent six weeks with the previous six by default.
 
 Mark a cut or deload on the charts with **Week markers**. Expand **Activity, nutrition & recovery** for estimated expenditure, calories, protein and other available measures. The strength section compares loads at matched reps and effort.
 

@@ -7,7 +7,7 @@ The [README roadmap](../README.md#roadmap) is the source for phase boundaries. T
 ## Available in this revision
 
 - Local historical imports, a private SQLite history, and offline JSON and HTML reviews. The [history guide](History.md) explains supported fields and where coverage can be incomplete.
-- Mac and iPhone dashboards with selectable ranges, health cards, targets, weekly takeaway, week markers, and a strength map and list. The [dashboard guide](Dashboard.md) explains comparisons and native builds.
+- Mac and iPhone dashboards with selectable ranges, health cards, targets, week markers and a strength map and list. The [weekly recap](Dashboard.md#weekly-recap) shows related changes, training streaks and new logged bests when the evidence supports them. The [dashboard guide](Dashboard.md) explains comparisons and native builds.
 - One-time pairing for local HealthKit changes and an offline iPhone review. The [pairing guide](HealthSync.md) explains awake Mac requirements, retries, recovery, and physical device verification.
 - Synthetic Python and Swift checks. [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify) runs the strict Python suite with a pinned public workout parser on pushes and pull requests.
 

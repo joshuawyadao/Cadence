@@ -16,7 +16,7 @@ The Mac keeps a private local history. After [one-time pairing](HealthSync.md), 
 - Give each measure its own consistent chart color. Beneath the chart, pair a symbol and text with green for meeting a personal target, red for missing it and gray for unset targets or insufficient data. Show a one-week snapshot when history is short and mark partial weeks.
 - Allow a minimum, maximum or range for each measure. Compare the displayed average with the chosen target. Leave every measure neutral until the reader sets a target. Keep targets independent of card order and week markers.
 - Keep calorie and protein intake in the expandable section by default. Make the entire row clickable and preview the recent estimated expenditure there when available.
-- Link one weekly observation to its source and specific weeks. Keep this comparison separate from the longer trends. Allow local flags for cuts, deloads, training blocks and travel without inferring that an event caused a change.
+- Lead the [weekly recap](Dashboard.md#weekly-recap) with one pinned observation and link it to specific weeks and sources. Include logged training milestones and related changes with enough shared dates. Keep this comparison separate from the longer trends. Allow local flags for cuts, deloads, training blocks and travel without inferring that an event caused a change.
 - Use simple typography, restrained colors, light and dark appearances, clear controls, and responsive phone and Mac layouts. Leave day pickers and training-volume cards off the home screen.
 - Avoid an overall health score. Keep limitations close to the relevant observation. Test whether a reader can grasp the main changes in five seconds.
 
@@ -52,4 +52,4 @@ MacroFactor Workout Bridge remains an independent local Mac utility for validate
 
 Workout sync requires installation, sign-in, the correct export range and weights in pounds, macOS Accessibility permission, and a successful test export before scheduling. Scheduled operation also depends on a Mac that is awake, signed in, and unlocked. Manual sync and file import must remain available. Require an explicit coach workbook preview. Save a new copy only after approval and never send it automatically.
 
-Later work adds scheduled workout updates, stale-data warnings, short evidence-backed insights, and longer monthly and annual reviews. Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.
+Later work adds scheduled workout updates, stale-data warnings and longer monthly and annual reviews. Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.
