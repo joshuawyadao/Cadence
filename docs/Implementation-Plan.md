@@ -26,10 +26,14 @@ Run the strict verifier with the new regression test and use the pull request to
 
 Fix the Mac sidebar transition when the More menu includes a Dashboard settings row. Keep navigation preview read-only and leave export, sync, permissions and scheduling behavior unchanged.
 
-- [ ] Reproduce the rejected settings menu in the export guard tests.
-- [ ] Recognize the complete settings menu and reject ambiguous labels, extra scroll areas and interruptions. Cover restored destinations and the next navigation step.
-- [ ] Check the native export and Bridge paths, build the Mac app and exercise the navigation preview without exporting.
-- [ ] Document the supported layout and fallback, then verify the branch and refresh independent review on the draft pull request.
+- [x] Reproduce the rejected settings menu in the export guard tests.
+- [x] Recognize the complete settings menu and reject ambiguous labels, extra scroll areas and interruptions. Cover restored destinations and the next navigation step.
+- [x] Check the native export guards and Workout Bridge paths, including preview side effects. Build and verify the signed Mac app.
+- [x] Document the supported layout and manual fallback in the [dashboard guide](Dashboard.md#export-workouts-from-the-mac).
+
+The original guard rejected the complete settings menu in a synthetic replay. Both native checks and the signed Mac Release build passed with the fix. The regression cases also cover hidden controls, dialogs and overlapping export actions.
+
+Track the remaining release evidence on the pull request. Repeat CI and independent review on the pushed revision. With Workouts on Dashboard, choose **Open export screen** and verify that Cadence reaches the workout log without starting a download or changing the range.
 
 ## Open questions
 - None.

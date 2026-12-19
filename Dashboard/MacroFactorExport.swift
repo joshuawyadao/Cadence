@@ -136,10 +136,24 @@ struct MacroFactorExport: WorkoutLogSource {
         return step
     }
 
+    private static func hasSingleUnobstructedScrollArea(_ visible: [Control]) -> Bool {
+        visible.filter { $0.role == kAXScrollAreaRole }.count == 1
+            && !visible.contains { [kAXSheetRole, kAXMenuRole, kAXTextFieldRole, "AXDialog"].contains($0.role) }
+    }
+
     // Workouts may restore the previous Data Export page when the More tab opens.
     static func sidebarDestination(_ controls: [Control]) -> Bool {
-        let titles = controls.filter { $0.visible && $0.textRow }.map(\.name)
-        guard !titles.contains("Dashboard") else { return false }
+        let visible = controls.filter(\.visible)
+        let titles = visible.filter(\.textRow).map(\.name)
+        if titles.contains("Dashboard") {
+            // In More, a Dashboard settings row can coexist with the heading.
+            let settings = ["More", "Account", "Integrations", "Units", "Dashboard", "Workout", "Exercises"]
+            // A mixed transition must not skip Data Export for a later action.
+            let laterActions = Stage.granularExport.labels.union(Stage.export.labels)
+            return hasSingleUnobstructedScrollArea(visible)
+                && !visible.contains { laterActions.contains($0.name) }
+                && settings.allSatisfy { item in titles.filter { $0 == item }.count == 1 }
+        }
         if titles.contains("More") { return titles.filter { $0 == "More" }.count == 1 }
         return uniqueMatch(titles, for: .dataExport) != nil && uniqueMatch(titles, for: .granularExport) != nil
     }
@@ -185,9 +199,8 @@ struct MacroFactorExport: WorkoutLogSource {
         if stage == .more && !dataPage && !granular && !controls.contains(where: { $0.visible && $0.name == "More" }) {
             let visible = controls.filter(\.visible)
             guard visible.filter({ $0.role == kAXStaticTextRole && $0.name == "Dashboard" }).count == 1,
-                  visible.filter({ $0.role == kAXScrollAreaRole }).count == 1,
-                  visible.contains(where: { $0.role == "AXGenericElement" && $0.name.isEmpty }),
-                  !visible.contains(where: { [kAXSheetRole, kAXMenuRole, kAXTextFieldRole, "AXDialog"].contains($0.role) })
+                  hasSingleUnobstructedScrollArea(visible),
+                  visible.contains(where: { $0.role == "AXGenericElement" && $0.name.isEmpty })
             else { return .wait }
             return .readSidebar
         }

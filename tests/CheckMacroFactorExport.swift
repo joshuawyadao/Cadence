@@ -55,6 +55,29 @@ struct MacroFactorExportTests {
         try check(dashboard, .wait, startingAt: .dataExport)
         precondition(!MacroFactorExport.sidebarDestination(dashboard))
         precondition(!MacroFactorExport.sidebarDestination(dashboard + [more]))
+        let menu = [more, C("", role: "AXScrollArea"), C("Account"), C("Integrations"), C("Units"),
+                    C("Dashboard"), C("Workout"), C("Exercises")]
+        precondition(MacroFactorExport.sidebarDestination(menu))
+        for i in menu.indices where menu[i].name != "Dashboard" {
+            var missing = menu
+            missing.remove(at: i)
+            precondition(!MacroFactorExport.sidebarDestination(missing))
+            precondition(!MacroFactorExport.sidebarDestination(menu + [menu[i]]))
+        }
+        precondition(!MacroFactorExport.sidebarDestination(menu + [C("Dashboard")]))
+        let withoutUnits = menu.filter { $0.name != "Units" }
+        precondition(!MacroFactorExport.sidebarDestination(withoutUnits + [C("Units", visible: false)]))
+        precondition(!MacroFactorExport.sidebarDestination(withoutUnits + [C("Units", role: "AXButton")]))
+        for role in ["AXSheet", "AXMenu", "AXTextField", "AXDialog"] {
+            precondition(!MacroFactorExport.sidebarDestination(menu + [C("", role: role)]))
+            precondition(MacroFactorExport.sidebarDestination(menu + [C("", role: role, visible: false)]))
+        }
+        for action in ["Granular Export", "Export Workout Log", "Export Exercise Log"] {
+            precondition(!MacroFactorExport.sidebarDestination(menu + [C(action, role: "AXButton")]))
+        }
+        try check(menu, .scroll(.dataExport), startingAt: .dataExport)
+        let next = try MacroFactorExport.navigation(menu + [data], startingAt: .dataExport, preview: true)
+        precondition(next == .press(.dataExport, menu.count))
         precondition(!MacroFactorExport.sidebarDestination([data]))
         precondition(!MacroFactorExport.sidebarDestination([more, more]))
         precondition(MacroFactorExport.sidebarDestination([more]))
