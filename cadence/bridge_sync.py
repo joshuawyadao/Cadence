@@ -82,6 +82,13 @@ def _consolidate(sources):
 
 
 def _apply(db, sources, fingerprint, selected, conflicts):
+    # Older manual importers replace files and sets but leave Bridge bookkeeping
+    # untouched. Revoke every old date before recording the next snapshot.
+    if not db.execute("""
+        SELECT 1 FROM bridge_snapshot JOIN files USING (sha256)
+        WHERE family='workouts'
+    """).fetchone():
+        db.execute("DELETE FROM bridge_days")
     # A new Bridge winner can correct a date previously supplied by an archive
     # still in this workspace. Never replace unrelated manual history on conflict.
     active = {source.digest for source in sources}
@@ -132,6 +139,13 @@ def refresh_workouts(workspace: Path, folder: Path, end: date | None = None):
             count = len(conflicts)
         else:
             count = json.loads(saved[0]).get("conflicting_workout_days", 0)
+        # Also recognize an unchanged, verified Bridge snapshot from before
+        # this marker existed. Subsequent unchanged refreshes stay read-only.
+        db.execute("""
+            INSERT INTO bridge_snapshot VALUES (1, ?)
+            ON CONFLICT(id) DO UPDATE SET sha256=excluded.sha256
+            WHERE bridge_snapshot.sha256 != excluded.sha256
+        """, (fingerprint,))
         sets, days, latest = db.execute(
             "SELECT count(*),count(DISTINCT day),max(day) FROM sets").fetchone()
         if saved is None:

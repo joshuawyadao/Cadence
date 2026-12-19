@@ -65,6 +65,8 @@ Cadence uses the exercise names from the logs and includes equipment base weight
 
 **A manual `--workouts` CSV replaces all workout rows in Cadence**, including workouts previously read from Bridge. Disconnect Bridge first if you want to switch back to manual imports and use a complete all-time export. Disconnecting alone leaves imported training history intact.
 
+If you import a manual correction in an older version and return to this version, a conflicting archive cannot replace that correction. The first refresh after upgrading can recognize an older Bridge snapshot if its inputs still match. If the archives have already changed and Cadence cannot verify which dates came from Bridge, it keeps conflicting stored dates and reports the conflict. Check those dates against the original exports. This safeguard cannot restore edits already overwritten by an earlier build.
+
 ### Apple Health exports
 
 Apple Health coverage includes supported weight, body fat, waist, food energy and macros, walking and running distance, steps, active and basal energy, resting heart rate, SDNN heart rate variability, VO₂ max, asleep intervals, running and soccer duration, and running distance when recorded as a workout total. Distance for walking and running combined cannot establish running pace. Values depend on what contributing apps actually shared. Review units, sources and gaps before interpreting a change.

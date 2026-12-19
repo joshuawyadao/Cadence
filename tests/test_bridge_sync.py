@@ -19,6 +19,7 @@ from cadence.app_sync import exchange
 from cadence.bridge_sync import refresh_workouts
 from cadence.bridge_workspace import InvalidArchive, EmptyWorkspace, WorkspaceError
 from cadence.store import connect
+from cadence.strength import read_sets
 from tests.test_bridge_parser import HEADER, workbook
 from tests.test_healthkit import batch, sample
 
@@ -132,6 +133,58 @@ class BridgeSyncTests(unittest.TestCase):
         self.assertEqual(self.read()["conflicts"], 1)
         self.assertEqual(self.stored(), [("2024-03-29", 70, 45), ("2024-03-30", 100, 45)])
 
+    def replace_with_older_cli(self, load):
+        # The pre-Bridge writer replaces the whole snapshot without knowing about
+        # Bridge bookkeeping. Exercise that transaction against a newer database.
+        manual = self.home / "manual.csv"
+        manual.write_text(HEADER + row(END, load))
+        with closing(connect(self.folder / "history.sqlite")) as db, db:
+            db.execute("DELETE FROM review_cache")
+            db.execute("DELETE FROM files WHERE family='workouts'")
+            db.execute("INSERT INTO files VALUES('workouts',?,?,?)",
+                       (sha256(manual.read_bytes()).hexdigest(), "2024-04-03T12:00:00+00:00", "{}"))
+            db.execute("DELETE FROM sets")
+            db.executemany("INSERT INTO sets VALUES(?,?,?,?,?,?,?,?,?)", read_sets(manual))
+
+    def test_older_cli_correction_survives_return_to_bridge(self):
+        self.add(row(END, 100))
+        self.read()
+        self.replace_with_older_cli(135)
+        self.assertEqual(self.read()["conflicts"], 1)
+        self.assertEqual(self.stored(), [(str(END), 135, 45)])
+        self.assertFalse(self.read()["changed"])
+
+    def test_older_cli_matching_day_stays_manual_while_new_dates_are_correctable(self):
+        earlier = END - timedelta(days=1)
+        self.add(row(earlier, 70), row(END, 100))
+        self.read()
+        self.replace_with_older_cli(100)
+        self.assertEqual(self.read()["conflicts"], 0)
+        self.add(row(earlier, 75), row(END, 95), row(END - timedelta(days=2), 65))
+        self.assertEqual(self.read()["conflicts"], 2)
+        self.assertEqual([r[1] for r in self.stored()], [65, 75, 100])
+
+    def test_unchanged_legacy_bridge_snapshot_keeps_correction_rights(self):
+        self.add(row(END, 100))
+        self.read()
+        with closing(connect(self.folder / "history.sqlite")) as db, db:
+            db.execute("DROP TABLE bridge_snapshot")
+        # Recreating the table can invalidate the review's modification time.
+        self.assertEqual(self.read()["conflicts"], 0)
+        self.assertFalse(self.read()["changed"])
+        self.add(row(END - timedelta(days=1), 70), row(END, 95))
+        self.assertEqual(self.read()["conflicts"], 1)
+        self.assertEqual([r[1] for r in self.stored()], [70, 95])
+
+    def test_unverified_legacy_dates_are_preserved_after_archives_change(self):
+        self.add(row(END, 100))
+        self.read()
+        with closing(connect(self.folder / "history.sqlite")) as db, db:
+            db.execute("DROP TABLE bridge_snapshot")
+        self.add(row(END - timedelta(days=1), 70), row(END, 95))
+        self.assertEqual(self.read()["conflicts"], 1)
+        self.assertEqual([r[1] for r in self.stored()], [70, 100])
+
     def test_failures_roll_back_and_never_publish_partial_history(self):
         self.add(row(END, 100))
         self.read()
@@ -142,10 +195,13 @@ class BridgeSyncTests(unittest.TestCase):
                 self.read()
         self.assertEqual(self.stored(), [(str(END), 100, 45)])
         self.assertEqual(self.summary.read_bytes(), previous[Path("Cadence.json")][1])
+        self.add(row(END - timedelta(days=2), 85), row(END, 105))
+        self.assertEqual(self.read()["conflicts"], 1)
+        self.assertEqual([r[1] for r in self.stored()], [85, 90, 105])
         path.write_text("half copied")
         with self.assertRaises(InvalidArchive):
             self.read()
-        self.assertEqual(self.stored(), [(str(END), 100, 45)])
+        self.assertEqual([r[1] for r in self.stored()], [85, 90, 105])
 
     def test_archive_change_during_read_cannot_reach_history(self):
         self.add(row(END, 100))

@@ -89,3 +89,17 @@ Each ID is stable. Dates show when each decision was documented. Earlier choices
 **Evidence** — [UI guards](../tests/CheckMacroFactorExport.swift), [setup and scheduling](../tests/CheckWorkoutBridge.swift), [publication and retry](../tests/test_workout_export.py) and [paired review delivery](../tests/CheckPairedSync.swift).
 
 **Revisit when** — Workouts changes its controls, a supported export API becomes available or scheduling conditions change. Verify the real flow with the [Mac checklist](Dashboard.md#export-workouts-from-the-mac) before relying on it.
+
+## Workout ownership across versions
+
+**ID** — CAD-007 · **Status** — Active · **Recorded** — December 18, 2026.
+
+**Decision** — Allow Bridge to correct a conflicting date only while its source archive is present and the current workout snapshot matches the last verified Bridge snapshot. A refresh with unchanged inputs can establish that match for an older Bridge database.
+
+**Why** — Older manual importers replace the workout file record and sets without clearing per-date sources. Reusing those sources could undo a manual correction after returning to a newer build.
+
+**Alternatives** — Clearing sources on every launch would also block legitimate Bridge corrections. Guessing from identical sets would let a matching archive claim a manual date. When the previous source is uncertain, preserve conflicting rows for review.
+
+**Evidence** — [Refresh transaction](../cadence/bridge_sync.py), [manual replacement](../cadence/store.py) and [rollback, migration and correction tests](../tests/test_bridge_sync.py).
+
+**Revisit when** — The snapshot fingerprint changes or another writer can edit sets without replacing the workout file record.
