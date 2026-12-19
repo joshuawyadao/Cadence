@@ -40,6 +40,70 @@ class WorkoutExportTests(unittest.TestCase):
         self.assertEqual(len(list((self.workspace / "manifests").iterdir())), 1)
         self.assertEqual(list((self.workspace / "inbox/macrofactor").iterdir()), [])
 
+    def publish_with_manifest_error(self, error):
+        link = os.link
+
+        def fail_manifest(src, dst):
+            if dst.name.endswith("--ingest.json"):
+                raise error
+            link(src, dst)
+
+        with patch("cadence.workout_export.os.link", side_effect=fail_manifest):
+            publish(self.workspace, self.source, self.history)
+
+    def interrupt_before_manifest(self):
+        # Keep the UTC date fixed even if a test spans midnight.
+        clock = self.enterContext(patch("cadence.workout_export.datetime", wraps=datetime))
+        clock.now.return_value = datetime.now(timezone.utc)
+        # Simulate termination outside the ordinary OSError cleanup path.
+        with self.assertRaisesRegex(RuntimeError, "interrupted"):
+            self.publish_with_manifest_error(RuntimeError("interrupted"))
+        archive, = (self.workspace / "archive/macrofactor").iterdir()
+        self.assertEqual(archive.read_bytes(), self.source.read_bytes())
+        self.assertEqual(list((self.workspace / "manifests").iterdir()), [])
+        return archive
+
+    def test_retry_recovers_unmanifested_archive_once(self):
+        archive = self.interrupt_before_manifest()
+        original = archive.stat()
+        for _ in range(2):
+            result = publish(self.workspace, self.source, self.history)
+            self.assertEqual((result["exports"], result["sets"]), (1, 1))
+            self.assertEqual(list(archive.parent.iterdir()), [archive])
+            self.assertTrue(os.path.samestat(original, archive.stat()))
+            self.assertEqual(archives(self.workspace)[0].path, archive)
+        manifest, = (self.workspace / "manifests").iterdir()
+        entry, = json.loads(manifest.read_text())["entries"]
+        self.assertIs(entry["deduplicated"], True)
+        self.assertEqual(entry["sha256"], sha256(self.source.read_bytes()).hexdigest())
+        if importlib.util.find_spec("macrofactor_bridge"):
+            from macrofactor_bridge.local_workspace import verified_archives
+            upstream, = verified_archives(self.workspace)
+            self.assertEqual(upstream["sha256"], entry["sha256"])
+
+    def test_retry_rejects_same_size_mismatch_and_symlink(self):
+        archive = self.interrupt_before_manifest()
+        changed = b"!" + self.source.read_bytes()[1:]
+        archive.write_bytes(changed)
+        with self.assertRaises(PublishError):
+            publish(self.workspace, self.source, self.history)
+        self.assertEqual(archive.read_bytes(), changed)
+        archive.unlink()
+        archive.symlink_to(self.source)
+        with self.assertRaises(PublishError):
+            publish(self.workspace, self.source, self.history)
+        self.assertTrue(archive.is_symlink())
+        self.assertEqual(list((self.workspace / "manifests").iterdir()), [])
+
+    def test_retry_keeps_existing_archive_if_manifest_fails_again(self):
+        archive = self.interrupt_before_manifest()
+        error = OSError("manifest unavailable")
+        with self.assertRaises(PublishError) as failure:
+            self.publish_with_manifest_error(error)
+        self.assertIs(failure.exception.__cause__, error)
+        self.assertEqual(archive.read_bytes(), self.source.read_bytes())
+        self.assertEqual(list((self.workspace / "manifests").iterdir()), [])
+
     def test_retry_after_review_failure_reuses_the_committed_archive(self):
         # Publication succeeded, but the local review could not be regenerated.
         with patch("cadence.workout_export.refresh_workouts", side_effect=OSError("interrupted")):
@@ -94,6 +158,7 @@ class WorkoutExportTests(unittest.TestCase):
         self.assertEqual(item["validation"], {"type": "macrofactor_export", "exercise_count": 1,
                                                "first_workout": "2024-03-30",
                                                "last_workout": "2024-03-30", "row_count": 1})
+        self.assertIs(item["deduplicated"], False)
         self.assertEqual(item["sha256"], sha256(self.source.read_bytes()).hexdigest())
         self.assertEqual(archives(self.workspace)[0].digest, item["sha256"])
         if importlib.util.find_spec("macrofactor_bridge"):
@@ -102,14 +167,8 @@ class WorkoutExportTests(unittest.TestCase):
             self.assertEqual(upstream["sha256"], item["sha256"])
 
     def test_failed_manifest_publication_removes_new_copy(self):
-        link = os.link
-        def fail_manifest(src, dst):
-            if dst.name.endswith("ingest.json"):
-                raise OSError("simulated failure")
-            link(src, dst)
-        with patch("cadence.workout_export.os.link", side_effect=fail_manifest):
-            with self.assertRaises(PublishError):
-                publish(self.workspace, self.source, self.history)
+        with self.assertRaises(PublishError):
+            self.publish_with_manifest_error(OSError("simulated failure"))
         self.assertEqual(list((self.workspace / "archive/macrofactor").iterdir()), [])
         self.assertEqual(list((self.workspace / "manifests").iterdir()), [])
 

@@ -39,10 +39,12 @@ Track the remaining release evidence on the pull request. Repeat CI and independ
 
 Close the gap between linking a validated Mac export and publishing its Bridge manifest. Keep both files write-once. Limit this change to the importer, synthetic tests and [archive guide](History.md#workout-bridge-archives).
 
-- [ ] Reproduce interruption between links and retry the same export in `tests/test_workout_export.py`.
-- [ ] Reuse only a regular file matching the validated size and full SHA-256 digest. Reject symlinks and conflicts. Keep an existing file intact if manifest publication fails again.
-- [ ] Verify a single readable manifest, history counts, subsequent retry and cleanup. Check the bundled Mac importer, related native paths, strict suite and documentation.
-- [ ] Document recovery and update the pull request evidence. Keep the live Dashboard preview and merge decision separate.
+- [x] Reproduce interruption between links and retry the same export in `tests/test_workout_export.py`.
+- [x] Reuse only a regular file matching the validated size and full SHA-256 digest. Reject symlinks and conflicts. Keep an existing file intact if manifest publication fails again.
+- [x] Verify a single readable manifest, history counts, subsequent retry and cleanup. Check the bundled Mac importer, related native paths, strict suite and documentation.
+- [x] Document recovery and identify the checks to record on the pull request. Keep the live Dashboard preview and merge decision separate.
+
+A forced exit after the archive link reproduced the interrupted state in the signed Mac bundle with synthetic CSV and XLSX inputs. Two retries reused the same file, published one manifest accepted by Bridge and counted the set once. Record the strict suite, hosted checks and fresh review against the pushed revision.
 
 ## Open questions
 - None.

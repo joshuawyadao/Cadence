@@ -48,6 +48,18 @@ def _regular(path):
     return info
 
 
+def _verify_existing_archive(path, size, digest):
+    """Accept an interrupted publication only after checking the complete file."""
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_size != size:
+        raise PublishError("The archive destination is not a matching regular file.")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        if (not os.path.samestat(info, os.fstat(stream.fileno()))
+                or file_digest(stream, "sha256").hexdigest() != digest):
+            raise PublishError("The existing workout archive does not match the export.")
+    return info
+
+
 def _archive(workspace, source, before, digest, validation):
     """Publish the complete file first, then expose it to both readers via a manifest."""
     now = datetime.now(timezone.utc)
@@ -70,18 +82,29 @@ def _archive(workspace, source, before, digest, validation):
                 if not os.path.samestat(before, os.fstat(original.fileno())):
                     raise InvalidLog("The staged export was replaced.")
                 shutil.copyfileobj(original, copy)
-            metadata.write(json.dumps(payload).encode("utf-8"))
-            for stream in (copy, metadata):
-                stream.flush()
-                os.fsync(stream.fileno())
+            copy.flush()
+            os.fsync(copy.fileno())
             if _digest(Path(copy.name)) != digest or _digest(source) != digest:
                 raise InvalidLog("The staged export changed during publication.")
-            # Hard links create both destinations without ever replacing an existing file.
-            os.link(copy.name, destination)
+            # A crash between links can leave a complete archive without a manifest.
             try:
+                os.link(copy.name, destination)
+            except FileExistsError:
+                archive = _verify_existing_archive(destination, before.st_size, digest)
+                entry["deduplicated"] = True
+            else:
+                archive = os.fstat(copy.fileno())
+            try:
+                metadata.write(json.dumps(payload).encode("utf-8"))
+                metadata.flush()
+                os.fsync(metadata.fileno())
+                current = destination.lstat()
+                if (not os.path.samestat(archive, current) or current.st_size != archive.st_size
+                        or current.st_mtime_ns != archive.st_mtime_ns):
+                    raise PublishError("The workout archive changed during publication.")
                 os.link(metadata.name, manifest)
             except OSError:
-                if destination.lstat().st_ino == os.fstat(copy.fileno()).st_ino:
+                if not entry["deduplicated"] and os.path.samestat(archive, destination.lstat()):
                     destination.unlink()
                 raise
     except OSError as exc:
