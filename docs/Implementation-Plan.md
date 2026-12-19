@@ -1,24 +1,20 @@
 # Plan
 
-Keep paired iPhone reviews tied to the active Mac history by checking cached summaries against a digest stored in that database.
+Build the Phase 4 weekly recap on a separate branch from main using imported history and local preferences while Phase 3 awaits device verification.
 
 ## Scope
-- In: Unchanged sync responses, review generation, automatic upgrades for existing databases, regression coverage and the history guide.
-- Out: Changes to the phone protocol, pairing, HealthKit access, manual file viewing and personal histories.
+- In: Mac and iPhone weekly insights, logged training streaks and bests, related changes with dated evidence, compatible summaries, synthetic checks and guidance.
+- Out: Live exports, scheduling, pairing changes, personal data, coach workbooks, health advice, longer-period reviews and merging into main.
 
 ## Action items
-- [x] Trace how an unchanged request reuses Cadence.json and reproduce a same-week summary swap with two synthetic histories.
-- [x] Add regression cases in tests/test_app_sync.py for a replaced summary and a database without a saved digest.
-- [x] Record a summary digest with the generated review and invalidate it when source data changes.
-- [x] On a mismatch, rebuild from the paired database and send the freshly generated result. Keep valid unchanged syncs free of report writes.
-- [x] Document automatic recovery and the stored digest in docs/History.md.
-- [x] Run targeted Python tests, tools.verify with Bridge, both Swift transfer checks, the Mac build and Git whitespace checks.
-- [x] Prepare the tested changes for PR #3. Track the post-push Codex review, CI Verify and mergeability on [the PR](https://github.com/joshuawyadao/Cadence/pull/3).
-
-## Verification
-- Before the fix, the same-week swap sent 900 synthetic steps in place of 120. The upgrade case also forwarded an added field. Both cases now recover from the paired database. A separate test covers an interrupted manual import.
-- All 47 Python tests passed with Bridge, along with the paired and one-time Swift transfers. The Mac Release build, signature, 11 bundled resources and Git whitespace checks passed.
-- This change affects only the Mac history engine. No personal history or physical devices were used.
+- [x] Check the roadmap, design, status, history and dashboard contracts against main and identify overlap with [Phase 3](https://github.com/joshuawyadao/Cadence/pull/5).
+- [ ] Summarize new weekly bests against earlier imported standard sets matched by exercise, base, reps and reported effort. Test gaps, ties, corrections, dates, partial weeks and cached reviews.
+- [ ] Decode optional bests safely and count consecutive four-day weeks from the full history, keeping older reviews readable.
+- [ ] Reuse pinned takeaway rules for the lead observation and select related changes with sufficient shared coverage. Test missing evidence, markers, unit mismatches, short histories and training alone.
+- [ ] Present a compact recap and inspectable evidence on Mac and iPhone. Keep the existing card comparison separate and avoid causal claims.
+- [ ] Update the README, status, dashboard, history and architecture guides with behavior, privacy boundaries and verification limits.
+- [ ] Run targeted Python tests, strict Python 3.11 verification with the pinned parser, dashboard and sync checks, Mac and iOS Simulator builds and Git checks.
+- [ ] Check overlap with Phase 3 without merging unpublished changes. After its merge, sync confirmed main into this branch, reconcile the combined summary and dashboard, and rerun affected checks before release.
 
 ## Open questions
-- None
+- None.
