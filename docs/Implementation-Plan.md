@@ -22,5 +22,14 @@ The integrated rehearsal passed 86 Python tests with the pinned parser. The macO
 
 Run the strict verifier with the new regression test and use the pull request to track CI Verify and independent review for the current head. Before merge, complete the [Mac export checks](Dashboard.md#export-workouts-from-the-mac) and relevant [paired device checks](HealthSync.md). Synthetic data and navigation preview cannot establish live export accuracy or device delivery. Leave scheduled exports off unless explicitly enabled by the user.
 
+## More menu navigation follow-up
+
+Fix the Mac sidebar transition when the More menu includes a Dashboard settings row. Keep navigation preview read-only and leave export, sync, permissions and scheduling behavior unchanged.
+
+- [ ] Reproduce the rejected settings menu in the export guard tests.
+- [ ] Recognize the complete settings menu and reject ambiguous labels, extra scroll areas and interruptions. Cover restored destinations and the next navigation step.
+- [ ] Check the native export and Bridge paths, build the Mac app and exercise the navigation preview without exporting.
+- [ ] Document the supported layout and fallback, then verify the branch and refresh independent review on the draft pull request.
+
 ## Open questions
 - None.
