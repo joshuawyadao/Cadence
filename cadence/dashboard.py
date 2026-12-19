@@ -5,6 +5,7 @@ import re
 
 from .render import label
 from .review import all_weeks, review
+from .strength import weekly_bests
 
 
 # Order matters. Prefer specific patterns (e.g. wrist curls) over broader ones.
@@ -60,4 +61,5 @@ def snapshot(db, default_review):
         effort = key in ("4", "12")
         data = default_review if key == "12" else review(db, end, weeks, match_effort=effort)
         result.append(period(data, key, effort))
-    return {"version": 1, "periods": result}
+    return {"version": 1, "periods": result,
+            "weekly_bests": [] if result[1]["partial"] else weekly_bests(db, end)}
