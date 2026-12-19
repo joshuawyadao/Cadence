@@ -125,6 +125,17 @@ def _parse_date(value: object) -> date:
     raise ImportError(f"Unsupported workout date: {value!r}")
 
 
+def _has_set_duration_or_distance(row: dict[str, object]) -> bool:
+    # Workout Duration covers the whole session, even on incomplete sets.
+    columns = ("Duration", "Distance short (Yd)", "Distance long (Mi)")
+    try:
+        values = [_parse_decimal(row.get(column)) for column in columns]
+    except ImportError:
+        return False
+    measured = [value for value in values if value is not None]
+    return bool(measured) and all(value.is_finite() and value >= 0 for value in measured)
+
+
 def _record_from_mapping(row_number: int, row: dict[str, object]) -> SetRecord:
     base_weight = _parse_decimal(row.get(BASE_HEADER))
     if base_weight is not None and not base_weight.is_finite():
@@ -142,6 +153,7 @@ def _record_from_mapping(row_number: int, row: dict[str, object]) -> SetRecord:
             row.get("Workout Duration")
         ),
         base_weight=base_weight,
+        has_set_duration_or_distance=_has_set_duration_or_distance(row),
     )
 
 

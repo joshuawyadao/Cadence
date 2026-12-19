@@ -16,16 +16,18 @@ HEADER = "Date,Workout,Exercise,Set Type,Weight (lbs),Reps,RIR,Exercise Base Wei
 ROW = "2024-03-30,Day A,Squat,Standard Set,100,5,1,45\n"
 
 
-def workbook(path: Path, headers: list[str], values: list[str]) -> None:
+def workbook(path: Path, headers: list[str], values: list[str], *extra_rows: list[str]) -> None:
     main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
     relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     package = "http://schemas.openxmlformats.org/package/2006/relationships"
     def cells(row, data):
         return "".join(f'<c r="{chr(65 + i)}{row}" t="inlineStr"><is><t>{escape(v)}</t></is></c>'
                        for i, v in enumerate(data))
+    rows = "".join(f'<row r="{i}">{cells(i, row)}</row>'
+                   for i, row in enumerate((values, *extra_rows), start=2))
     sheet = (f'<worksheet xmlns="{main}"><sheetData>'
              f'<row r="1">{cells(1, headers)}</row>'
-             f'<row r="2">{cells(2, values)}</row>'
+             f'{rows}'
              f'</sheetData></worksheet>')
     with ZipFile(path, "w") as archive:
         archive.writestr("xl/workbook.xml", f'<workbook xmlns="{main}" xmlns:r="{relationships}">'

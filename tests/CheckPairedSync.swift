@@ -47,9 +47,10 @@ private actor TestEngine {
     func exportWorkouts(on date: String) throws {
         let workspace = home.appending(path: "Workout Bridge/local-data")
         let log = home.appending(path: "Workout Log.csv")
-        let row = "\(date),Synthetic,Squat,Standard Set,100,5,1,45\n"
-        try Data(("Date,Workout,Exercise,Set Type,Weight (lb),Reps,RIR,Exercise Base Weight (lb)\n" +
-                  row + row).utf8).write(to: log)
+        let row = "\(date),Synthetic,Squat,Standard Set,100,5,1,45,\n"
+        let hold = "\(date),Synthetic,Hold,Standard Set,,,,,30\n"
+        try Data(("Date,Workout,Exercise,Set Type,Weight (lb),Reps,RIR,Exercise Base Weight (lb),Duration\n" +
+                  row + hold + row).utf8).write(to: log)
         let request = try JSONEncoder().encode(["workspace": workspace.path, "file": log.path])
         // A paired client cannot turn a HealthKit request into a local file operation.
         let disallowed = try? run(request)

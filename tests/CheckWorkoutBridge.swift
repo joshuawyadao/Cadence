@@ -100,6 +100,7 @@ struct CheckWorkoutBridge {
         await first.exportWorkouts()
         first.setWeekly(true)
         precondition(!first.schedule.weekly && first.schedule.issue != nil && calls == 1)
+        precondition(first.schedule.issue?.contains("reps, duration or distance") == true)
         fail = false
         overlap = {
             precondition(first.exporting)

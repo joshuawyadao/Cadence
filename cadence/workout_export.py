@@ -140,9 +140,14 @@ def publish(workspace: Path, source: Path, folder: Path):
         records = parsed.records
         for record in records:
             set_values(record)  # Reject nonfinite values before writing anything to Bridge.
-            if not record.exercise or not record.set_type or record.reps is None or record.reps < 0:
+            if not record.exercise or not record.set_type:
                 raise InvalidLog("The workout log contains an incomplete set.")
-        completed = [r.workout_date for r in records if r.reps > 0]
+            if record.reps is None and not record.has_set_duration_or_distance:
+                raise InvalidLog("The workout log contains an unmeasured set.")
+            if record.reps is not None and record.reps < 0:
+                raise InvalidLog("The workout log contains negative reps.")
+        # Archive the full log. Match Bridge's positive-rep rule for the review.
+        completed = [r.workout_date for r in records if r.reps is not None and r.reps > 0]
         if not completed:
             raise InvalidLog("The workout log has no completed sets.")
         first = min(r.workout_date for r in records)

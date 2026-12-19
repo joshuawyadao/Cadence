@@ -125,6 +125,47 @@ class WorkoutExportTests(unittest.TestCase):
         result = publish(self.workspace, self.source, self.history)
         self.assertEqual((result["sets"], result["exportLatest"]), (1, "2024-03-30"))
 
+    def test_mixed_workout_keeps_measured_rows_without_counting_them_as_reps(self):
+        header = HEADER.strip() + ",Duration,Distance short (Yd),Distance long (Mi)"
+        rows = [ROW.strip() + ",,,",
+                "2024-03-31,B,Hold,Standard Set,,,,,30,,",
+                "2024-03-31,B,Hold,Standard Set,,,,,0,,",
+                "2024-04-01,C,Carry,Standard Set,50,,,,,20,",
+                "2024-04-02,D,Walk,Standard Set,,,,,,,0.5"]
+        self.source.write_text("\n".join([header, *rows]) + "\n")
+        result = publish(self.workspace, self.source, self.history)
+        self.assertEqual((result["sets"], result["days"], result["exportLatest"]), (1, 1, "2024-03-30"))
+        archive, = archives(self.workspace)
+        self.assertEqual((archive.count, archive.last.isoformat()), (5, "2024-04-02"))
+        self.assertEqual(archive.path.read_bytes(), self.source.read_bytes())
+        retry = publish(self.workspace, self.source, self.history)
+        self.assertEqual((retry["exports"], retry["sets"]), (1, 1))
+
+    def test_timed_xlsx_preserves_repeated_strength_sets(self):
+        sheet = self.source.with_suffix(".xlsx")
+        lift = ROW.strip().split(",") + [""]
+        hold = ["2024-04-01", "B", "Hold", "Standard Set", "", "", "", "", "15"]
+        workbook(sheet, HEADER.strip().split(",") + ["Duration"], lift, hold, lift)
+        result = publish(self.workspace, sheet, self.history)
+        self.assertEqual((result["sets"], result["exportLatest"]), (2, "2024-03-30"))
+        self.assertEqual(archives(self.workspace)[0].count, 3)
+
+    def test_blank_reps_require_valid_set_measurement_and_a_completed_lift(self):
+        header = HEADER.strip() + ",Workout Duration,Duration,Distance short (Yd)\n"
+        lift = ROW.strip() + ",600,,\n"
+        hold = "2024-04-01,B,Hold,Standard Set,,,,,600,"
+        for measures in (",", "-5,", ",NaN", "bad,", "30,-2", ",Infinity"):
+            with self.subTest(measures=measures), self.assertRaises(InvalidLog):
+                self.source.write_text(header + lift + hold + measures + "\n")
+                publish(self.workspace, self.source, self.history)
+        for rows in (hold, lift + hold.replace("Hold", ""), lift + hold.replace("Standard Set", ""),
+                     lift + hold.replace("2024", "2099"), lift + hold.replace(",,,,,", ",,-1,,,")):
+            with self.subTest(rows=rows), self.assertRaises(InvalidLog):
+                self.source.write_text(header + rows + "30,\n")
+                publish(self.workspace, self.source, self.history)
+        self.assertFalse(list((self.workspace / "manifests").iterdir()))
+        self.assertFalse(list((self.workspace / "archive/macrofactor").iterdir()))
+
     def test_rejects_bad_inputs_before_publication(self):
         for content in ("", HEADER, HEADER + ROW + "bad,row\n",
                         HEADER + ROW + "2024-03-31,",

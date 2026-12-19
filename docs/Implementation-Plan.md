@@ -55,12 +55,16 @@ Identify what prevents a full workout log from passing validation. Keep the prev
 - Out: Changes to saved data, permissions, scheduling, the workbook and the independent Bridge parser.
 
 ### Action items
-- [ ] Reproduce the rejection privately with publication disabled. Report only diagnostic categories.
-- [ ] Isolate the cause in an invented fixture in `tests/test_workout_export.py` and reproduce the failure.
-- [ ] Correct the handoff while preserving unit, date, completeness, archive and duplicate checks.
-- [ ] Check neighboring failure cases and verify the review totals using synthetic inputs.
-- [ ] Update the archive guide and any affected [setup instructions](Dashboard.md#export-workouts-from-the-mac).
-- [ ] Run the focused Python tests, repository verification and Mac build. Check the bundled importer without publishing personal data.
+- [x] Reproduce the rejection privately with synthetic data and no access to personal storage. Report only diagnostic categories.
+- [x] Isolate the cause in an invented fixture in `tests/test_workout_export.py` and reproduce the failure.
+- [x] Correct the handoff while preserving unit, date, completeness, archive and duplicate checks.
+- [x] Check neighboring failure cases and verify the review totals using synthetic inputs.
+- [x] Update the archive guide and any affected [setup instructions](Dashboard.md#export-workouts-from-the-mac).
+- [x] Run the focused Python tests, repository verification and Mac build. Check the bundled importer without publishing personal data.
+
+The original Mac bundle rejected a synthetic two-row log with a timed hold and a completed lift. The updated bundle accepted the same log, preserved both rows and counted only the lift. Empty and malformed measurements still failed before publication. The strict suite passed 93 tests with no skips. The native export guards, Workout Bridge and synthetic paired sync passed. The Mac Release signature and bundled parser were verified.
+
+A fresh All Time export from the signed-in app remains a manual check on an unlocked Mac. Confirm the latest completed workout before enabling weekly automation.
 
 ## Open questions
 - None.

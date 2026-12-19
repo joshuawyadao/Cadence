@@ -290,7 +290,7 @@ final class WorkoutBridge: ObservableObject {
         } catch let error as ExportFailure {
             schedule.issue = error.localizedDescription
         } catch HistoryEngine.Failure.invalidLog {
-            schedule.issue = "Export only the workout log in pounds. Check for complete sets and valid dates."
+            schedule.issue = "Use the workout log in pounds with valid dates and at least one completed rep. Check each set for reps, duration or distance."
         } catch HistoryEngine.Failure.publishFailed {
             schedule.issue = "Couldn’t save the archive. Check that Cadence can write to the Bridge folder."
         } catch HistoryEngine.Failure.invalidArchive, HistoryEngine.Failure.workspace {

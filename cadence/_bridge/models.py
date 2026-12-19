@@ -18,6 +18,7 @@ class SetRecord:
     workout_duration_seconds: Decimal | None = None
     source_file: str = ""
     base_weight: Decimal | None = None
+    has_set_duration_or_distance: bool = False
 
 
 @dataclass(frozen=True)
