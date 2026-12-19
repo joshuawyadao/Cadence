@@ -46,5 +46,21 @@ Close the gap between linking a validated Mac export and publishing its Bridge m
 
 A forced exit after the archive link reproduced the interrupted state in the signed Mac bundle with synthetic CSV and XLSX inputs. Two retries reused the same file, published one manifest accepted by Bridge and counted the set once. Record the strict suite, hosted checks and fresh review against the pushed revision.
 
+## Diagnose All Time workout exports
+
+Identify what prevents a full workout log from passing validation. Keep the previous archive recovery work intact.
+
+### Scope
+- In: The Mac workout handoff, relevant synthetic tests and the [archive guide](History.md#workout-bridge-archives).
+- Out: Changes to saved data, permissions, scheduling, the workbook and the independent Bridge parser.
+
+### Action items
+- [ ] Reproduce the rejection privately with publication disabled. Report only diagnostic categories.
+- [ ] Isolate the cause in an invented fixture in `tests/test_workout_export.py` and reproduce the failure.
+- [ ] Correct the handoff while preserving unit, date, completeness, archive and duplicate checks.
+- [ ] Check neighboring failure cases and verify the review totals using synthetic inputs.
+- [ ] Update the archive guide and any affected [setup instructions](Dashboard.md#export-workouts-from-the-mac).
+- [ ] Run the focused Python tests, repository verification and Mac build. Check the bundled importer without publishing personal data.
+
 ## Open questions
 - None.
