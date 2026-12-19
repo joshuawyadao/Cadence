@@ -24,6 +24,8 @@ If you only used Terminal transfers, those codes were disposable. Use the in-app
 - **Last sync** is the last successful exchange. The review ends on the most recent Saturday, inclusive. Later days appear in the next review. If you opened a file manually, return to **Open synced review** on iPhone or press **⌘R** on Mac to see the current review.
 - The initial read starts on the Sunday 26 weeks before the current week in the phone’s time zone. Further reads keep that lower bound and track changes separately for each measure. For older records, other Apple measures, workouts and nutrition, use [file imports](History.md).
 
+[Data sources](Dashboard.md#data-sources) flags a paired sync delayed by at least 48 hours when a previous success is known. The Mac tracks successful exchanges in the current session. The phone can restore its last sync from the offline review. An exchange with no new samples updates the sync time while preserving the record and import dates. Check the panel on the affected device for connection errors or unavailable background updates.
+
 ## Disconnect or troubleshoot
 
 Choose **Disconnect iPhone** on Mac or **Disconnect Mac** on iPhone to stop sync. Each deletes its own pairing key. Disconnect on both devices before pairing again. The phone also stops Health observers and removes the saved review. It retains query progress for the same history. Your Mac database and reports remain intact. You can change the login item separately.

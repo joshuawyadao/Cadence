@@ -20,6 +20,8 @@ On Mac, open **MacroFactor** to [connect a MacroFactor Workout Bridge workspace]
 
 The app starts with weight, steps, sleep and resting heart rate. Choose **Customize** to pin different measures, change their order or set personal targets. Each chart keeps its color. Select the status below it to set a minimum, maximum or range for the displayed average.
 
+Expand [**Data sources**](docs/Dashboard.md#data-sources) below the header to see the latest records, import times and sync warnings. The weekly charts still end on Saturday.
+
 Open the weekly takeaway to inspect its dates and source. The cards compare the most recent six weeks with the previous six by default.
 
 Mark a cut or deload on the charts with **Week markers**. Expand **Activity, nutrition & recovery** for estimated expenditure, calories, protein and other available measures. The strength section compares loads at matched reps and effort.
@@ -32,7 +34,7 @@ Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the 
 | --- | --- |
 | 1 · Historical data | Read local Apple Health and MacroFactor exports on Mac, identify gaps and duplicates, and verify a 12-week comparison. |
 | 2 · Dashboard | Explore trends and matched lifts in light and dark layouts on Mac and iPhone. |
-| 3 · Automation | Paired HealthKit updates, offline iPhone reviews and validated Workout Bridge archives are available. The Mac can export workouts on demand or on an opt-in Saturday schedule while Cadence is running. Nutrition automation, configurable scheduling and stale-data warnings are planned. |
+| 3 · Automation | Paired HealthKit updates, offline iPhone reviews and validated Workout Bridge archives are available. The Mac can export workouts on demand or on an opt-in Saturday schedule while Cadence is running. The dashboard flags old records and sync problems. Nutrition automation and configurable scheduling are planned. |
 | 4 · Insights | Put weekly changes in context with training milestones and related trends. |
 | 5 · Reviews | Look back over months, quarters, half-years and years. |
 

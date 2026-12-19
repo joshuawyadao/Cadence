@@ -39,6 +39,8 @@ An unchanged sync keeps the current revision. Before sending a cached summary to
 
 Save any past review you want to keep in a separate private location. Quit Cadence on the Mac before making a backup or running a manual import to avoid overlapping updates. Reopen it afterward to resume sync.
 
+[Data sources](Dashboard.md#data-sources) uses the newest stored day across the full history of each source, even for an earlier review. Apple Health combines XML with HealthKit corrections and deletions. Workout dates require a positive rep count. A repeated import of unchanged data leaves the import time intact.
+
 ## Export checklist
 
 | File | What Cadence uses |

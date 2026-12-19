@@ -52,6 +52,22 @@ For a manual transfer, use **Choose summary** to open a copy of Cadence.json in 
 
 The summary contains personal information, including dates, source labels, weekly averages, training counts, exercise names and matched loads. Keep it outside Git alongside the private database and HTML review. The app has no built-in sample history. An unreadable or incompatible file leaves the previous review intact. The private summary is generated with account-only permissions on the Mac. Protect any additional copies you make.
 
+## Data sources
+
+Expand **Data sources** below the dashboard header. Each row shows the latest record across your imported history and when the Mac last imported changes. A source date can fall after the Saturday shown on the charts. Changing the chart range leaves these dates alone. One recent reading does not guarantee complete coverage of every measure.
+
+| Source | When Cadence flags older records | What to check |
+| --- | --- | --- |
+| Apple Health | Two or more calendar days | Open **Apple Health sync**. Check read access on iPhone and keep both devices on the same Wi-Fi. |
+| MacroFactor Nutrition | More than seven calendar days | [Import an updated workbook](History.md#run-a-review) on the Mac. |
+| MacroFactor Workouts | More than seven calendar days since a positive-rep set | Rest weeks are fine. For missing sessions, open **Workout setup** on Mac and check the latest successful export. |
+
+A checkmark means the latest record is recent. A clock flags a gap or a future date. A triangle points to a sync or setup problem. Expand the row for the reason and next step. **No records** is neutral for an unused source. **Unknown** means the review lacks source dates. New imports or syncs upgrade older local reviews.
+
+**Last sync** tracks a successful device exchange. **Bridge checked** tracks a successful archive check. A recent check can coexist with a failed or overdue export. On Mac, the panel flags a paused weekly schedule or a weekly export that has gone eight days without a success. The panel never starts an export or changes a schedule.
+
+A live review is behind when another Saturday has arrived. **Saved review** identifies a manually opened file. Its dates age against the viewing device’s local calendar, with live connection warnings and actions hidden. Return to the latest local review with **⌘R** on Mac or **Open synced review** on iPhone.
+
 ## Reading a review
 
 Before displaying a review, Cadence checks that each measure’s logged dates are unique, fall within the period and match the day counts for each week and comparison period. It rejects comparisons without enough weekly evidence. If these checks fail, the previous review stays open.

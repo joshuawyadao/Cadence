@@ -23,6 +23,12 @@ flowchart LR
 
 The `cadence` package reads Apple Health XML, nutrition workbooks, and validated workout CSV data. `cadence/__main__.py` coordinates manual imports and report generation. `cadence/store.py` stores source snapshots and normalized observations in SQLite. `cadence/review.py` builds date ranges and evidence. `cadence/dashboard.py` produces the versioned summary that the apps read. `cadence/render.py` creates the offline HTML review. The [history guide](History.md#what-happens-on-import) is the contract for replacement imports, duplicate handling, source selection, missing days, and comparison thresholds.
 
+### Source freshness
+
+The version 1 summary includes an optional `sources` object for `apple`, `nutrition` and `workouts`. Each entry carries a nullable `latest` calendar day and `imported_at` UTC Unix timestamp in seconds. The writer uses full effective sample coverage, completed workout dates and the latest changed import per family. The paired and Bridge refresh paths rebuild earlier verified caches once. Existing files still decode without this field.
+
+[SourceFreshness.swift](../Dashboard/SourceFreshness.swift) compares record days against the viewer’s local date, independent of the chart range. [SourceStatusView.swift](../Dashboard/SourceStatusView.swift) renders the status and routes to existing setup sheets. Device failures, Bridge checks and schedule state remain local. The panel only reads status.
+
 ### Workout Bridge on the Mac
 
 The [history store](../cadence/store.py) binds the per-date sources in `bridge_days` to one workout snapshot in `bridge_snapshot`. Before replacing a conflicting date, the importer checks that snapshot against the current workout entry in `files` and checks the source archive is still present. Snapshot, dates and sets change in the same SQLite transaction. See [CAD-007](Decisions.md#workout-ownership-across-versions).
