@@ -17,6 +17,7 @@ final class WorkoutBridge: ObservableObject {
     @Published private(set) var problem: String?
     @Published private(set) var refreshed = 0
     @Published private(set) var schedule = ExportSchedule(workspace: "")
+    @Published private(set) var waitingForUnlock = false
     @Published private(set) var exporting = false
     @Published private(set) var navigating = false
     @Published private(set) var navigationIssue: String?
@@ -164,6 +165,7 @@ final class WorkoutBridge: ObservableObject {
         timer = nil
         if schedule.workspace != candidate.path {
             schedule = ExportSchedule(workspace: candidate.path)
+            waitingForUnlock = false
             exportLatest = nil
             defaults.removeObject(forKey: Self.exportPreference)
         }
@@ -172,7 +174,7 @@ final class WorkoutBridge: ObservableObject {
         workspace = candidate
         defaults.set(candidate.path, forKey: Self.preference)
         result = initial
-        lastCheck = initial == nil ? nil : Date()
+        lastCheck = initial == nil ? nil : now()
         problem = initial == nil ? "No workouts yet. Test a MacroFactor export here or archive a log in Workout Bridge." : nil
         if initial != nil { refreshed += 1 }
         generation += 1
@@ -190,7 +192,7 @@ final class WorkoutBridge: ObservableObject {
             let shouldReload = next.changed || lastCheck == nil || problem != nil
             result = next
             emptyWorkspace = false
-            lastCheck = Date()
+            lastCheck = now()
             problem = nil
             if shouldReload { refreshed += 1 }
         } catch {
@@ -213,6 +215,7 @@ final class WorkoutBridge: ObservableObject {
 
     func checkSetup() {
         setup = readSetup()
+        if !setup.ready || setup.companionScheduled { waitingForUnlock = false }
     }
 
     private func clearNavigation() {
@@ -240,36 +243,53 @@ final class WorkoutBridge: ObservableObject {
     }
 
     func setWeekly(_ enabled: Bool) {
-        guard let workspace, schedule.workspace == workspace.path, !exporting, !navigating else { return }
+        guard let workspace, schedule.workspace == workspace.path, !exporting, !navigating,
+              enabled != schedule.weekly else { return }
         checkSetup()
         if enabled {
             guard problem == nil, schedule.lastSuccess != nil, schedule.issue == nil, setup.ready, !setup.companionScheduled else { return }
         }
         schedule.weekly = enabled
+        schedule.weeklySince = enabled ? now() : nil
+        waitingForUnlock = false
         saveSchedule()
     }
 
     func automaticCheck() async {
+        guard workspace != nil, !working, !navigating, !Task.isCancelled else { return }
+        if schedule.weekly && schedule.weeklySince == nil {
+            schedule.startCatchUpIfNeeded(at: now())
+            saveSchedule()
+        }
         await check()
-        if schedule.weekly && !working && !navigating { checkSetup() }
-        guard !Task.isCancelled, !working, problem == nil, schedule.due(at: now()) else { return }
+        guard !Task.isCancelled, !working, !navigating, schedule.weekly else { return }
         await exportWorkouts(scheduled: true)
     }
 
     func exportWorkouts(scheduled: Bool = false) async {
         guard let workspace, schedule.workspace == workspace.path, !working else { return }
         checkSetup()
-        guard canTest else { return }
-        // A locked session or a missing prerequisite can recover inside the window.
+        let start = now()
         if scheduled {
-            guard schedule.due(at: now()), !setup.companionScheduled, sessionAvailable() else { return }
+            guard problem == nil, canTest, !setup.companionScheduled, schedule.due(at: start) else {
+                waitingForUnlock = false
+                return
+            }
+            // A locked or sleeping desktop has not consumed the weekly attempt.
+            guard sessionAvailable() else {
+                waitingForUnlock = true
+                return
+            }
+        } else {
+            guard canTest else { return }
         }
+        waitingForUnlock = false
         clearNavigation()
         working = true
         exporting = true
         // Record the attempt before activating another app. Failed exports require a
         // manual retry so a changed control cannot repeatedly steal focus.
-        schedule.lastAttempt = now()
+        schedule.lastAttempt = start
         schedule.issue = nil
         saveSchedule()
         defer {
@@ -308,6 +328,7 @@ final class WorkoutBridge: ObservableObject {
         guard !working, !navigating else { return }
         clearNavigation()
         schedule = ExportSchedule(workspace: "")
+        waitingForUnlock = false
         exportLatest = nil
         defaults.removeObject(forKey: Self.exportPreference)
         generation += 1
@@ -449,7 +470,8 @@ struct WorkoutBridgeView: View {
                 syncActions.disabled(bridge.navigating)
             }
             if connected {
-                if let issue = bridge.schedule.issue, bridge.navigationIssue == nil, !bridge.exportScreenReady {
+                if let issue = bridge.schedule.issue, bridge.navigationIssue == nil, !bridge.exportScreenReady,
+                   !bridge.waitingForUnlock {
                     // A previous release stored the manual-export advice as the last error.
                     if issue.hasPrefix("MacroFactor stopped at More.") || issue.hasPrefix("Open More in the Workouts sidebar") {
                         warning("The last export stopped at More. Retry from Dashboard with screen access or click More in Workouts.")
@@ -582,14 +604,19 @@ struct WorkoutBridgeView: View {
             .confirmationDialog("Have you checked the exported workouts?", isPresented: $confirmSchedule) {
                 Button("Enable Saturday exports") { bridge.setWeekly(true) }
             } message: {
-                Text("Confirm that the workout date and range match MacroFactor. Cadence will bring Workouts to the front each Saturday morning.")
+                Text("Check the workout date and range. Cadence brings Workouts to the front at 8 AM on Saturdays or after you unlock your Mac, even days later.")
             }
             if bridge.setup.companionScheduled {
                 warning("Turn off weekly sync in Workout Sync before using Saturday exports in Cadence.")
             } else if bridge.schedule.weekly && (!bridge.setup.ready || bridge.problem != nil) {
                 warning("Saturday exports are paused. Check the setup above.")
+            } else if bridge.waitingForUnlock {
+                Label("Waiting for Mac to unlock", systemImage: "clock")
+                    .font(.callout.weight(.medium))
+                Text("Cadence will open Workouts on its next check after you unlock your Mac.")
+                    .font(.footnote).foregroundStyle(.secondary)
             } else {
-                Text("Keep Cadence running and the Mac awake and unlocked. Cadence opens the export screen each Saturday. If More cannot be identified, allow screen access or click More before retrying.")
+                Text("If your Mac is locked or asleep, Cadence catches up once after you unlock it. If Cadence was closed, it checks when you reopen it.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

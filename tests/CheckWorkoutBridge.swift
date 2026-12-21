@@ -132,9 +132,11 @@ struct CheckWorkoutBridge {
         now = local(19, 8)
         unlocked = false
         await restored.automaticCheck()
+        precondition(restored.waitingForUnlock && restored.schedule.lastAttempt == local(18, 9))
         unlocked = true
         setup.companionScheduled = true
         await restored.automaticCheck()
+        precondition(!restored.waitingForUnlock)
         setup.companionScheduled = false
         setup.accessibility = false
         await restored.automaticCheck()
@@ -145,8 +147,9 @@ struct CheckWorkoutBridge {
         await restored.automaticCheck()
         precondition(calls == 3 && restored.schedule.issue != nil)
         let retry = controller()
+        now = local(22, 14)
         await retry.automaticCheck()
-        precondition(calls == 3 && retry.schedule.issue != nil, "A failed run cannot relaunch on every check")
+        precondition(calls == 3 && retry.schedule.issue != nil, "A failed run cannot relaunch later in the week")
         fail = false
         await retry.exportWorkouts()
         await retry.automaticCheck()
@@ -158,6 +161,8 @@ struct CheckWorkoutBridge {
         let next = controller()
         now = local(26, 12)
         precondition(!ExportSchedule(workspace: folder.path, weekly: true, lastSuccess: local(19, 8)).due(at: now))
+        await next.automaticCheck()
+        precondition(calls == 5, "The morning export covers the entire week")
         next.setWeekly(false)
         precondition(!controller().schedule.weekly)
         next.setWeekly(true)
@@ -167,6 +172,126 @@ struct CheckWorkoutBridge {
         precondition(controller().workspace == nil && defaults.data(forKey: "workoutBridgeExports") == nil)
         first.disconnect()
         print("Verified setup, test gate, schedule window, pause, relaunch, retry, overlap and workspace isolation.")
+    }
+
+    static func checkCatchUp(folder: URL, defaults: UserDefaults, valid: WorkoutResult) async throws {
+        let calendar = Calendar(identifier: .gregorian)
+        func local(_ day: Int, _ hour: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
+        }
+        let path = folder.path
+        var now = local(5, 9) // First check after an upgrade, during the old Saturday window.
+        var unlocked = false
+        var calls = 0
+        var ready = true
+        func restored() -> WorkoutBridge {
+            WorkoutBridge(defaults: defaults, sleep: { _ in throw CancellationError() }, now: { now }, setup: {
+                ExportSetup(installed: true, accessibility: ready, companionScheduled: false)
+            }, sessionAvailable: { unlocked }, exporter: { workspace in
+                precondition(unlocked && ready && workspace.path == path)
+                calls += 1
+                var result = valid
+                result.exportLatest = result.latest
+                return result
+            }, refresh: { _ in valid })
+        }
+
+        let prior = local(4, 12)
+        let legacy = ExportSchedule(workspace: path, weekly: true, lastAttempt: prior, lastSuccess: prior)
+        defaults.set(path, forKey: "workoutBridgeWorkspace")
+        defaults.set(try JSONEncoder().encode(legacy), forKey: "workoutBridgeExports")
+        let locked = restored()
+        await locked.automaticCheck()
+        now = local(5, 15)
+        await locked.automaticCheck()
+        precondition(locked.waitingForUnlock && calls == 0 && locked.schedule.lastAttempt == prior)
+        try render(locked, name: "waiting-for-unlock")
+
+        now = local(8, 10)
+        let next = restored()
+        await next.automaticCheck()
+        precondition(next.waitingForUnlock && next.schedule.lastSuccess == prior)
+        ready = false
+        unlocked = true
+        await next.automaticCheck()
+        precondition(!next.waitingForUnlock && calls == 0)
+        ready = true
+        let before = next.refreshed
+        await next.automaticCheck()
+        precondition(!next.waitingForUnlock && next.refreshed == before + 1 && next.schedule.lastSuccess == now)
+        await next.automaticCheck()
+        await restored().automaticCheck()
+        precondition(calls == 1, "One catch-up survives relaunch without a second attempt")
+
+        // The app missed two entire Saturdays and has no stored lock observation.
+        now = local(21, 16)
+        let reopened = restored()
+        reopened.launch()
+        for _ in 0..<200 where reopened.schedule.lastSuccess != now {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        precondition(calls == 2 && reopened.schedule.lastSuccess == now, "Launch covers multiple missed weeks")
+        await reopened.automaticCheck()
+        precondition(calls == 2)
+        now = local(26, 8)
+        unlocked = false
+        await reopened.automaticCheck()
+        precondition(reopened.waitingForUnlock)
+        reopened.setWeekly(false)
+        precondition(!reopened.waitingForUnlock && reopened.schedule.weeklySince == nil)
+        now = local(27, 11)
+        unlocked = true
+        let optedOut = restored()
+        await optedOut.automaticCheck()
+        optedOut.setWeekly(true)
+        await restored().automaticCheck()
+        precondition(calls == 2, "Re-enabling cannot resurrect an earlier Saturday")
+
+        now = calendar.date(byAdding: .day, value: 7, to: now)!
+        unlocked = false
+        await optedOut.automaticCheck()
+        precondition(optedOut.waitingForUnlock)
+        unlocked = true
+        await optedOut.exportWorkouts()
+        await restored().automaticCheck()
+        precondition(!optedOut.waitingForUnlock && calls == 3, "A manual run settles the pending export")
+        now = calendar.date(byAdding: .day, value: 7, to: now)!
+        unlocked = false
+        await optedOut.automaticCheck()
+        precondition(optedOut.waitingForUnlock)
+        optedOut.disconnect()
+        unlocked = true
+        await restored().automaticCheck()
+        precondition(!optedOut.waitingForUnlock && calls == 3)
+        print("Verified deferred exports, migration, relaunch, catch-up, cancellation and manual completion.")
+    }
+
+    static func checkLocalSaturdays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let iso = ISO8601DateFormatter()
+        for (friday, saturday, monday) in [
+            ("2026-03-06T22:00:00Z", "2026-03-07T16:00:00Z", "2026-03-09T16:00:00Z"),
+            ("2026-10-30T22:00:00Z", "2026-10-31T15:00:00Z", "2026-11-02T16:00:00Z")
+        ] {
+            let enabled = iso.date(from: friday)!
+            let start = iso.date(from: saturday)!
+            let late = iso.date(from: monday)!
+            var schedule = ExportSchedule(workspace: "example", weekly: true, lastSuccess: enabled)
+            var upgrade = schedule
+            upgrade.startCatchUpIfNeeded(at: late, calendar: calendar)
+            precondition(!upgrade.due(at: late, calendar: calendar), "No backlog from before upgrade")
+            schedule.weeklySince = enabled
+            precondition(!schedule.due(at: start.addingTimeInterval(-1), calendar: calendar))
+            precondition(schedule.due(at: start, calendar: calendar))
+            precondition(schedule.due(at: late, calendar: calendar))
+            schedule.lastAttempt = start.addingTimeInterval(-60)
+            precondition(!schedule.due(at: late, calendar: calendar), "Early Saturday run covers that weekend")
+            let next = calendar.date(byAdding: .day, value: 7, to: start)!
+            precondition(!schedule.due(at: next.addingTimeInterval(-1), calendar: calendar))
+            precondition(schedule.due(at: next, calendar: calendar))
+        }
+        print("Verified 8 AM local time across the spring and autumn clock changes.")
     }
 
     static func checkGuidedSetup(in root: URL, defaults: UserDefaults, valid: WorkoutResult) async throws {
@@ -400,6 +525,8 @@ struct CheckWorkoutBridge {
         invalid.disconnect()
         controller.disconnect()
         try await checkSchedule(folder: folder, defaults: defaults, valid: valid)
+        try await checkCatchUp(folder: folder, defaults: defaults, valid: valid)
+        checkLocalSaturdays()
         print("Verified connection, automatic retries, restore, no-op refresh, empty archive and disconnect.")
     }
 }

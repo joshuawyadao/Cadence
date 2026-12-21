@@ -73,6 +73,7 @@ struct DashboardWindow: View {
             status.exportProblem = bridge.schedule.issue
             status.weekly = bridge.schedule.weekly
             status.paused = !bridge.setup.ready || bridge.setup.companionScheduled
+            status.waitingForUnlock = bridge.waitingForUnlock
         }
         return status
         #endif

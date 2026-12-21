@@ -35,6 +35,7 @@ struct SyncActivity {
     var exportProblem: String?
     var weekly = false
     var paused = false
+    var waitingForUnlock = false
 
     func warning(for source: DataSource, now: Date) -> SourceWarning? {
         switch source {
@@ -48,10 +49,13 @@ struct SyncActivity {
             }
         case .workouts:
             if let bridgeProblem { return SourceWarning("Check Bridge", bridgeProblem) }
-            if let exportProblem { return SourceWarning("Export failed", exportProblem) }
             if weekly && paused {
                 return SourceWarning("Exports paused", "Check Workouts, Accessibility and any other export schedule on your Mac.")
             }
+            if weekly && waitingForUnlock {
+                return SourceWarning("Waiting for Mac to unlock", "Cadence will open Workouts on its next check after you unlock your Mac.")
+            }
+            if let exportProblem { return SourceWarning("Export failed", exportProblem) }
             if weekly, let lastExport, now.timeIntervalSince(lastExport) >= 8 * 86400 {
                 return SourceWarning("Export overdue", "The last weekly export was over a week ago. Check the setup and choose Export now.")
             }

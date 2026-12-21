@@ -38,11 +38,26 @@ struct ExportSchedule: Codable {
     var lastAttempt: Date?
     var lastSuccess: Date?
     var issue: String?
+    var weeklySince: Date?
+
+    // Older preferences only authorized the Saturday morning window. Start
+    // tracking missed weeks on upgrade without queuing a historical export.
+    mutating func startCatchUpIfNeeded(at date: Date, calendar: Calendar = .current) {
+        guard weekly, weeklySince == nil else { return }
+        weeklySince = calendar.component(.hour, from: date) < 12 ? calendar.startOfDay(for: date) : date
+    }
 
     func due(at date: Date, calendar: Calendar = .current) -> Bool {
-        guard weekly, lastSuccess != nil, calendar.component(.weekday, from: date) == 7,
-              (8..<12).contains(calendar.component(.hour, from: date)) else { return false }
-        return lastAttempt.map { !calendar.isDate($0, inSameDayAs: date) } ?? true
+        guard weekly, let weeklySince, let lastSuccess else { return false }
+        // Sunday is 1 and Saturday is 7. Before 8 AM Saturday the previous
+        // Saturday is still the latest slot. Use calendar days across DST.
+        let weekday = calendar.component(.weekday, from: date)
+        let daysBack = weekday == 7 && calendar.component(.hour, from: date) >= 8 ? 0 : weekday
+        guard let saturday = calendar.date(byAdding: .day, value: -daysBack, to: date),
+              let slot = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: saturday),
+              weeklySince <= slot else { return false }
+        // An early Saturday manual export also covers that day's run.
+        return max(lastAttempt ?? lastSuccess, lastSuccess) < calendar.startOfDay(for: slot)
     }
 }
 

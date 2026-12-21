@@ -8,10 +8,10 @@ Let an opted-in Mac catch up on a missed Saturday workout export when the deskto
 
 ## Action items
 - [x] Trace the Saturday window, activation checks, workspace preferences and existing test and opt-in gates.
-- [ ] Derive the latest due Saturday at 8 AM local time and persist a start boundary so new subscriptions never backfill earlier weeks.
-- [ ] Reuse the launch and periodic checks to catch up once when eligible, preserving foreground checks, manual retries and duplicate protection.
-- [ ] Show “Waiting for Mac to unlock” in workout setup and Data sources, keeping saved reviews and iPhone status independent.
-- [ ] Test locked sessions, relaunch, missed weeks, local time changes, failures, manual exports, cancellation, older preferences and status priority.
+- [x] Derive the latest due Saturday at 8 AM local time and persist a start boundary so new subscriptions never backfill earlier weeks.
+- [x] Reuse the launch and periodic checks to catch up once when eligible, preserving foreground checks, manual retries and duplicate protection.
+- [x] Show “Waiting for Mac to unlock” in workout setup and Data sources, keeping saved reviews and iPhone status independent.
+- [x] Test locked sessions, relaunch, missed weeks, local time changes, failures, manual exports, cancellation, older preferences and status priority.
 - [ ] Update README, Dashboard, Design, Architecture and Status with timing, recovery and device verification limits.
 - [ ] Run the Bridge, dashboard, MacroFactor and paired sync checks, strict Python verification and isolated Mac and iPhone Simulator builds.
 - [ ] Review scoped changes and save the branch without interacting with a signed-in account.

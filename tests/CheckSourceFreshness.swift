@@ -57,18 +57,30 @@ extension CheckDashboard {
         live.lastSync = noon
         live.lastExport = Day.adding(-8, to: noon)
         precondition(review(fresh, live).rows[2].warning?.title == "Export overdue")
+        live.exportProblem = "Earlier export failed."
+        live.waitingForUnlock = true
+        let waiting = review(fresh, live)
+        precondition(waiting.rows[2].warning?.title == "Waiting for Mac to unlock")
+        precondition(waiting.rows[2].advice?.contains("after you unlock your Mac") == true)
+        precondition(waiting.headline == "Workouts · Waiting for Mac to unlock" && waiting.alertCount == 1)
         live.paused = true
         precondition(review(fresh, live).rows[2].warning?.title == "Exports paused")
         live.paused = false
         live.bridgeProblem = "Check the connected folder."
         precondition(review(fresh, live).rows[2].warning?.title == "Check Bridge")
         live.bridgeProblem = nil
+        live.weekly = false
+        live.exportProblem = nil
+        precondition(review(fresh, live).rows[2].warning?.title == nil)
+        live.weekly = true
+        live.waitingForUnlock = false
         live.exportProblem = "Check the workout log in pounds and retry Test export."
         let problem = review(fresh, live)
         precondition(problem.headline == "Workouts · Export failed" && problem.alertCount == 1)
         live.exportProblem = nil
         live.lastExport = noon
         precondition(review(fresh, live).alertCount == 0)
+        precondition(review(fresh, nil).rows[2].warning == nil)
         print("Verified source ages, UTC boundaries, DST, saved reviews, separate import and sync dates, failure and recovery.")
 
         for width in [320, 390, 980] {
