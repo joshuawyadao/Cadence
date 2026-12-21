@@ -1,6 +1,6 @@
 # Architecture
 
-Responsible role — application maintainers · Last reviewed — December 18, 2026
+Responsible role — application maintainers · Last reviewed — December 20, 2026
 
 Cadence has a local Python history engine and a shared SwiftUI dashboard for Mac and iPhone. The [README](../README.md) gives the product view. The [design brief](Design.md) explains the user-facing rules.
 
@@ -36,6 +36,10 @@ The [history store](../cadence/store.py) binds the per-date sources in `bridge_d
 [Connect history only](Dashboard.md#connect-workout-bridge) reads the selected workspace. The Mac suggests folders through [discovery](../Dashboard/WorkoutDiscovery.swift) and waits for confirmation. [Archive verification](../cadence/bridge_workspace.py) checks managed paths, hashes and intake metadata. [Refresh](../cadence/bridge_sync.py) verifies the inputs again before updating local history and preserves dates outside a narrower export. The [history guide](History.md#workout-bridge-archives) explains duplicates, conflicting days and recovery.
 
 For a [Mac export](Dashboard.md#export-workouts-from-the-mac), the [controller](../Dashboard/WorkoutBridge.swift) separates navigation preview, test export and opt-in Saturday scheduling. [Export controls](../Dashboard/MacroFactorExport.swift) target the foreground Workouts window. The [sidebar reader](../Dashboard/WorkoutSidebar.swift) can recognize an unlabeled control in memory with permission. The [publisher](../cadence/workout_export.py) validates a staged workout log before publishing its archive and then its intake manifest. A retry can reuse a verified archive if the subsequent refresh failed. Cadence leaves coach workbooks untouched.
+
+[ExportSchedule](../Dashboard/WorkoutExport.swift) stores the optional `weeklySince` timestamp with the workspace’s existing local preferences. Each launch and periodic check compares the most recent local Saturday at 8 AM with the start time and the last attempt and success. An attempt from the start of that Saturday onward covers the week. Only the latest Saturday can be pending. Older enabled schedules establish the start on their first check, preserving a Saturday morning already in progress. Disabling clears the start time.
+
+The controller verifies the workspace, setup, companion schedule and desktop availability before recording an automatic attempt. A locked Mac leaves the attempt untouched. The controller saves the attempt before bringing Workouts forward, so a failed run or relaunch cannot repeatedly take focus. The waiting indicator is local to the Mac and is recomputed on each check.
 
 The Mac app bundles [an adapted parser](../cadence/_bridge/PROVENANCE.md) through [the build script](../tools/bundle_history.sh). The history importer uses that copy. [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify) supplies the pinned upstream parser via `PYTHONPATH` for comparisons. See [the integration decision](Decisions.md#bundled-workout-log-parser).
 

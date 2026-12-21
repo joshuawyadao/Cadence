@@ -28,7 +28,7 @@ Cadence opens the earlier `Saturday.json` until a new report is available for th
 3. If Workouts hides More from Accessibility, choose **Allow screen access…** to let Cadence find the label automatically. Approve Cadence in [Screen & System Audio Recording](https://support.apple.com/guide/mac-help/control-access-screen-system-audio-recording-mchld6aa7d23/mac) and relaunch if macOS asks. Cadence reads the Workouts sidebar locally in memory and saves no images. Without this optional permission, click **More** yourself and retry. Scheduled runs never request permission.
 4. To check the range first, choose **Open export screen**. Cadence opens **More → Data Export → Granular Export** and scrolls to the workout log without exporting. Under **Logs**, choose **All Time** for full history. Cadence uses the selected range and never changes it.
 5. Choose **Connect & Test Sync**, or **Test export** for an existing connection. Cadence verifies the workspace, navigates automatically and uses the dedicated **Export Workout Log** action. Leave Workouts in front until saving finishes.
-6. Compare **Latest completed workout** with MacroFactor and check the dates and sets. After a successful test you can enable **Automatically export Saturdays at 8 AM**. Keep Cadence running and the Mac awake, signed in and unlocked. Cadence attempts once between 8 AM and noon on Saturday in the Mac’s local time. **Export now** uses the same navigation for a manual retry or an earlier update.
+6. Compare **Latest completed workout** with MacroFactor and check the dates and sets. After a successful test you can enable **Automatically export Saturdays at 8 AM**. Cadence uses the Mac’s local time and [catches up after a missed Saturday](#automatic-catch-up). **Export now** uses the same navigation for a manual retry or an earlier update.
 
 You can leave timed holds and distance exercises in an **All Time** export. Cadence archives the full log. The strength review and **Latest completed workout** use [sets with positive reps](History.md#workout-bridge-archives). If the selected range contains only timed or distance exercises, choose a range that includes at least one completed rep.
 
@@ -41,6 +41,15 @@ xcodebuild -project Cadence.xcodeproj -scheme Cadence -configuration Release \
   -destination 'platform=macOS' -derivedDataPath .build/DerivedData build
 open .build/DerivedData/Build/Products/Release/Cadence.app
 ```
+
+### Automatic catch-up
+
+If your Mac is locked at 8 AM on Saturday and you unlock it on Tuesday, Cadence can bring Workouts to the front on Tuesday. Leave Workouts in front until the export finishes. Cadence checks at launch and about every two minutes while running. If you quit Cadence, it checks again when you reopen it.
+
+- **Waiting for Mac to unlock** appears in MacroFactor setup and **Data sources** when a check finds an export due and the desktop unavailable. Cadence waits for an awake, signed-in, unlocked desktop. It never unlocks your Mac.
+- **One export covers missed weeks.** Cadence uses the range already selected in Workouts. Choose **All Time** for full coverage. An export earlier on Saturday or a manual export while a run is pending counts for that week.
+- **Exports paused** means the setup needs attention. Fix the issue and Cadence checks again. If an export actually starts and fails, use **Export now** to retry or wait for the next Saturday.
+- Turning off the schedule or disconnecting Bridge cancels pending work. Turning it back on starts with the next scheduled time. An existing weekly schedule stays enabled on upgrade, with no backlog from prior weeks.
 
 ## iPhone
 
@@ -64,7 +73,7 @@ Expand **Data sources** below the dashboard header. Each row shows the latest re
 
 A checkmark means the latest record is recent. A clock flags a gap or a future date. A triangle points to a sync or setup problem. Expand the row for the reason and next step. **No records** is neutral for an unused source. **Unknown** means the review lacks source dates. New imports or syncs upgrade older local reviews.
 
-**Last sync** tracks a successful device exchange. **Bridge checked** tracks a successful archive check. A recent check can coexist with a failed or overdue export. On Mac, the panel flags a paused weekly schedule or a weekly export that has gone eight days without a success. The panel never starts an export or changes a schedule.
+**Last sync** tracks a successful device exchange. **Bridge checked** tracks a successful archive check. A recent check can coexist with a failed or overdue export. On Mac, the panel also shows when a weekly export is waiting for unlock, paused or eight days past the last success. The panel never starts an export or changes a schedule.
 
 A live review is behind when another Saturday has arrived. **Saved review** identifies a manually opened file. Its dates age against the viewing device’s local calendar, with live connection warnings and actions hidden. Return to the latest local review with **⌘R** on Mac or **Open synced review** on iPhone.
 
@@ -117,6 +126,8 @@ xcodebuild -project Cadence.xcodeproj -scheme Cadence -configuration Debug \
 ```
 
 Keep simulator signing enabled so Xcode embeds the simulated app identifier and HealthKit entitlements. Run `sh tests/check_paired_sync.sh` and `sh tests/check_health_sync.sh` for encrypted transfers with synthetic changes. Verify HealthKit background delivery on a physical device.
+
+Run `sh tests/check_workout_bridge.sh` to simulate missed Saturdays and relaunches. For a live check after a verified test and opt-in, leave the Mac locked across a scheduled time. Unlock it later and confirm one new **Last successful export**, the expected workout date and no repeat on the next check. Confirm the updated review on iPhone after the next sync.
 
 The native check exercises clicks on charts, target indicators and the full disclosure row in a transparent AppKit test window. It checks pin swaps, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories using synthetic inputs. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
 
