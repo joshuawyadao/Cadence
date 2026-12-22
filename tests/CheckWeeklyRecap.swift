@@ -8,6 +8,15 @@ extension CheckDashboard {
                                 bests: snapshot.weeklyBests!, pins: CardSettings.defaults)!
         precondition(recap.related.contains { $0.key == "calories" })
         precondition(markers.tags(ending: Day.adding(-7, to: recap.end)) == [.cut, .deload])
+        let sheet = WeeklyRecapSheet(recap: recap, period: period, markers: markers)
+        let window = testWindow(for: NSHostingView(rootView: sheet))
+        defer { window.orderOut(nil) }
+        let enter = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                                     timestamp: ProcessInfo.processInfo.systemUptime,
+                                     windowNumber: window.windowNumber, context: nil,
+                                     characters: "\r", charactersIgnoringModifiers: "\r",
+                                     isARepeat: false, keyCode: 36)!
+        precondition(window.performKeyEquivalent(with: enter), "Recap did not handle the Done shortcut")
         for width in [320, 390, 510] {
             let content = WeeklyRecapDetails(recap: recap, period: period, markers: markers)
                 .padding(20).frame(width: CGFloat(width)).background(Color.surface)
@@ -32,6 +41,18 @@ extension CheckDashboard {
         precondition(recap.lead?.key == "steps" && recap.bests.count == 1)
         precondition(recap.goalWeeks == [4, 4, 4, 4, 4]) // Includes a week outside the four-week view.
         precondition(recap.preview?.contains("5-week") == true)
+
+        var settings = CardSettings(raw: "")
+        settings.replace(at: 1, with: "calories")
+        let savedPins = CardSettings(raw: settings.raw).pins
+        for range in snapshot.periods {
+            let changed = WeeklyRecap(period: range, history: history, bests: bests, pins: savedPins)!
+            precondition(changed.lead?.key == "calories", "New pin must drive the recap in \(range.id)")
+            precondition(changed.related.map(\.key) == ["steps", "sleep"], "Recalculate context after repinning")
+            precondition(changed.lead?.evidenceWeeks == (range.weeks - 2)..<range.weeks)
+            precondition(changed.goalWeeks == recap.goalWeeks && changed.bests.first?.priorDay == best.priorDay,
+                         "Changing pins or ranges must retain full-history milestones")
+        }
 
         func training(_ counts: [Int], partial: Bool? = false) -> WeeklyRecap? {
             let range = ReviewPeriod(id: "all", start: Day.adding(1 - counts.count * 7, to: four.end),

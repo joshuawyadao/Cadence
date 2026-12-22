@@ -69,6 +69,9 @@ struct CheckDashboard {
         try checkUpgrade(in: folder, fixture: URL(fileURLWithPath: CommandLine.arguments[1]))
         try checkSummaryCoverage(in: folder)
         _ = NSApplication.shared
+        #if !FOREGROUND_CHECKS
+        precondition(NSApp.activationPolicy() == .prohibited && !NSApp.isActive)
+        #endif
         NSApp.finishLaunching()
         try checkSources(snapshot, folder: folder)
         try renderRecap(snapshot, markers: restored, folder: folder)
@@ -218,6 +221,33 @@ struct CheckDashboard {
     }
 
     @MainActor
+    static func testWindow(for host: NSView) -> NSWindow {
+        let frame = NSRect(origin: .zero, size: host.fittingSize)
+        #if FOREGROUND_CHECKS
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        window.alphaValue = 0
+        window.orderFront(nil)
+        #else
+        let window = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+                             backing: .buffered, defer: false)
+        window.contentView = host
+        window.alphaValue = 0
+        window.hidesOnDeactivate = false
+        window.ignoresMouseEvents = true
+        window.hasShadow = false
+        let right = NSScreen.screens.map { $0.frame.maxX }.max() ?? 0
+        window.setFrameOrigin(NSPoint(x: right + 5000, y: 0))
+        precondition(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) })
+        window.orderBack(nil)
+        precondition(!NSApp.isActive && window.alphaValue == 0)
+        #endif
+        host.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
+        return window
+    }
+
+    @MainActor
     static func checkCardActions(_ period: ReviewPeriod, _ minimum: MetricTarget) {
         var evidence = 0
         var edits = 0
@@ -225,12 +255,7 @@ struct CheckDashboard {
                              target: minimum, marked: [:], showEvidence: { evidence += 1 }, editTarget: { edits += 1 })
             .frame(width: 250)
         let host = NSHostingView(rootView: card)
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
-                              styleMask: .borderless, backing: .buffered, defer: false)
-        window.contentView = host
-        window.alphaValue = 0
-        window.orderFront(nil)
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
+        let window = testWindow(for: host)
         click(window, x: 72, y: 20)
         precondition(edits == 1 && evidence == 0)
         click(window, x: 72, y: 110)
@@ -248,12 +273,7 @@ struct CheckDashboard {
                                expanded: binding, preview: "Estimated expenditure · 2,500 kcal/day · Last 6 weeks")
             .frame(width: 720, height: 46)
         let host = NSHostingView(rootView: row)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 46),
-                              styleMask: .borderless, backing: .buffered, defer: false)
-        window.contentView = host
-        window.alphaValue = 0
-        window.orderFront(nil)
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
+        let window = testWindow(for: host)
         host.layoutSubtreeIfNeeded()
         window.display()
         for x in [70, 300, 600, 700] {
@@ -272,7 +292,12 @@ struct CheckDashboard {
                                            modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                            windowNumber: window.windowNumber, context: nil,
                                            eventNumber: 0, clickCount: 1, pressure: 1)!
+            #if FOREGROUND_CHECKS
             NSApp.sendEvent(event)
+            #else
+            window.sendEvent(event)
+            precondition(!NSApp.isActive)
+            #endif
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.03))
         }
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.04))

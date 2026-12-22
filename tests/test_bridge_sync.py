@@ -269,6 +269,50 @@ class BridgeSyncTests(unittest.TestCase):
         self.assertTrue(self.summary.exists())
         self.assertTrue(refresh_workouts(self.workspace, self.folder, END + timedelta(days=7))["changed"])
 
+    def test_weekly_best_appears_after_saturday_then_expires_without_new_phone_data(self):
+        receipt = json.loads(exchange(batch(samples=[sample(120)]), self.folder, END))
+        poll = batch(parent=receipt["revision"])
+        self.add(row(END - timedelta(days=7), 80), row(END, 95))
+
+        # The same report cutoff becomes complete on Sunday, before a new export arrives.
+        with patch("cadence.dashboard.date") as dashboard, patch("cadence.app_sync.date") as sync:
+            dashboard.today.return_value = sync.today.return_value = END
+            self.read()
+            saturday = json.loads(exchange(poll, self.folder, END))["review"]
+            self.assertTrue(all(period["partial"] for period in saturday["periods"]))
+            self.assertEqual(saturday["weekly_bests"], [])
+
+            dashboard.today.return_value = sync.today.return_value = END + timedelta(days=1)
+            sunday = json.loads(exchange(poll, self.folder, END))
+            self.assertEqual(sunday["revision"], receipt["revision"])
+            self.assertFalse(any(period["partial"] for period in sunday["review"]["periods"]))
+            best, = sunday["review"]["weekly_bests"]
+            self.assertEqual((best["recent_day"], best["recent"]), (str(END), 95))
+            self.assertEqual(sunday["review"], json.loads(self.summary.read_bytes()))
+
+        following = json.loads(exchange(poll, self.folder, END + timedelta(days=7)))
+        self.assertEqual(following["revision"], receipt["revision"])
+        self.assertEqual(following["review"]["weekly_bests"], [])
+        self.assertEqual(following["review"]["periods"][1]["training"][-3:], [1, 1, 0])
+
+    def test_corrected_archive_retracts_best_without_losing_training_days(self):
+        receipt = json.loads(exchange(batch(samples=[sample(120)]), self.folder, END))
+        poll = batch(parent=receipt["revision"])
+        earlier = END - timedelta(days=7)
+        self.add(row(earlier, 80), row(END, 95))
+        self.read()
+        first = json.loads(exchange(poll, self.folder, END))["review"]
+        self.assertEqual(len(first["weekly_bests"]), 1)
+
+        # A wider archive corrects the prior high above the most recent set.
+        self.add(row(earlier - timedelta(days=1), 75), row(earlier, 100), row(END, 95))
+        self.assertEqual(self.read()["conflicts"], 1)
+        corrected = json.loads(exchange(poll, self.folder, END))
+        self.assertEqual(corrected["revision"], receipt["revision"])
+        self.assertEqual(corrected["review"]["weekly_bests"], [])
+        self.assertEqual(corrected["review"]["periods"][1]["training"][-2:], [2, 1])
+        self.assertEqual(corrected["review"], json.loads(self.summary.read_bytes()))
+
     def test_bridge_cache_upgrade_preserves_source_dates_and_delivers_weekly_bests(self):
         receipt = json.loads(exchange(batch(samples=[sample(120)]), self.folder, END))
         earlier = END - timedelta(days=7)
