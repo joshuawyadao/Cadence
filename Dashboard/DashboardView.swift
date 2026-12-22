@@ -17,7 +17,8 @@ struct DashboardView: View {
                     DashboardContent(period: period, periods: snapshot.periods, width: width,
                                      selection: $selection, expanded: $expanded,
                                      settingsRaw: $settingsRaw, markersRaw: $markersRaw,
-                                     sources: snapshot.sources, activity: activity, openSettings: openSettings)
+                                     sources: snapshot.sources, activity: activity, openSettings: openSettings,
+                                     calendarReviews: snapshot.calendarReviews)
                         .frame(width: width)
                         .frame(maxWidth: .infinity)
                 }
@@ -134,9 +135,11 @@ struct DashboardContent: View {
     let sources: SourceHistory?
     let activity: SyncActivity?
     let openSettings: (DataSource) -> Void
+    let calendarReviews: [CalendarReview]?
     @State private var showingSources = false
     @Environment(\.dynamicTypeSize) private var size
     private enum Sheet: Hashable, Identifiable {
+        case calendar
         case settings(String?), markers, evidence(String, WeeklyTakeaway? = nil)
         var id: Self { self }
     }
@@ -162,6 +165,24 @@ struct DashboardContent: View {
                 SourceStatusView(overview: SourceOverview(history: sources, reviewEnd: period.end,
                                                           activity: activity, now: context.date),
                                  wide: width >= 960, expanded: $showingSources, openSettings: openSettings)
+            }
+            if let calendarReviews, !calendarReviews.isEmpty {
+                Button { sheet = .calendar } label: {
+                    HStack(spacing: 10) {
+                        Label("Calendar reviews", systemImage: "calendar.badge.clock").font(.headline)
+                        Spacer(minLength: 0)
+                        if !tight && !size.isAccessibilitySize {
+                            Text("Month · Quarter · Half-year · Year").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                    .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Browse months, quarters, half-years and years")
             }
             ViewThatFits(in: .horizontal) {
                 HStack {
@@ -206,6 +227,8 @@ struct DashboardContent: View {
         .padding(.vertical, 18)
         .sheet(item: $sheet) { item in
             switch item {
+            case .calendar:
+                CalendarReviewsSheet(reviews: calendarReviews ?? [], settings: settings, markers: markers)
             case .settings(let key):
                 CardSettingsSheet(settings: settings, metrics: available, editingTarget: key) { settingsRaw = $0.raw }
             case .markers:

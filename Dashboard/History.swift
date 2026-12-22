@@ -1,10 +1,12 @@
 import Foundation
+import os
 
 struct DashboardSnapshot: Decodable {
     let version: Int
     let periods: [ReviewPeriod]
     // Earlier Cadence and Saturday reviews predate source-level coverage.
     let sources: SourceHistory?
+    let calendarReviews: [CalendarReview]?
 
     /// Mirror the history engine's folder selection. Never show another
     /// database's review when the current database is missing its first report.
@@ -32,7 +34,21 @@ struct DashboardSnapshot: Decodable {
     static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        decoder.dateDecodingStrategy = .formatted(Day.iso)
+        // The same day can occur in every measure at all four calendar scales.
+        // Do the expensive format conversion once per distinct day in this load.
+        let days = OSAllocatedUnfairLock(initialState: [String: Date]())
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let value = try decoder.singleValueContainer()
+            let stamp = try value.decode(String.self)
+            return try days.withLock { cache in
+                if let day = cache[stamp] { return day }
+                guard let day = Day.iso.date(from: stamp) else {
+                    throw DecodingError.dataCorruptedError(in: value, debugDescription: "Invalid review date")
+                }
+                cache[stamp] = day
+                return day
+            }
+        }
         return decoder
     }
 
@@ -40,6 +56,10 @@ struct DashboardSnapshot: Decodable {
         guard version == 1, periods.map(\.id) == ["4", "12", "26", "all"],
               let end = periods.first?.end,
               periods.allSatisfy({ $0.end == end && $0.isConsistent }) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        if let calendarReviews,
+           !CalendarReview.areConsistent(calendarReviews, through: end, partialSaturday: periods[1].partial == true) {
             throw CocoaError(.fileReadCorruptFile)
         }
         return self
@@ -175,5 +195,107 @@ extension Double {
     func display(_ digits: Int = 1, signed: Bool = false) -> String {
         let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...digits))
         return formatted(signed ? format.sign(strategy: .always(includingZero: false)) : format)
+    }
+}
+
+enum CalendarSpan: Int, CaseIterable, Decodable {
+    case month = 1, quarter = 3, halfYear = 6, year = 12
+
+    var title: String {
+        switch self {
+        case .month: "Month"
+        case .quarter: "Quarter"
+        case .halfYear: "Half-year"
+        case .year: "Year"
+        }
+    }
+}
+
+struct CalendarReview: Decodable {
+    let months: CalendarSpan
+    let start, end: Date
+    let partial: Bool
+    let metrics: [String: CalendarMetric]
+    let training: [Date]
+    let lifts: [Lift]
+
+    var days: Int { Int(end.timeIntervalSince(start) / 86_400) + 1 }
+    var half: Int { days / 2 }
+    var firstEnd: Date { Day.adding(half - 1, to: start) }
+    var lastStart: Date { Day.adding(1 - half, to: end) }
+
+    private static let monthYear = Day.formatter("MMMM yyyy")
+    var title: String {
+        let month = Day.calendar.component(.month, from: start)
+        let year = Day.calendar.component(.year, from: start)
+        switch months {
+        case .month: return Self.monthYear.string(from: start)
+        case .quarter: return "Q\((month - 1) / 3 + 1) \(year)"
+        case .halfYear: return (month == 1 ? "Jan–Jun " : "Jul–Dec ") + String(year)
+        case .year: return String(year)
+        }
+    }
+
+    static func areConsistent(_ reviews: [Self], through cutoff: Date, partialSaturday: Bool) -> Bool {
+        guard !reviews.isEmpty else { return true }
+        // Calendar periods may select different health sources. Training dates
+        // come from the same completed sets at every scale.
+        var starts = [CalendarSpan: Set<Date>]()
+        var training = [CalendarSpan: Set<Date>]()
+        for review in reviews {
+            guard starts[review.months, default: []].insert(review.start).inserted,
+                  review.isConsistent(through: cutoff, partialSaturday: partialSaturday) else { return false }
+            training[review.months, default: []].formUnion(review.training)
+        }
+        guard let months = starts[.month] else { return false }
+        return CalendarSpan.allCases.allSatisfy { span in
+            let expected = Set(months.compactMap { start -> Date? in
+                let offset = (Day.calendar.component(.month, from: start) - 1) % span.rawValue
+                return Day.calendar.date(byAdding: .month, value: -offset, to: start)
+            })
+            return training[span] == training[.month] && starts[span] == expected
+        }
+    }
+
+    private func isConsistent(through cutoff: Date, partialSaturday: Bool) -> Bool {
+        let calendar = Day.calendar
+        guard calendar.component(.day, from: start) == 1,
+              (calendar.component(.month, from: start) - 1).isMultiple(of: months.rawValue),
+              let next = calendar.date(byAdding: .month, value: months.rawValue, to: start),
+              start <= end, end == min(Day.adding(-1, to: next), cutoff),
+              partial == (next > Day.adding(1, to: end) || (end == cutoff && partialSaturday)),
+              !metrics.isEmpty || !training.isEmpty, validDates(training),
+              metrics.values.allSatisfy({ $0.hasConsistentCoverage(in: self) }),
+              !partial || lifts.isEmpty else { return false }
+
+        let first = training.filter { $0 <= firstEnd }.count
+        let last = training.filter { $0 >= lastStart }.count
+        var seen = [String: Set<Double?>]()
+        return lifts.allSatisfy { lift in
+            lift.reps > 0 && lift.rir != nil && lift.prior > 0 && lift.recent > 0 &&
+            lift.priorN > 0 && lift.priorN <= first && lift.recentN > 0 && lift.recentN <= last &&
+            seen[lift.name, default: []].insert(lift.base).inserted
+        }
+    }
+
+    func validDates(_ dates: [Date]) -> Bool {
+        dates.count <= days && dates.allSatisfy { $0 >= start && $0 <= end } &&
+            zip(dates, dates.dropFirst()).allSatisfy { $0 < $1 }
+    }
+}
+
+struct CalendarMetric: Decodable {
+    let title, source, unit: String
+    let overall, prior, recent: Summary
+    let dates: [Date]
+    let withheld: Int
+    let compare: Bool
+
+    func hasConsistentCoverage(in review: CalendarReview) -> Bool {
+        guard !dates.isEmpty, review.validDates(dates), overall.covers(dates.count),
+              (0...(review.days - dates.count)).contains(withheld),
+              prior.covers(dates.filter { $0 <= review.firstEnd }.count),
+              recent.covers(dates.filter { $0 >= review.lastStart }.count) else { return false }
+        return compare == (!review.partial && min(prior.days, recent.days) * 2 >= review.half)
     }
 }

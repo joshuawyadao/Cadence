@@ -2,7 +2,7 @@
 # Run from the repository root on a Mac with Xcode.
 set -eu
 output=$(mktemp -d "${TMPDIR:-/tmp}/CadenceCheck.XXXXXX")
-python3 - "$output" <<'PY'
+python3 -B - "$output" <<'PY'
 from copy import deepcopy
 from datetime import date, datetime, timedelta
 import json
@@ -48,7 +48,44 @@ def write(name, review_data):
 write("fixture", data)
 legacy = deepcopy(data)
 legacy.pop("sources")
+legacy.pop("calendar_reviews")
 write("legacy", legacy)
+
+for case in ("boundary", "partial", "training", "duplicate", "count", "sparse", "lift",
+             "effort", "shift", "duplicate-day", "withheld", "repeated-lift", "archive"):
+    bad = deepcopy(data)
+    archive = bad["calendar_reviews"]
+    june, may = archive[:2]
+    assert may["start"] == "2024-05-01" and not may["partial"]
+    steps = may["metrics"]["steps"]
+    if case == "boundary":
+        may["start"] = "2024-04-30"
+    elif case == "partial":
+        june["partial"] = False
+    elif case == "training":
+        archive[-1]["training"].pop()
+    elif case == "duplicate":
+        archive.append(may)
+    elif case == "count":
+        steps["prior"]["days"] += 1
+    elif case == "sparse":
+        may["metrics"]["weight"]["compare"] = True
+    elif case == "lift":
+        may["lifts"][0]["recent_n"] = len(may["training"])
+    elif case == "effort":
+        may["lifts"][0]["rir"] = None
+    elif case == "shift":
+        steps["dates"][0] = "2024-04-30"
+    elif case == "duplicate-day":
+        steps["dates"][0] = steps["dates"][1]
+    elif case == "withheld":
+        steps["withheld"] = 1
+    elif case == "repeated-lift":
+        may["lifts"].append(may["lifts"][0])
+    elif case == "archive":
+        archive.pop()
+    write("invalid-calendar-" + case, bad)
+
 for weeks in (1, 5):
     edge = deepcopy(data)
     edge["periods"][-1] = period(review(db, end, weeks, match_effort=False), "all", False)
@@ -78,10 +115,15 @@ for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "spar
         steps["prior"], steps["recent"] = steps["weeks"][0], steps["weeks"][-1]
     write("invalid-" + case, bad)
 PY
-swiftc Dashboard/History.swift Dashboard/SourceFreshness.swift Dashboard/SourceStatusView.swift \
+case "${1:---offscreen}" in
+    --offscreen) set -- -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker tests/Background.plist ;;
+    --foreground) set -- -D FOREGROUND_CHECKS ;;
+    *) echo "Use --offscreen or --foreground" >&2; exit 2 ;;
+esac
+swiftc "$@" Dashboard/History.swift Dashboard/SourceFreshness.swift Dashboard/SourceStatusView.swift \
     Dashboard/CadenceBrand.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
-    Dashboard/WeeklyTakeaway.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
-    Dashboard/MetricTarget.swift Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift tests/CheckSourceFreshness.swift \
+    Dashboard/WeeklyTakeaway.swift Dashboard/CalendarReviews.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
+    Dashboard/MetricTarget.swift Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift tests/CheckSourceFreshness.swift tests/CheckCalendarReviews.swift \
     -o "$output/check"
 "$output/check" "$output/fixture.json" "$output"
 echo "Synthetic layouts and check executable in $output"
