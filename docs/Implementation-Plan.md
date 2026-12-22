@@ -1,6 +1,6 @@
 # Plan
 
-Build the Phase 4 weekly recap on a separate branch from main using imported history and local preferences while Phase 3 awaits device verification.
+Integrate the Phase 4 weekly recap with the merged Phase 3 workout automation and source status on the Phase 4 feature branch.
 
 ## Scope
 - In: Mac and iPhone weekly insights, logged training streaks and bests, related changes with dated evidence, compatible summaries, synthetic checks and guidance.
@@ -15,7 +15,10 @@ Build the Phase 4 weekly recap on a separate branch from main using imported his
 - [x] Update the README, status, dashboard, history, design and architecture guides with behavior, privacy boundaries and verification limits.
 - [x] Run targeted Python tests, strict Python 3.11 verification with the pinned parser, dashboard and sync checks, Mac and iOS Simulator builds and Git checks.
 - [x] Preview overlap with Phase 3 from the common main revision without changing either branch.
-- [ ] After PR #5 merges, sync confirmed main into this branch. Preserve both `sources` and `weekly_bests` in the writer and cache checks, both native test suites, the Bridge parser and its ownership rules. Recheck Bridge refreshes, old files, paired reviews and both builds.
+- [x] Confirm [PR #5](https://github.com/joshuawyadao/Cadence/pull/5) merged into main at `b51ed8a` and verify the clean Phase 4 head at `4b532f2`.
+- [ ] Merge main into Phase 4, keeping the Bridge parser, workout ownership and catch-up rules, both native test suites and the combined dashboard and design guides.
+- [ ] Verify that `sources` and `weekly_bests` survive Bridge refresh, cache upgrades and paired delivery in synthetic integration tests.
+- [ ] Run strict Python verification, background Swift checks, isolated Mac and iOS Simulator builds and diff checks, then push only Phase 4 and verify CI.
 
 Local verification passed 61 strict Python tests, synthetic dashboard layouts, both Swift transfer checks, the Mac Release build and signature check, and the iOS Simulator build. Live export, physical device and accessibility checks remain separate.
 
