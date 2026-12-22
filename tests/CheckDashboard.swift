@@ -132,8 +132,11 @@ struct CheckDashboard {
             precondition(snapshot.weeklyBests == nil)
             precondition(snapshot.periods.last?.weeks == weeks, "Wrong all-history length for \(weeks) weeks")
         }
+        let shared = try DashboardSnapshot.load(folder.appendingPathComponent("valid-shared-session.json"))
+        precondition(shared.weeklyBests?.count == 5, "Different matches may share a training day")
         for name in ["overcount", "missing-dates", "duplicate-date", "wrong-week", "one-week", "sparse-comparison",
-                     "recent_day", "prior_day", "prior_n", "recent", "rir", "partial-best", "training-overlap"] {
+                     "recent_day", "prior_day", "prior_n", "recent", "rir", "partial-best", "training-overlap",
+                     "duplicate-best", "prior-dates", "recent-dates"] {
             do {
                 _ = try DashboardSnapshot.load(folder.appendingPathComponent("invalid-\(name).json"))
                 preconditionFailure("Accepted inconsistent \(name) coverage")

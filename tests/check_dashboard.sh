@@ -76,6 +76,20 @@ bad = deepcopy(data)
 bad["periods"][0]["training"][-1] = 0
 write("invalid-training-overlap", bad)
 
+# Multiple matches may share a training day. Each match has only one weekly high.
+best, = data["weekly_bests"]
+shared = [best, dict(best, name="Bench Press"), dict(best, base=None),
+          dict(best, reps=9), dict(best, rir=1)]
+write("valid-shared-session", dict(data, weekly_bests=shared))
+write("invalid-duplicate-best", dict(data, weekly_bests=[best, dict(best, recent=100)]))
+# The prior high was on Monday in a week with just one logged training day.
+tuesday = date.fromisoformat(best["prior_day"]) + timedelta(days=1)
+other = dict(best, name="Bench Press", prior_day=tuesday.isoformat())
+write("invalid-prior-dates", dict(data, weekly_bests=[best, other]))
+distinct = [dict(item, recent_day=(end - timedelta(days=i)).isoformat())
+            for i, item in enumerate(shared)]
+write("invalid-recent-dates", dict(data, weekly_bests=distinct))
+
 for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "sparse-comparison"):
     bad = deepcopy(data)
     metrics = bad["periods"][1]["metrics"]

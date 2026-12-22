@@ -47,15 +47,11 @@ struct DashboardSnapshot: Decodable {
         // Recaps combine the selected range with All. Older files can lack the
         // new field, so enforce the combined contract on new summaries only.
         if let bests = weeklyBests, let history = periods.last {
-            let priorDays = history.training.dropLast().reduce(0, +)
             guard periods.allSatisfy({ period in
                 let overlap = min(period.weeks, history.weeks)
                 return period.partial == history.partial &&
                     period.training.suffix(overlap) == history.training.suffix(overlap)
-            }), bests.isEmpty || history.partial == false,
-                  let count = history.training.last,
-                  Set(bests.map(\.recentDay)).count <= count,
-                  bests.allSatisfy({ $0.priorN <= priorDays && $0.isConsistent(in: history) }) else {
+            }), WeeklyBest.areConsistent(bests, in: history) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
         }
@@ -187,15 +183,39 @@ struct WeeklyBest: Decodable {
     let priorDay, recentDay: Date
     let priorN: Int
 
-    func isConsistent(in history: ReviewPeriod) -> Bool {
+    // Mirror the Python grouping key, including its exact spelling of exercise names.
+    private struct Match: Hashable {
+        let name: Data
+        let base: Double?
+        let reps, rir: Double
+    }
+
+    static func areConsistent(_ bests: [WeeklyBest], in history: ReviewPeriod) -> Bool {
+        guard !bests.isEmpty else { return true }
+        guard history.partial == false else { return false }
+        let priorDays = history.training.dropLast().reduce(0, +)
+        var matches = Set<Match>()
+        var daysByWeek = [Int: Set<Date>]()
+        for best in bests {
+            let match = Match(name: Data(best.name.utf8), base: best.base, reps: best.reps, rir: best.rir)
+            guard best.priorN <= priorDays, best.isConsistent(in: history),
+                  matches.insert(match).inserted else { return false }
+            // One session can supply several highs, but each distinct date needs a training day.
+            for day in [best.priorDay, best.recentDay] {
+                let week = Int(day.timeIntervalSince(history.start) / (7 * 86_400))
+                daysByWeek[week, default: []].insert(day)
+            }
+        }
+        return daysByWeek.allSatisfy { week, days in days.count <= history.training[week] }
+    }
+
+    private func isConsistent(in history: ReviewPeriod) -> Bool {
         let sunday = Day.adding(-6, to: history.end)
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              prior > 0, recent > prior, recent.display(2) != prior.display(2),
-              reps > 0, rir >= 0, priorN > 0,
-              priorDay >= history.start, priorDay < sunday,
-              recentDay >= sunday, recentDay <= history.end else { return false }
-        let week = Int(priorDay.timeIntervalSince(history.start) / (7 * 86_400))
-        return history.training[week] > 0
+        return !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && prior > 0 && recent > prior && recent.display(2) != prior.display(2)
+            && reps > 0 && rir >= 0 && priorN > 0
+            && priorDay >= history.start && priorDay < sunday
+            && recentDay >= sunday && recentDay <= history.end
     }
 }
 
