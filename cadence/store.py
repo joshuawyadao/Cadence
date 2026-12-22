@@ -56,6 +56,13 @@ def connect(path):
             row_number INTEGER PRIMARY KEY, day TEXT, workout TEXT, exercise TEXT,
             kind TEXT, base REAL, load REAL, reps REAL, rir REAL
         );
+        CREATE INDEX IF NOT EXISTS sets_by_day ON sets(day);
+        CREATE TABLE IF NOT EXISTS bridge_days (
+            day TEXT PRIMARY KEY, source_sha256 TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS bridge_snapshot (
+            id INTEGER PRIMARY KEY CHECK (id=1), sha256 TEXT NOT NULL
+        );
     """)
     return db
 
@@ -102,6 +109,8 @@ def refresh(db, inputs):
                        (family, digest, datetime.now(timezone.utc).isoformat(), "{}"))
             skipped = Counter()
             if family == "workouts":
+                db.execute("DELETE FROM bridge_snapshot")
+                db.execute("DELETE FROM bridge_days")
                 db.execute("DELETE FROM sets")
                 count = db.executemany("INSERT INTO sets VALUES(?,?,?,?,?,?,?,?,?)",
                                        read_sets(path)).rowcount

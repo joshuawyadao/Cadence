@@ -15,11 +15,41 @@ Cadence opens the earlier `Saturday.json` until a new report is available for th
 3. For manual imports, follow the [history guide](History.md). With an existing database, `python3 -m cadence` regenerates both reports. Use `--ending YYYY-MM-DD` to choose a past Saturday.
 4. The Mac opens its current `Cadence.json` and refreshes it after a paired update. A new installation stores the file in `~/Library/Application Support/Cadence`. An existing Saturday database stays in its original folder. **Open summary** (⌘O) keeps another file on screen until you return to **Load latest local review** (⌘R). Reloading never runs an import.
 
+### Connect Workout Bridge
+
+1. For manual imports, add an exercise-log CSV or XLSX export in pounds to MacroFactor Workout Bridge and use its **Auto-load inboxes** or **Refresh inboxes** action to validate and archive it. An all-time export gives the broadest initial coverage. Cadence reads only Bridge's archived workout exports, so an unprocessed file in the inbox does not update Cadence.
+2. In Cadence on Mac, choose **MacroFactor** from the toolbar or opening screen. The **MacroFactor Workouts** sheet suggests the folder saved by Bridge or a workspace beside a known installation. Cadence uses an existing connection first. Review the suggestion and choose **Connect history only** to add verified archives without Workouts or Accessibility access. For a test export, follow the steps below. If there is no suggestion, the saved folder has moved, or more than one workspace is found, choose **Choose folder…**. Use **Choose another folder…** to override a suggestion. You can select `local-data` or its parent. An empty managed workspace works for a first export. Cadence remembers the confirmed folder.
+3. Cadence checks a connected folder at launch and about every two minutes while running. Choose **Refresh now** to check immediately. The sheet shows the latest workout, imported sets, training days and conflicting dates. If Cadence cannot verify an archive, review **Source status…** in Bridge and follow the [archive recovery steps](History.md#workout-bridge-archives). If you move a connected folder, choose **Disconnect** and then **Choose folder…**. Test the new connection before turning Saturday exports back on. Bridge can close after it archives an export.
+
+### Export workouts from the Mac
+
+1. Sign in to [MacroFactor Workouts](https://apps.apple.com/us/app/macrofactor-workouts-tracker/id6737156524) on an Apple silicon Mac running macOS 15 or later. Use English controls and pounds. Start on Dashboard with the sidebar visible. Cadence can also resume from More, Data Export or Granular Export.
+2. In Cadence, open **MacroFactor** and review the Bridge folder. Use **Open settings…** if Accessibility needs approval. Enable Cadence under **Privacy & Security → Accessibility**. On some macOS versions this page is called **Device Control and Data Access**. Cadence checks again when you return.
+3. If Workouts hides More from Accessibility, choose **Allow screen access…** to let Cadence find the label automatically. Approve Cadence in [Screen & System Audio Recording](https://support.apple.com/guide/mac-help/control-access-screen-system-audio-recording-mchld6aa7d23/mac) and relaunch if macOS asks. Cadence reads the Workouts sidebar locally in memory and saves no images. Without this optional permission, click **More** yourself and retry. Scheduled runs never request permission.
+4. To check the range first, choose **Open export screen**. Cadence opens **More → Data Export → Granular Export** and scrolls to the workout log without exporting. Under **Logs**, choose **All Time** for full history. Cadence uses the selected range and never changes it.
+5. Choose **Connect & Test Sync**, or **Test export** for an existing connection. Cadence verifies the workspace, navigates automatically and uses the dedicated **Export Workout Log** action. Leave Workouts in front until saving finishes.
+6. Compare **Latest completed workout** with MacroFactor and check the dates and sets. After a successful test you can enable **Automatically export Saturdays at 8 AM**. Cadence uses the Mac’s local time and [catches up after a missed Saturday](#automatic-catch-up). **Export now** uses the same navigation for a manual retry or an earlier update.
+
+You can leave timed holds and distance exercises in an **All Time** export. Cadence archives the full log. The strength review and **Latest completed workout** use [sets with positive reps](History.md#workout-bridge-archives). If the selected range contains only timed or distance exercises, choose a range that includes at least one completed rep.
+
+After a sidebar click, **More** can include a settings row named **Dashboard**. Cadence recognizes that layout only when the expected settings labels are unique, one scroll area is visible and no dialog or later export action is in the way. If navigation stops, close any overlay, open **More** manually and retry **Open export screen**. If another control or the save dialog stops the test, let MacroFactor finish syncing and confirm the range and units. A failed attempt waits for a manual retry or the next Saturday. You can still archive a file yourself through Bridge. Turn off weekly sync in the separate Workout Sync helper before enabling Cadence’s schedule. Disconnecting Bridge stops Saturday exports.
+
+Cadence keeps older training dates when a newer export covers fewer weeks and preserves repeated sets within a workout. For conflicting exports on the same date, it uses one date's set list and flags the conflict for review. Your paired iPhone receives the updated weekly review at its next successful sync. The review still ends on the most recent Saturday, so later workouts appear in the following review. **Disconnect** stops checks and retains workout history already imported into Cadence. It does not affect Bridge files or coach workbooks.
+
 ```sh
 xcodebuild -project Cadence.xcodeproj -scheme Cadence -configuration Release \
   -destination 'platform=macOS' -derivedDataPath .build/DerivedData build
 open .build/DerivedData/Build/Products/Release/Cadence.app
 ```
+
+### Automatic catch-up
+
+If your Mac is locked at 8 AM on Saturday and you unlock it on Tuesday, Cadence can bring Workouts to the front on Tuesday. Leave Workouts in front until the export finishes. Cadence checks at launch and about every two minutes while running. If you quit Cadence, it checks again when you reopen it.
+
+- **Waiting for Mac to unlock** appears in MacroFactor setup and **Data sources** when a check finds an export due and the desktop unavailable. Cadence waits for an awake, signed-in, unlocked desktop. It never unlocks your Mac.
+- **One export covers missed weeks.** Cadence uses the range already selected in Workouts. Choose **All Time** for full coverage. An export earlier on Saturday or a manual export while a run is pending counts for that week.
+- **Exports paused** means the setup needs attention. Fix the issue and Cadence checks again. If an export actually starts and fails, use **Export now** to retry or wait for the next Saturday.
+- Turning off the schedule or disconnecting Bridge cancels pending work. Turning it back on starts with the next scheduled time. An existing weekly schedule stays enabled on upgrade, with no backlog from prior weeks.
 
 ## iPhone
 
@@ -30,6 +60,22 @@ On a signed iPhone, use **Sync Apple Health** on the opening screen or the toolb
 For a manual transfer, use **Choose summary** to open a copy of Cadence.json in Files. Compatible older Saturday.json files also open. Transfer only to a device you control and choose local storage for the copy. A manually opened file stays on screen for the session. Choose **Open synced review** in Apple Health to return to the paired review. All summaries pass the same coverage checks.
 
 The summary contains personal information, including dates, source labels, weekly averages, training counts, exercise names and matched loads. Keep it outside Git alongside the private database and HTML review. The app has no built-in sample history. An unreadable or incompatible file leaves the previous review intact. The private summary is generated with account-only permissions on the Mac. Protect any additional copies you make.
+
+## Data sources
+
+Expand **Data sources** below the dashboard header. Each row shows the latest record across your imported history and when the Mac last imported changes. A source date can fall after the Saturday shown on the charts. Changing the chart range leaves these dates alone. One recent reading does not guarantee complete coverage of every measure.
+
+| Source | When Cadence flags older records | What to check |
+| --- | --- | --- |
+| Apple Health | Two or more calendar days | Open **Apple Health sync**. Check read access on iPhone and keep both devices on the same Wi-Fi. |
+| MacroFactor Nutrition | More than seven calendar days | [Import an updated workbook](History.md#run-a-review) on the Mac. |
+| MacroFactor Workouts | More than seven calendar days since a positive-rep set | Rest weeks are fine. For missing sessions, open **Workout setup** on Mac and check the latest successful export. |
+
+A checkmark means the latest record is recent. A clock flags a gap or a future date. A triangle points to a sync or setup problem. Expand the row for the reason and next step. **No records** is neutral for an unused source. **Unknown** means the review lacks source dates. New imports or syncs upgrade older local reviews.
+
+**Last sync** tracks a successful device exchange. **Bridge checked** tracks a successful archive check. A recent check can coexist with a failed or overdue export. On Mac, the panel also shows when a weekly export is waiting for unlock, paused or eight days past the last success. The panel never starts an export or changes a schedule.
+
+A live review is behind when another Saturday has arrived. **Saved review** identifies a manually opened file. Its dates age against the viewing device’s local calendar, with live connection warnings and actions hidden. Return to the latest local review with **⌘R** on Mac or **Open synced review** on iPhone.
 
 ## Reading a review
 
@@ -80,6 +126,8 @@ xcodebuild -project Cadence.xcodeproj -scheme Cadence -configuration Debug \
 ```
 
 Keep simulator signing enabled so Xcode embeds the simulated app identifier and HealthKit entitlements. Run `sh tests/check_paired_sync.sh` and `sh tests/check_health_sync.sh` for encrypted transfers with synthetic changes. Verify HealthKit background delivery on a physical device.
+
+Run `sh tests/check_workout_bridge.sh` to simulate missed Saturdays and relaunches. For a live check after a verified test and opt-in, leave the Mac locked across a scheduled time. Unlock it later and confirm one new **Last successful export**, the expected workout date and no repeat on the next check. Confirm the updated review on iPhone after the next sync.
 
 The native check exercises clicks on charts, target indicators and the full disclosure row in a transparent AppKit test window. It checks pin swaps, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories using synthetic inputs. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
 

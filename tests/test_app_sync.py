@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from cadence.app_sync import exchange
-from cadence.store import connect, refresh
+from cadence.store import connect, refresh, remember_summary
 from tests.test_healthkit import sample, batch
 from tests.test_review import record
 
@@ -25,9 +25,11 @@ class AppSyncTests(unittest.TestCase):
                                UNLOCALIZED_RESOURCES_FOLDER_PATH="Cadence.app/Contents/Resources")
             subprocess.run(["sh", str(root / "tools/bundle_history.sh")], env=environment, check=True)
             history = resources / "History"
-            expected = {"__init__", "__main__", "app_sync", "dashboard", "healthkit",
-                        "render", "review", "store", "strength"}
+            expected = {"__init__", "__main__", "app_sync", "bridge_sync", "bridge_workspace", "dashboard", "healthkit",
+                        "render", "review", "store", "strength", "workout_export"}
             self.assertEqual({p.stem for p in (history / "cadence").glob("*.py")}, expected)
+            self.assertEqual({p.name for p in (history / "cadence/_bridge").iterdir()},
+                             {"__init__.py", "models.py", "ooxml.py", "importers.py", "LICENSE"})
             home = tmp / "home"
             home.mkdir()
             environment = {"HOME": str(home), "PATH": "/usr/bin:/bin"}
@@ -101,6 +103,29 @@ class AppSyncTests(unittest.TestCase):
             modified = summary.stat().st_mtime_ns
             self.assertEqual(json.loads(exchange(poll, folder, end)), expected)
             self.assertEqual(summary.stat().st_mtime_ns, modified)
+
+    def test_unchanged_sync_upgrades_verified_review_without_source_metadata_once(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            end = date(2024, 3, 30)
+            expected = json.loads(exchange(batch(samples=[sample()]), folder, end))
+            summary = folder / "Cadence.json"
+            old = expected["review"].copy()
+            old.pop("sources")
+            encoded = json.dumps(old).encode()
+            summary.write_bytes(encoded)
+            with closing(connect(folder / "history.sqlite")) as db, db:
+                remember_summary(db, encoded)
+            # Both outputs are current so only the missing metadata triggers a rebuild.
+            summary.touch()
+            (folder / "Cadence.html").touch()
+            poll = batch(parent=expected["revision"])
+            refreshed = json.loads(exchange(poll, folder, end))
+            self.assertEqual(refreshed["review"], expected["review"])
+            self.assertEqual(refreshed["revision"], expected["revision"])
+            stamp = summary.stat().st_mtime_ns
+            self.assertEqual(json.loads(exchange(poll, folder, end)), refreshed)
+            self.assertEqual(summary.stat().st_mtime_ns, stamp)
 
     def test_import_invalidates_a_summary_even_when_file_times_look_current(self):
         with TemporaryDirectory() as tmp:

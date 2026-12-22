@@ -1,24 +1,22 @@
 # Plan
 
-Keep paired iPhone reviews tied to the active Mac history by checking cached summaries against a digest stored in that database.
+Let an opted-in Mac catch up on a missed Saturday workout export when the desktop is available again, even days later.
 
 ## Scope
-- In: Unchanged sync responses, review generation, automatic upgrades for existing databases, regression coverage and the history guide.
-- Out: Changes to the phone protocol, pairing, HealthKit access, manual file viewing and personal histories.
+- In: Local Saturday scheduling, persistent eligibility across sleep and relaunch, one pending export, Mac status and synthetic checks.
+- Out: Unlocking the Mac, changing permissions or live settings, new export formats, pairing changes, background services and coach workbook writes.
 
 ## Action items
-- [x] Trace how an unchanged request reuses Cadence.json and reproduce a same-week summary swap with two synthetic histories.
-- [x] Add regression cases in tests/test_app_sync.py for a replaced summary and a database without a saved digest.
-- [x] Record a summary digest with the generated review and invalidate it when source data changes.
-- [x] On a mismatch, rebuild from the paired database and send the freshly generated result. Keep valid unchanged syncs free of report writes.
-- [x] Document automatic recovery and the stored digest in docs/History.md.
-- [x] Run targeted Python tests, tools.verify with Bridge, both Swift transfer checks, the Mac build and Git whitespace checks.
-- [x] Prepare the tested changes for PR #3. Track the post-push Codex review, CI Verify and mergeability on [the PR](https://github.com/joshuawyadao/Cadence/pull/3).
+- [x] Trace the Saturday window, activation checks, workspace preferences and existing test and opt-in gates.
+- [x] Derive the latest due Saturday at 8 AM local time and persist a start boundary so turning on exports never triggers a run for a past week.
+- [x] Reuse the launch and periodic checks to catch up once when eligible, preserving foreground checks, manual retries and duplicate protection.
+- [x] Show “Waiting for Mac to unlock” in workout setup and Data sources, keeping saved reviews and iPhone status independent.
+- [x] Test locked sessions, relaunch, missed weeks, local time changes, failures, manual exports, cancellation, older preferences and status priority.
+- [x] Update README, Dashboard, Design, Architecture and Status with timing, recovery and device verification limits.
+- [x] Run the Bridge, dashboard, MacroFactor and paired sync checks, strict Python verification and isolated Mac and iPhone Simulator builds.
+- [x] Review scoped changes and save the branch without interacting with a signed-in account.
 
-## Verification
-- Before the fix, the same-week swap sent 900 synthetic steps in place of 120. The upgrade case also forwarded an added field. Both cases now recover from the paired database. A separate test covers an interrupted manual import.
-- All 47 Python tests passed with Bridge, along with the paired and one-time Swift transfers. The Mac Release build, signature, 11 bundled resources and Git whitespace checks passed.
-- This change affects only the Mac history engine. No personal history or physical devices were used.
+All 99 strict Python tests passed with the pinned Bridge parser. The synthetic Bridge, dashboard, navigation, paired sync and one-time sync checks passed. The Mac Release build passed signature verification and the iPhone Simulator build succeeded. A signed-in export and a real lock and unlock still need [device verification](Dashboard.md#verification).
 
 ## Open questions
-- None
+- None.
