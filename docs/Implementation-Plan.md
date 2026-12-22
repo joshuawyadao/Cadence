@@ -1,22 +1,21 @@
 # Plan
 
-Let an opted-in Mac catch up on a missed Saturday workout export when the desktop is available again, even days later.
+Add calendar reviews on Mac, iPhone and in the offline report so readers can revisit months, quarters, half-years and years without changing the weekly dashboard.
 
 ## Scope
-- In: Local Saturday scheduling, persistent eligibility across sleep and relaunch, one pending export, Mac status and synthetic checks.
-- Out: Unlocking the Mac, changing permissions or live settings, new export formats, pairing changes, background services and coach workbook writes.
+- In: Calendar periods with recorded history through the selected Saturday, logged-day averages, equal-half comparisons, matched lifts, training dates, local markers, and compatible summary refresh.
+- Out: Merging Phase 4, changing weekly ranges or scheduling, migrating SQLite or pairing, live accounts, coach workbook writes and device release sign-off.
 
 ## Action items
-- [x] Trace the Saturday window, activation checks, workspace preferences and existing test and opt-in gates.
-- [x] Derive the latest due Saturday at 8 AM local time and persist a start boundary so turning on exports never triggers a run for a past week.
-- [x] Reuse the launch and periodic checks to catch up once when eligible, preserving foreground checks, manual retries and duplicate protection.
-- [x] Show “Waiting for Mac to unlock” in workout setup and Data sources, keeping saved reviews and iPhone status independent.
-- [x] Test locked sessions, relaunch, missed weeks, local time changes, failures, manual exports, cancellation, older preferences and status priority.
-- [x] Update README, Dashboard, Design, Architecture and Status with timing, recovery and device verification limits.
-- [x] Run the Bridge, dashboard, MacroFactor and paired sync checks, strict Python verification and isolated Mac and iPhone Simulator builds.
-- [x] Review scoped changes and save the branch without interacting with a signed-in account.
-
-All 99 strict Python tests passed with the pinned Bridge parser. The synthetic Bridge, dashboard, navigation, paired sync and one-time sync checks passed. The Mac Release build passed signature verification and the iPhone Simulator build succeeded. A signed-in export and a real lock and unlock still need [device verification](Dashboard.md#verification).
+- [x] Check the README roadmap, Design, History and Dashboard contracts, test harnesses and open Phase 4 PR against main.
+- [ ] Build calendar summaries from effective daily observations and positive-rep dates. Handle leap years, middle days, sparse coverage, partial periods and source selection.
+- [ ] Include optional calendar evidence in version 1 summaries, refresh old caches once and bundle the engine with the Mac app.
+- [ ] Render the same periods with accessible disclosures in the self-contained HTML report.
+- [ ] Validate calendar boundaries and evidence on Apple platforms and expose a separate, browsable review with pinned measures and week markers.
+- [ ] Cover dates, source corrections, training, escaped HTML, old and malformed files, offline delivery and compact layouts with synthetic tests.
+- [ ] Update README, Design, History, Architecture, Dashboard and Status with the calendar rules, access paths, privacy and verification limits.
+- [ ] Run focused unittest checks, strict Python 3.11 CI Verify with the pinned parser, offscreen dashboard and paired checks, and isolated Mac and iOS Simulator builds.
+- [ ] Inspect scoped changes and commits for private material and push the independent Phase 5 branch.
 
 ## Open questions
 - None.
