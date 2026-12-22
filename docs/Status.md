@@ -11,7 +11,7 @@ The [README roadmap](../README.md#roadmap) is the source for phase boundaries. T
 - One-time pairing for local HealthKit changes and an offline iPhone review. The [pairing guide](HealthSync.md) explains awake Mac requirements, retries, recovery, and physical device verification.
 - On Mac, [connect verified Workout Bridge archives](Dashboard.md#connect-workout-bridge), preview the export screen, run a test export and optionally enable Saturday exports with [automatic catch-up](Dashboard.md#automatic-catch-up) after unlocking or reopening Cadence. The next successful paired sync can deliver the new weekly review to the iPhone.
 - [Source dates and sync warnings](Dashboard.md#data-sources) in the Mac and iPhone dashboard, including offline record ages and device-specific recovery guidance.
-- Synthetic Python and Swift checks. [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify) runs the strict Python suite with a pinned public workout parser on pushes and pull requests.
+- Synthetic Python and Swift checks. [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify) runs the strict Python suite with a pinned public workout parser on pushes and pull requests. [Native recap](../CONTRIBUTING.md#work-with-synthetic-data) checks the Mac dashboard, paired cache and isolated iPhone simulator on pull requests and pushes to main.
 
 ## Still to validate or build
 

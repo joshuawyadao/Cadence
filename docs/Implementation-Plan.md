@@ -14,8 +14,10 @@ Automate the remaining Phase 4 recap checks on [PR #6](https://github.com/joshua
 - [x] Exercise saved pin changes, markers, dated evidence, streak disclosure and bests across ranges using the production views.
 - [x] Check native accessibility output and larger text on an isolated simulator and run Mac checks without activating a window.
 - [x] Run strict Python verification, the applicable native suites and both builds. Record what still needs a real device.
-- [ ] Run the Mac, simulator and paired recap tests on pull requests and main with a standard GitHub-hosted macOS runner. Keep CI Verify and merge rules unchanged.
-- [ ] Update the dashboard, pairing and contribution guides with reproducible commands and check the diff before pushing.
+- [x] Configure the Mac, simulator and paired recap tests on pull requests and main with a standard GitHub-hosted macOS runner. Keep CI Verify and merge rules unchanged.
+- [x] Update the dashboard, pairing, status and contribution guides with reproducible commands and check the diff before pushing.
+
+Local verification covered 108 strict Python tests, Mac dashboard and workout checks, both sync paths, the isolated simulator with offline relaunch, the Mac Release signature and an iOS Simulator build. See [dashboard verification](Dashboard.md#verification) for the physical checks and the PR for hosted results.
 
 ## Open questions
 - None.

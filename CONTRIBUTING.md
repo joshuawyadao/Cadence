@@ -26,6 +26,16 @@ the range in `requirements.txt` when updating their wheel hashes.
 
 ## Work with synthetic data
 
+The [Native recap workflow](.github/workflows/recap.yml) runs these checks on pull requests and pushes to main. Reproduce them on a Mac with Xcode, an installed iOS runtime supporting iPhone 16e and a local Python 3.11+ installation.
+
+```sh
+sh tests/check_dashboard.sh
+sh tests/check_paired_sync.sh
+sh tests/check_dashboard.sh --iphone
+```
+
+The default Mac checks use background-only executables. The optional dashboard `--foreground` mode uses normal application event routing and can take focus. The iPhone check creates a private simulator set, boots only a new device and deletes it on exit. Set `CADENCE_IOS_RUNTIME` to a compatible identifier from `xcrun simctl list runtimes` to select an installed runtime. See [dashboard verification](docs/Dashboard.md#verification) for remaining physical checks.
+
 On Mac, run `sh tests/check_dashboard.sh` for Swift summary checks and synthetic layouts. Run `sh tests/check_paired_sync.sh` for Bonjour discovery, encrypted pairing, scheduling, reconnects, offline review recovery and revocation. It uses ephemeral credentials, a temporary home and the bundled history code with Python 3.11+. Allow local networking for this test. Run `sh tests/check_health_sync.sh` for the one-time Python TLS receiver on loopback. The Python suite also needs loopback sockets and `/usr/bin/openssl`. See the [dashboard guide](docs/Dashboard.md) for native builds and the [pairing guide](docs/HealthSync.md#verify) for physical-device checks.
 
 Run `sh tests/check_workout_bridge.sh` on Mac for connection, recovery, automatic checks and synthetic sheet layouts. The paired sync test also delivers a bundled workout import to the phone cache. Python's normal test discovery exercises synthetic Bridge manifests, archives, CSV and XLSX files. Cadence's isolated Mac bundle includes the adapted parser under `cadence/_bridge`, with its [MIT license](cadence/_bridge/LICENSE) and [source provenance](cadence/_bridge/PROVENANCE.md). Keep its behavior checked against the public Bridge revision pinned in CI when changing it. Never use a personal Bridge workspace as a fixture.
