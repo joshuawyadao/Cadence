@@ -1,4 +1,3 @@
-import importlib.util
 import tempfile
 import unittest
 from datetime import date
@@ -38,7 +37,6 @@ class Workouts(unittest.TestCase):
         self.assertEqual((row["prior"], row["recent"], row["prior_n"], row["recent_n"]),
                          (15, 19, 3, 2))
 
-    @unittest.skipUnless(importlib.util.find_spec("macrofactor_bridge"), "Bridge optional")
     def test_bridge_repeats_corrections_and_rollback(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "workout.csv"

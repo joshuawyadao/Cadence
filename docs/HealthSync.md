@@ -2,6 +2,8 @@
 
 Pair once in Cadence. Your iPhone reads the Apple Health measures you allow and sends changes to the Mac. The Mac updates your history and returns the weekly review, including any workouts and nutrition already imported. Both dashboards refresh automatically. The iPhone keeps the last verified review available offline.
 
+When the Mac [connects to Workout Bridge](Dashboard.md#connect-workout-bridge), new validated workouts appear in the next successful paired review, including an unchanged HealthKit exchange. Cadence can [export workouts from the Mac](Dashboard.md#export-workouts-from-the-mac) after setup. Workout history stays in the Mac database and the iPhone receives the review summary. The phone never runs a Mac export or receives the raw workout files.
+
 ## Pair once
 
 1. Run the [updated Cadence apps](Dashboard.md) on both devices. On Mac, install Python 3.11 or newer if needed. The app looks for `python3` in `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. It includes the history code and needs no active Terminal window or virtual environment. On iPhone, use a signing team and app identifier with [HealthKit and Background Delivery](https://developer.apple.com/documentation/Xcode/configuring-healthkit-access) enabled.
@@ -21,6 +23,8 @@ If you only used Terminal transfers, those codes were disposable. Use the in-app
 - Cadence also requests [hourly HealthKit background delivery](https://developer.apple.com/documentation/HealthKit/HKHealthStore/enableBackgroundDelivery%28for%3Afrequency%3AwithCompletion%3A%29) for changes. iOS controls timing. A locked phone can defer access to protected data. Open Cadence on your unlocked phone to catch up after time offline or missed background delivery.
 - **Last sync** is the last successful exchange. The review ends on the most recent Saturday, inclusive. Later days appear in the next review. If you opened a file manually, return to **Open synced review** on iPhone or press **⌘R** on Mac to see the current review.
 - The initial read starts on the Sunday 26 weeks before the current week in the phone’s time zone. Further reads keep that lower bound and track changes separately for each measure. For older records, other Apple measures, workouts and nutrition, use [file imports](History.md).
+
+[Data sources](Dashboard.md#data-sources) flags a paired sync delayed by at least 48 hours when a previous success is known. The Mac tracks successful exchanges in the current session. The phone can restore its last sync from the offline review. An exchange with no new samples updates the sync time while preserving the record and import dates. Check the panel on the affected device for connection errors or unavailable background updates.
 
 ## Disconnect or troubleshoot
 

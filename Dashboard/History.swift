@@ -5,6 +5,8 @@ struct DashboardSnapshot: Decodable {
     let weeklyBests: [WeeklyBest]?
     let version: Int
     let periods: [ReviewPeriod]
+    // Earlier Cadence and Saturday reviews predate source-level coverage.
+    let sources: SourceHistory?
 
     /// Mirror the history engine's folder selection. Never show another
     /// database's review when the current database is missing its first report.
@@ -58,6 +60,21 @@ struct DashboardSnapshot: Decodable {
             }
         }
         return self
+    }
+}
+
+struct SourceHistory: Decodable {
+    let apple, nutrition, workouts: SourceDates
+}
+
+struct SourceDates: Decodable, Equatable {
+    let latest: Date?
+    let importedAt: Int64?
+
+    // The record day is a calendar date. Imports are absolute instants.
+    var imported: Date? {
+        guard let importedAt, (0...253_402_300_799).contains(importedAt) else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(importedAt))
     }
 }
 

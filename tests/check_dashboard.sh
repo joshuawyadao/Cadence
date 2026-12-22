@@ -48,6 +48,10 @@ def write(name, review_data):
     (folder / (name + ".json")).write_text(json.dumps(review_data))
 
 write("fixture", data)
+legacy = deepcopy(data)
+legacy.pop("sources")
+legacy.pop("weekly_bests")
+write("legacy", legacy)
 for weeks in (1, 5):
     edge = deepcopy(data)
     edge.pop("weekly_bests")  # Older summaries predate weekly bests.
@@ -91,9 +95,11 @@ for case in ("overcount", "missing-dates", "duplicate-date", "wrong-week", "spar
         steps["prior"], steps["recent"] = steps["weeks"][0], steps["weeks"][-1]
     write("invalid-" + case, bad)
 PY
-swiftc Dashboard/History.swift Dashboard/CadenceBrand.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
-    Dashboard/WeeklyTakeaway.swift Dashboard/WeeklyRecapSheet.swift tests/CheckWeeklyRecap.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
-    Dashboard/MetricTarget.swift Dashboard/TrendCard.swift Dashboard/StrengthSection.swift tests/CheckDashboard.swift \
+swiftc Dashboard/History.swift Dashboard/SourceFreshness.swift Dashboard/SourceStatusView.swift \
+    Dashboard/CadenceBrand.swift Dashboard/Anatomy.swift Dashboard/DashboardView.swift \
+    Dashboard/WeeklyTakeaway.swift Dashboard/WeeklyRecapSheet.swift Dashboard/WeekMarkers.swift Dashboard/CardSettings.swift \
+    Dashboard/MetricTarget.swift Dashboard/TrendCard.swift Dashboard/StrengthSection.swift \
+    tests/CheckDashboard.swift tests/CheckSourceFreshness.swift tests/CheckWeeklyRecap.swift \
     -o "$output/check"
 "$output/check" "$output/fixture.json" "$output"
 echo "Synthetic layouts and check executable in $output"

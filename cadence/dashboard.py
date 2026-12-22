@@ -1,6 +1,6 @@
 """Build the native app's offline, versioned summary from reviewed data."""
 
-from datetime import date
+from datetime import date, datetime
 import re
 
 from .render import label
@@ -62,4 +62,30 @@ def snapshot(db, default_review):
         data = default_review if key == "12" else review(db, end, weeks, match_effort=effort)
         result.append(period(data, key, effort))
     return {"version": 1, "periods": result,
+            "sources": _source_dates(db, default_review["coverage"]),
             "weekly_bests": [] if result[1]["partial"] else weekly_bests(db, end)}
+
+
+def _source_dates(db, coverage):
+    # Coverage already includes every effective series, even beyond the review cutoff.
+    latest = {
+        family: max((row["last"] for row in coverage if row["family"] == family), default=None)
+        for family in ("apple", "nutrition")
+    }
+    latest["workouts"] = db.execute("SELECT max(day) FROM sets WHERE reps>0").fetchone()[0]
+    imported = {}
+    for family, timestamp in db.execute("SELECT family, imported FROM files"):
+        if family not in {"apple", "healthkit", "nutrition", "workouts"}:
+            continue
+        try:
+            parsed = datetime.fromisoformat(timestamp)
+            if parsed.tzinfo is None or parsed.utcoffset() is None:
+                continue
+            value = int(parsed.timestamp())
+        except (ValueError, TypeError, OverflowError):
+            continue
+        if family == "healthkit":
+            family = "apple"
+        imported[family] = max(imported.get(family, value), value)
+    return {family: {"latest": day, "imported_at": imported.get(family)}
+            for family, day in latest.items()}

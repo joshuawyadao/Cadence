@@ -70,13 +70,15 @@ struct CheckDashboard {
         try checkSummaryCoverage(in: folder)
         _ = NSApplication.shared
         NSApp.finishLaunching()
+        try checkSources(snapshot, folder: folder)
         try renderRecap(snapshot, markers: restored, folder: folder)
         checkExpansionRow()
         checkCardActions(period, minimum)
         for item in snapshot.periods {
             let content = DashboardContent(period: item, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [], width: 390,
                                            selection: .constant(item.id), expanded: .constant(true),
-                                           settingsRaw: .constant(settings.raw), markersRaw: .constant(restored.raw))
+                                           settingsRaw: .constant(settings.raw), markersRaw: .constant(restored.raw),
+                                           sources: snapshot.sources, activity: nil, openSettings: { _ in })
                 .frame(width: 390)
             let image = ImageRenderer(content: content).cgImage
             precondition(image?.width == 390 && (image?.height ?? 0) > 500)
@@ -87,7 +89,8 @@ struct CheckDashboard {
             let view = DashboardContent(period: period, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [], width: CGFloat(width),
                                         selection: .constant("12"), expanded: .constant(custom),
                                         settingsRaw: .constant(width == 1080 ? "" : settings.raw),
-                                        markersRaw: .constant(custom ? restored.raw : ""))
+                                        markersRaw: .constant(custom ? restored.raw : ""),
+                                        sources: snapshot.sources, activity: SyncActivity(), openSettings: { _ in })
                 .frame(width: CGFloat(width))
                 .background(Color.surface)
                 .environment(\.colorScheme, width == 390 ? .dark : .light)
