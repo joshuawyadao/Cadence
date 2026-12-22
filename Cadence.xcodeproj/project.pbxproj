@@ -232,6 +232,7 @@
 				"$(SRCROOT)/cadence/_bridge/models.py",
 				"$(SRCROOT)/cadence/_bridge/ooxml.py",
 				"$(SRCROOT)/cadence/_bridge/LICENSE",
+				"$(SRCROOT)/cadence/calendar_reviews.py",
 				"$(SRCROOT)/cadence/dashboard.py",
 				"$(SRCROOT)/cadence/healthkit.py",
 				"$(SRCROOT)/cadence/render.py",

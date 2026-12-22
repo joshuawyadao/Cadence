@@ -136,7 +136,75 @@ def inventory(data):
         "to review health trends.</article>")
 
 
-def render(data):
+def calendar_review(review):
+    """Display one already reviewed calendar period with its source evidence."""
+    start, end = review["start"], review["end"]
+    days = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+    half = days // 2
+    metrics = []
+    for key, item in sorted(review["metrics"].items()):
+        overall = item["overall"]
+        unit = "steps" if key == "steps" else escape(item["unit"])
+        title = escape(item["title"])
+        value = number(overall["average"]) if overall["average"] is not None else "—"
+        comparison = "<p>Snapshot · Comparison unavailable</p>"
+        if item["compare"]:
+            prior, recent = item["prior"], item["recent"]
+            delta = recent["average"] - prior["average"]
+            change_unit = "percentage points" if item["unit"] == "%" else unit
+            comparison = (f'<p>First half {number(prior["average"])} → last half '
+                          f'{number(recent["average"])} {unit} · {delta:+.2f} '
+                          f'{change_unit} · {prior["days"]}/{half} and '
+                          f'{recent["days"]}/{half} logged days</p>')
+        dates = ", ".join(escape(day) for day in item["dates"])
+        metrics.append(f'<article><h4>{title}</h4><strong>{value} <small>{unit}</small></strong>'
+                       f'<p>{overall["days"]}/{days} logged days · {days-overall["days"]} '
+                       f'without usable records</p>{comparison}'
+                       f'<details><summary>Source and dates for {title}</summary>'
+                       f'<p>{escape(item["source"])} · {item["withheld"]} withheld</p>'
+                       f'<p>{dates or "No usable dates"}</p></details></article>')
+    training = review["training"]
+    training_dates = ", ".join(escape(day) for day in training) or "No logged training dates"
+    lifts = []
+    for lift in review["lifts"]:
+        base = "unreported" if lift["base"] is None else f'{number(lift["base"])} lb'
+        effort = "unreported" if lift["rir"] is None else number(lift["rir"])
+        note = " · Limited evidence" if min(lift["prior_n"], lift["recent_n"]) == 1 else ""
+        lifts.append(f'<li><b>{escape(lift["name"])}</b> · '
+                     f'{number(lift["prior"])} → {number(lift["recent"])} lb · '
+                     f'{number(lift["reps"])} reps · {effort} RIR · Base {base} · '
+                     f'{lift["prior_n"]} → {lift["recent_n"]} dates{note}</li>')
+    lift_note = (f'<details><summary>Matched lifts · {len(lifts)}</summary>'
+                 '<p>Median daily heaviest standard sets at matching reps, base weight and reported effort.</p>'
+                 f'<ul class="lifts">{"".join(lifts)}</ul></details>' if lifts else '')
+    status = " · In progress through selected Saturday" if review["partial"] else ""
+    first = date.fromisoformat(start)
+    name = {1: first.strftime("%B"), 3: f"Q{1 + (first.month - 1) // 3}",
+            6: "Jan–Jun" if first.month == 1 else "Jul–Dec", 12: "Year"}[review["months"]]
+    return (f'<details class="calendar-period"><summary>{name} {first.year} · {escape(start)} – {escape(end)}'
+            f'{status}</summary><p>Calendar days · {days}. Averages use logged days only. '
+            f'An odd middle day is excluded from the two halves.</p>'
+            f'<section>{"".join(metrics)}</section>'
+            f'<details><summary>Logged training dates · {len(training)}</summary>'
+            f'<p>{training_dates}</p></details>{lift_note}</details>')
+
+
+def calendar_archive(reviews):
+    if not reviews:
+        return ""
+    names = {1: "Months", 3: "Quarters", 6: "Half-years", 12: "Years"}
+    groups = []
+    for months, name in names.items():
+        entries = [calendar_review(item) for item in reviews if item["months"] == months]
+        if entries:
+            groups.append(f'<details class="calendar-group"><summary>{name} · '
+                          f'{len(entries)}</summary>{"".join(entries)}</details>')
+    return ('<h2>Calendar reviews</h2><p>Comparisons require a completed period and records '
+            'on at least half the days in each half. Missing dates remain unknown.</p>'
+            + "".join(groups))
+
+
+def render(data, calendar_reviews=()):
     root = Path(__file__).resolve().parent
     banner = (root.parent / "docs/sunrise.svg").read_text()
     css = (root / "review.css").read_text()
@@ -154,5 +222,5 @@ def render(data):
     → last six from {start+timedelta(days=42)} · Sunday to Saturday</p>
     <h2>Health &amp; nutrition</h2><section>{primary}</section>
     {f'<details><summary>Activity, nutrition &amp; recovery</summary><section>{extra}</section></details>' if extra else ''}
-    {strength(data)}{inventory(data)}
+    {strength(data)}{inventory(data)}{calendar_archive(calendar_reviews)}
     <footer>Private local review · Coach weeks run Monday to Sunday.</footer></main></html>"""

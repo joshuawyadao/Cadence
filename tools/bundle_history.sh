@@ -3,7 +3,7 @@
 set -eu
 history_root="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/History"
 mkdir -p "${history_root}/cadence/_bridge" "${history_root}/docs"
-for name in __init__ __main__ app_sync bridge_sync bridge_workspace dashboard healthkit render review store strength workout_export; do
+for name in __init__ __main__ app_sync bridge_sync bridge_workspace calendar_reviews dashboard healthkit render review store strength workout_export; do
     cp "${SRCROOT}/cadence/${name}.py" "${history_root}/cadence/${name}.py"
 done
 for name in __init__.py importers.py models.py ooxml.py LICENSE; do

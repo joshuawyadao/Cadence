@@ -3,6 +3,7 @@
 from datetime import date, datetime
 import re
 
+from .calendar_reviews import calendar_reviews
 from .render import label
 from .review import all_weeks, review
 
@@ -33,20 +34,20 @@ def muscle(exercise):
                  or (group == "Back" and re.search(r"\b(?:rows?|rowing)\b", text))), "Other")
 
 
+def _metric(name, item, field):
+    # Avoid embedding a phone owner's name or arbitrary device identifiers.
+    source = item["source"]
+    if item["family"] == "apple":
+        if "iphone" in source.casefold() or "watch" in source.casefold():
+            source = "iPhone" if "iphone" in source.casefold() else "Watch"
+        source = ("Apple Health (HealthKit) · " if item["live"] else "Apple Health · ") + source
+    return dict(title=label(name), source=source, unit=item["unit"], withheld=item["withheld"],
+                prior=item["prior"], recent=item["recent"], compare=item["compare"],
+                dates=item["dates"], **{field: item[field]})
+
+
 def period(data, key, effort):
-    metrics = {}
-    for name, item in data["trends"].items():
-        # Avoid embedding a phone owner's name or arbitrary device identifiers.
-        source = item["source"]
-        if item["family"] == "apple":
-            if "iphone" in source.casefold() or "watch" in source.casefold():
-                source = "iPhone" if "iphone" in source.casefold() else "Watch"
-            source = ("Apple Health (HealthKit) · " if item["live"] else "Apple Health · ") + source
-        metrics[name] = dict(
-            title=label(name), source=source,
-            **{field: item[field] for field in ("weeks", "prior", "recent", "compare", "unit",
-                                               "withheld", "dates")},
-        )
+    metrics = {name: _metric(name, item, "weeks") for name, item in data["trends"].items()}
     return dict(id=key, start=data["start"].isoformat(), end=data["end"].isoformat(),
                 training=data["training"], partial=data["end"] >= date.today(),
                 effort=effort, metrics=metrics,
@@ -60,7 +61,13 @@ def snapshot(db, default_review):
         effort = key in ("4", "12")
         data = default_review if key == "12" else review(db, end, weeks, match_effort=effort)
         result.append(period(data, key, effort))
-    return {"version": 1, "periods": result, "sources": _source_dates(db, default_review["coverage"])}
+    archive = []
+    for entry in calendar_reviews(db, end, partial_saturday=result[1]["partial"]):
+        metrics = {name: _metric(name, item, "overall") for name, item in entry["metrics"].items()}
+        lifts = [dict(row, group=muscle(row["name"])) for row in entry["lifts"]]
+        archive.append(dict(entry, metrics=metrics, lifts=lifts))
+    return {"version": 1, "periods": result, "calendar_reviews": archive,
+            "sources": _source_dates(db, default_review["coverage"])}
 
 
 def _source_dates(db, coverage):

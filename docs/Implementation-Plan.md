@@ -8,9 +8,9 @@ Add calendar reviews on Mac, iPhone and in the offline report so readers can rev
 
 ## Action items
 - [x] Check the README roadmap, Design, History and Dashboard contracts, test harnesses and open Phase 4 PR against main.
-- [ ] Build calendar summaries from effective daily observations and positive-rep dates. Handle leap years, middle days, sparse coverage, partial periods and source selection.
-- [ ] Include optional calendar evidence in version 1 summaries, refresh old caches once and bundle the engine with the Mac app.
-- [ ] Render the same periods with accessible disclosures in the self-contained HTML report.
+- [x] Build calendar summaries from effective daily observations and positive-rep dates. Handle leap years, middle days, sparse coverage, partial periods and source selection.
+- [x] Include optional calendar evidence in version 1 summaries, refresh old caches once and bundle the engine with the Mac app.
+- [x] Render the same periods with accessible disclosures in the self-contained HTML report.
 - [ ] Validate calendar boundaries and evidence on Apple platforms and expose a separate, browsable review with pinned measures and week markers.
 - [ ] Cover dates, source corrections, training, escaped HTML, old and malformed files, offline delivery and compact layouts with synthetic tests.
 - [ ] Update README, Design, History, Architecture, Dashboard and Status with the calendar rules, access paths, privacy and verification limits.
