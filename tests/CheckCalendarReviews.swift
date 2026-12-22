@@ -26,6 +26,7 @@ extension CheckDashboard {
         let april = CalendarSelection(span: .month, anchor: months[2].end)
         precondition(april.index(in: months) == 2)
         for fault in ["boundary", "partial", "training", "duplicate", "count", "sparse",
+                      "negative", "inflated-half", "inflated-total",
                       "lift", "effort", "shift", "duplicate-day", "withheld", "repeated-lift", "archive"] {
             do {
                 _ = try DashboardSnapshot.load(folder.appending(path: "invalid-calendar-\(fault).json"))
@@ -57,6 +58,12 @@ extension CheckDashboard {
         let window = testWindow(for: host)
         defer { window.orderOut(nil) }
         precondition(host.fittingSize.width == 570)
+        host.layoutSubtreeIfNeeded()
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+            fatalError("Cannot capture the offscreen calendar sheet")
+        }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        try bitmap.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "calendar-sheet.png"))
         let enter = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
                                      timestamp: ProcessInfo.processInfo.systemUptime,
                                      windowNumber: window.windowNumber, context: nil,

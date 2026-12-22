@@ -28,43 +28,65 @@ struct CalendarReviewsSheet: View {
     let reviews: [CalendarReview]
     let settings: CardSettings
     let markers: WeekMarkers
-    @State private var selection = CalendarSelection()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        let choices = selection.choices(in: reviews)
-        let index = selection.index(in: choices)
         VStack(spacing: 0) {
             HStack {
-                Text("Calendar reviews").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button("Done") { dismiss() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-            }.padding()
-            if choices.indices.contains(index) {
-                let review = choices[index]
-                ScrollView {
-                    VStack(spacing: 12) {
-                        ChoiceBar(label: "Review length", choices: CalendarSpan.allCases,
-                                  selection: Binding(get: { selection.span }, set: { span in
-                            selection = CalendarSelection(span: span, anchor: selection.anchor ?? review.lastRecordedDay)
-                        }), title: { $0.title })
-                        navigation(choices, index)
-                        CalendarReviewDetails(review: review, settings: settings, markers: markers)
-                            .id(review.title)
+                Text("Calendar reviews")
+                    .font(size.isAccessibilitySize ? .headline : .title2.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button { dismiss() } label: {
+                    if size.isAccessibilitySize {
+                        Image(systemName: "checkmark").font(.headline)
+                            .frame(minWidth: 44, minHeight: 44)
+                    } else {
+                        Text("Done")
                     }
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel("Done")
+                .keyboardShortcut(.defaultAction)
+            }.padding()
+            ScrollView {
+                CalendarReviewBrowser(reviews: reviews, settings: settings, markers: markers)
                     .padding(.horizontal)
                     .padding(.bottom)
-                }
-            } else {
-                ContentUnavailableView("No calendar reviews", systemImage: "calendar")
             }
         }
         .background(Color.surface)
         #if os(macOS)
         .frame(width: 570, height: 650)
         #endif
+    }
+}
+
+struct CalendarReviewBrowser: View {
+    let reviews: [CalendarReview]
+    let settings: CardSettings
+    let markers: WeekMarkers
+    @State private var selection = CalendarSelection()
+
+    var body: some View {
+        let choices = selection.choices(in: reviews)
+        let index = selection.index(in: choices)
+        if choices.indices.contains(index) {
+            let review = choices[index]
+            VStack(spacing: 12) {
+                ChoiceBar(label: "Review length", choices: CalendarSpan.allCases,
+                          selection: Binding(get: { selection.span }, set: { span in
+                    selection = CalendarSelection(span: span, anchor: selection.anchor ?? review.lastRecordedDay)
+                }), title: { $0.title })
+                navigation(choices, index)
+                CalendarReviewDetails(review: review, settings: settings, markers: markers)
+                    .id(review.title)
+            }
+        } else {
+            ContentUnavailableView("No calendar reviews", systemImage: "calendar")
+        }
     }
 
     private func navigation(_ choices: [CalendarReview], _ index: Int) -> some View {
@@ -95,6 +117,7 @@ struct CalendarReviewsSheet: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(choices[index].title)
             .accessibilityHint("Choose a calendar review")
             Spacer(minLength: 0)
             Button { selection.anchor = choices[index - 1].lastRecordedDay } label: {

@@ -52,6 +52,7 @@ legacy.pop("calendar_reviews")
 write("legacy", legacy)
 
 for case in ("boundary", "partial", "training", "duplicate", "count", "sparse", "lift",
+             "negative", "inflated-half", "inflated-total",
              "effort", "shift", "duplicate-day", "withheld", "repeated-lift", "archive"):
     bad = deepcopy(data)
     archive = bad["calendar_reviews"]
@@ -68,6 +69,13 @@ for case in ("boundary", "partial", "training", "duplicate", "count", "sparse", 
         archive.append(may)
     elif case == "count":
         steps["prior"]["days"] += 1
+    elif case == "negative":
+        steps["prior"]["average"] = -1
+    elif case == "inflated-half":
+        steps["recent"]["average"] *= 10
+    elif case == "inflated-total":
+        # Thirty-day April has no omitted middle day.
+        archive[2]["metrics"]["steps"]["overall"]["average"] += 1
     elif case == "sparse":
         may["metrics"]["weight"]["compare"] = True
     elif case == "lift":

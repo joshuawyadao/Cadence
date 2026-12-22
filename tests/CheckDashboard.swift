@@ -94,7 +94,7 @@ struct CheckDashboard {
                                         settingsRaw: .constant(width == 1080 ? "" : settings.raw),
                                         markersRaw: .constant(custom ? restored.raw : ""),
                                         sources: snapshot.sources, activity: SyncActivity(), openSettings: { _ in },
-                                           calendarReviews: snapshot.calendarReviews)
+                                        calendarReviews: snapshot.calendarReviews)
                 .frame(width: CGFloat(width))
                 .background(Color.surface)
                 .environment(\.colorScheme, width == 390 ? .dark : .light)

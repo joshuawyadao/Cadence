@@ -295,7 +295,19 @@ struct CalendarMetric: Decodable {
         guard !dates.isEmpty, review.validDates(dates), overall.covers(dates.count),
               (0...(review.days - dates.count)).contains(withheld),
               prior.covers(dates.filter { $0 <= review.firstEnd }.count),
-              recent.covers(dates.filter { $0 >= review.lastStart }.count) else { return false }
+              recent.covers(dates.filter { $0 >= review.lastStart }.count),
+              let average = overall.average,
+              [average, prior.average ?? 0, recent.average ?? 0].allSatisfy({ $0.isFinite && $0 >= 0 })
+        else { return false }
+
+        // The full total includes a possible extra logged middle day. Its
+        // individual value isn't sent, but it cannot reduce the combined total.
+        let total = average * Double(overall.days)
+        let halves = (prior.average ?? 0) * Double(prior.days) + (recent.average ?? 0) * Double(recent.days)
+        let tolerance = max(1, total, halves) * 1e-12
+        let middleLogged = overall.days > prior.days + recent.days
+        guard total.isFinite, halves.isFinite, total >= halves - tolerance,
+              middleLogged || total <= halves + tolerance else { return false }
         return compare == (!review.partial && min(prior.days, recent.days) * 2 >= review.half)
     }
 }

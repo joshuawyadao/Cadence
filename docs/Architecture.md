@@ -1,6 +1,6 @@
 # Architecture
 
-Responsible role — application maintainers · Last reviewed — December 20, 2026
+Responsible role — application maintainers · Last reviewed — December 22, 2026
 
 Cadence has a local Python history engine and a shared SwiftUI dashboard for Mac and iPhone. The [README](../README.md) gives the product view. The [design brief](Design.md) explains the user-facing rules.
 
@@ -22,6 +22,14 @@ flowchart LR
 ```
 
 The `cadence` package reads Apple Health XML, nutrition workbooks, and validated workout CSV data. `cadence/__main__.py` coordinates manual imports and report generation. `cadence/store.py` stores source snapshots and normalized observations in SQLite. `cadence/review.py` builds date ranges and evidence. `cadence/dashboard.py` produces the versioned summary that the apps read. `cadence/render.py` creates the offline HTML review. The [history guide](History.md#what-happens-on-import) is the contract for replacement imports, duplicate handling, source selection, missing days, and comparison thresholds.
+
+### Calendar reviews
+
+[Calendar aggregation](../cadence/calendar_reviews.py) groups effective daily observations and distinct positive-rep workout dates at four calendar scales through the selected Saturday. It shares source-day aggregation and lift matching with weekly reviews. The [calendar rules](History.md#calendar-periods) determine which evidence qualifies. The offline report renders the same archive built for the native summary.
+
+Version 1 adds an optional `calendar_reviews` array alongside the unchanged weekly `periods`. Each entry carries its length in months, inclusive dates, partial flag, training dates, matched lifts and selected metrics. Each measure includes a source, unit, logged dates, withheld count, overall and half-period summaries and comparison eligibility. It contains no raw sample IDs, timestamps or set rows. Paired and Bridge refreshes rebuild an earlier verified summary once even if the HealthKit revision is unchanged. SQLite, pairing and the previous Saturday file paths are unchanged.
+
+[History.swift](../Dashboard/History.swift) validates calendar boundaries, coverage and training dates before accepting a summary. It also checks that the combined half-period totals agree with the full average. A logged middle day can add a nonnegative amount that the summary does not report separately. Parsed dates are reused within one decode. [CalendarReviews.swift](../Dashboard/CalendarReviews.swift) selects dates independently of the weekly range and applies local pin order and week markers. Older summaries omit the archive and keep their weekly views.
 
 ### Source freshness
 

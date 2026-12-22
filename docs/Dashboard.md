@@ -89,6 +89,16 @@ Before displaying a review, Cadence checks that each measure’s logged dates ar
 - Select a body region or use the named menu or List. One primary muscle is estimated per exercise using common movement terms. Cadence looks for whole words such as “row” and “rows” so “narrow grip” alone cannot classify a lift as a back exercise. Unrecognized names appear under Other in the list and menu. Additional weighted exercises that meet the comparison rules remain visible. Opposing changes produce Mixed. No match means there is too little comparable evidence. Limited matches show a single-date warning.
 - The goal counts weeks with at least four distinct logged training days. The dashboard uses Sunday through Saturday. Coach weeks remain Monday through Sunday. Cadence does not change workouts or coach workbooks.
 
+## Calendar reviews
+
+Choose **Calendar reviews** below **Data sources**. The sheet starts with the most recent finished month with records, or the current month if that is all you have. Use the arrows for adjacent recorded periods, or open the date menu to jump. Switch between **Month**, **Quarter**, **Half-year** and **Year** to explore the same point in history. Closing the sheet preserves your weekly range.
+
+The large value is the average over all logged days in the displayed dates. The colored strip shows where records exist. Expand **Source and dates** to inspect the source, withheld count, logged dates and coverage in each half. A signed change compares the two half-period averages. The [calendar rules](History.md#calendar-periods) explain middle days, source choices, sparse data and snapshots through Saturday.
+
+Available pinned measures appear first. Expand **Training days logged**, **Matched lifts** or **Week markers** when present. Markers belong to the period containing their week-ending Saturday. Markers and pins stay on this device. Calendar reviews leave weekly targets unchanged.
+
+The button appears when the summary contains a calendar period with usable records. An older file still opens in the weekly view. Generate a new review on Mac or sync again with the updated Mac app to get the archive. The paired iPhone keeps it available offline.
+
 ## Personal targets
 
 Choose **Customize → Targets**, or select the status beneath a chart to put that measure first in the editor. Set **At least**, **At most** or **Range** and enter the values in the units shown. For durations, enter hours and minutes such as 7:30 or decimal hours such as 7.5. Range endpoints count as on target. Choose **No target** to remove one setting or **Clear targets** to clear the measures available in this review. **Save** applies changes. **Cancel** discards them.
@@ -129,6 +139,8 @@ Keep simulator signing enabled so Xcode embeds the simulated app identifier and 
 
 Run `sh tests/check_workout_bridge.sh` to simulate missed Saturdays and relaunches. For a live check after a verified test and opt-in, leave the Mac locked across a scheduled time. Unlock it later and confirm one new **Last successful export**, the expected workout date and no repeat on the next check. Confirm the updated review on iPhone after the next sync.
 
-The native check exercises clicks on charts, target indicators and the full disclosure row in a transparent AppKit test window. It checks pin swaps, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories using synthetic inputs. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
+The native check uses nonactivating offscreen panels by default. It exercises clicks on charts, target indicators and the full disclosure row. Calendar checks cover period selection, pinned order, week-ending markers, the Done shortcut, narrow layouts, legacy files and invalid calendar evidence. The dashboard check also covers pin swaps, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories using synthetic inputs. It loads one-week and odd-length histories and rejects contradictory dates, counts and comparisons. The paired check reads calendar averages and workout dates from the offline cache.
+
+For a device check, open Calendar reviews, browse a completed month and an in-progress period, and compare the sources, dates and training counts with the same Mac review. Reopen the paired review offline. Check the date menu and evidence disclosures with VoiceOver and large text.
 
 For a manual check, switch periods, compare a weekly observation with its evidence, change a pin, add and remove a week marker, and compare a selected muscle in both Map and List. Check very large text, keyboard navigation and VoiceOver on the target devices.

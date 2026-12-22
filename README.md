@@ -28,6 +28,10 @@ Mark a cut or deload on the charts with **Week markers**. Expand **Activity, nut
 
 Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the front or back map, or from the equivalent list, to inspect matching sessions. The [design brief](docs/Design.md) explains how Cadence works alongside the independent MacroFactor Workout Bridge.
 
+## Calendar reviews
+
+Open [**Calendar reviews**](docs/Dashboard.md#calendar-reviews) below **Data sources** to revisit a month, quarter, half-year or year. Check which days support an average, compare the two halves of a finished period and review matched lifts. In-progress periods show a snapshot through the review Saturday. The same archive is available offline on a paired iPhone and at the end of `Cadence.html`.
+
 ## Roadmap
 
 | Phase | What it will deliver |
@@ -36,7 +40,7 @@ Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the 
 | 2 · Dashboard | Explore trends and matched lifts in light and dark layouts on Mac and iPhone. |
 | 3 · Automation | Paired HealthKit updates, offline iPhone reviews and validated Workout Bridge archives are available. The Mac can export workouts on demand or on an opt-in Saturday schedule with automatic catch-up. The dashboard flags old records and sync problems. Nutrition automation and configurable scheduling are planned. |
 | 4 · Insights | Put weekly changes in context with training milestones and related trends. |
-| 5 · Reviews | Look back over months, quarters, half-years and years. |
+| 5 · Reviews | Browse calendar months, quarters, half-years and years on Mac, iPhone and in the offline report. |
 
 ## Public project, private records
 
