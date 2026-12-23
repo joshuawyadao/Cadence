@@ -59,7 +59,7 @@ On a signed iPhone, use **Sync Apple Health** on the opening screen or the toolb
 
 For a manual transfer, use **Choose summary** to open a copy of Cadence.json in Files. Compatible older Saturday.json files also open. Transfer only to a device you control and choose local storage for the copy. A manually opened file stays on screen for the session. Choose **Open synced review** in Apple Health to return to the paired review. All summaries pass the same coverage checks.
 
-The summary contains personal information, including dates, source labels, weekly averages, training counts, exercise names and matched loads. Keep it outside Git alongside the private database and HTML review. The app has no built-in sample history. An unreadable or incompatible file leaves the previous review intact. The private summary is generated with account-only permissions on the Mac. Protect any additional copies you make.
+The summary contains personal information, including dates, source labels, weekly averages, training counts, exercise names, matched loads and the dates of new and previous workout bests. Keep it outside Git alongside the private database and HTML review. The app has no built-in sample history. An unreadable or incompatible file leaves the previous review intact. The private summary is generated with account-only permissions on the Mac. Protect any additional copies you make.
 
 ## Data sources
 
@@ -105,15 +105,23 @@ Each indicator compares the displayed average, rounded to the precision shown, w
 
 Existing daily steps goals carry forward as minimums. Other targets start unset. Reordering or unpinning a card preserves its target. Current targets apply to historical views too. Marking a cut or deload leaves targets unchanged.
 
-## Weekly takeaway and context
+## Weekly recap
 
-Select the observation above the cards to see the exact weeks, logged dates, averages and source behind it. It uses the last two weeks in the selected report, even when you open a past report. Comparing them requires at least five logged days in each and a finished final week. The longer card comparisons use the separate rules above.
+Open **Weekly recap** above the cards to see the exact weeks, logged dates, averages and source behind it. It uses the last two weeks in the selected report, even when you open a past report. Comparing them requires at least five logged days in each and a finished final week. The longer card comparisons use the separate rules above.
 
-Cadence divides the size of each qualifying change by its display threshold and shows the largest result among pinned measures. For example, steps must change by at least 500 per day and 8%, sleep by 15 minutes, resting heart rate by 2 bpm or weight by 1 lb. These are display choices for picking a single observation. They have no clinical meaning. If no change qualifies, Cadence shows a dated average for a pinned measure with the most logged days in the final week. If none has data that week, the observation is omitted.
+Cadence divides the size of each qualifying change by its display threshold and shows the largest result among pinned measures. For example, steps must change by at least 500 per day and 8%, sleep by 15 minutes, resting heart rate by 2 bpm or weight by 1 lb. These are display choices for picking a single observation. They have no clinical meaning. If no change qualifies, Cadence shows a dated average for a pinned measure with the most logged days in the final week. If a file lacks a week completion flag, the recap labels that uncertainty and shows only a snapshot. When no pin has data, a completed week with logged workouts can still show a training recap. Otherwise the recap is hidden.
+
+**Related changes** appear only alongside a qualifying comparison. Cadence checks the other pins plus sleep, resting heart rate, heart rate variability, steps, calorie intake, protein and estimated expenditure. It shows up to two changes ranked by the same method. Each must share at least five logged dates with the lead measure in **each** week. Each average still uses its own logged days. Read **Dates and sources** to see the difference. A change in sleep, intake or training during the same week cannot explain another change on its own.
+
+**Training** uses the full imported workout history through the report’s Saturday, even in the four-week view. Expand a streak to see each week and its number of distinct logged training days. A streak needs at least two consecutive weeks with four or more days, ending in the final week. A week below four or with no logs ends the count. A gap can reflect missing records.
+
+A [new logged best](History.md#weekly-workout-bests) shows the load and date, previous high, exercise, base weight, reps, reps in reserve and number of earlier matching days. Check the single-day warning when evidence is limited. A partial final week has no recap milestones. The strength section still compares medians over the selected range.
+
+### Week markers
 
 Open **Week markers**, choose **Add** or **Edit** and select a cut, deload, new training block or travel. Uncheck a marker to remove it. Save to show a flag on every health chart and the label beside that week’s evidence. Markers leave calculations unchanged.
 
-The app calculates the takeaway locally. It stores the four pins, optional targets and markers in local app preferences. Markers follow the week-ending Saturday across ranges and files opened on that device. Keep this in mind if showing someone another summary. These preferences stay separate from the database, HTML report and Cadence.json. The app does not sync them between devices. The original HTML report retains its own layout.
+The app chooses the recap on the device using the private summary. It stores the four pins, optional targets and markers in local app preferences. Markers follow the week-ending Saturday across ranges and files opened on that device. Keep this in mind if showing someone another summary. These preferences stay separate from the database, HTML report and Cadence.json. The app does not sync them between devices. The original HTML report retains its own layout.
 
 ## Verification
 
@@ -129,6 +137,10 @@ Keep simulator signing enabled so Xcode embeds the simulated app identifier and 
 
 Run `sh tests/check_workout_bridge.sh` to simulate missed Saturdays and relaunches. For a live check after a verified test and opt-in, leave the Mac locked across a scheduled time. Unlock it later and confirm one new **Last successful export**, the expected workout date and no repeat on the next check. Confirm the updated review on iPhone after the next sync.
 
-The native check exercises clicks on charts, target indicators and the full disclosure row in a transparent AppKit test window. It checks pin swaps, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories using synthetic inputs. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
+The Mac check delivers clicks directly to an offscreen panel for charts, target indicators and the full disclosure row. It checks the recap’s Return shortcut, saved pin changes across all four ranges, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
 
-For a manual check, switch periods, compare a weekly observation with its evidence, change a pin, add and remove a week marker, and compare a selected muscle in both Map and List. Check very large text, keyboard navigation and VoiceOver on the target devices.
+The [recap checks](../tests/CheckWeeklyRecap.swift) cover overlapping dates, insufficient coverage, incompatible units, workout-only weeks, streaks across ranges and synthetic recap layouts. The decoder accepts earlier files and allows multiple lifts on one day. It rejects duplicate bests for the same exercise, base, reps and effort, more distinct best dates than logged training days in any week, and inconsistent training counts across overlapping weeks in new summaries.
+
+Run `sh tests/check_dashboard.sh --iphone` for the [isolated simulator check](../tests/CheckRecapIOS.swift). It opens and dismisses the recap through the dashboard’s accessibility controls. It hosts the complete detail view separately to check offscreen rows, sources, marker, both best dates and all five weeks of an expandable streak. A second launch reads the synthetic offline cache and saved pin in dark mode with increased contrast and maximum Dynamic Type. The test checks accessible text and horizontal bounds. It cannot hear VoiceOver or judge visual clarity.
+
+For the remaining recap check, open one synced review on a physical iPhone, go offline and reopen it. Compare one observation with the Mac. Check VoiceOver reading order and Mac keyboard focus through the recap and Done. Use the [pairing checklist](HealthSync.md#verify) for changes to physical HealthKit delivery. For broader dashboard changes, also compare a selected muscle in both Map and List.

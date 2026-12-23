@@ -51,6 +51,14 @@ The iPhone reads supported HealthKit measures. `Dashboard/PhoneSync.swift` manag
 
 `Dashboard/History.swift` decodes and validates summaries before `Dashboard/DashboardView.swift` displays them. Native card settings, targets, and week markers are local preferences described in the [dashboard guide](Dashboard.md). A manually opened summary can be shown without replacing the paired review. The prior Saturday database and summary formats remain part of the upgrade path.
 
+## Weekly insights
+
+The Mac calculates [weekly workout bests](History.md#weekly-workout-bests) in `cadence/strength.py` once per summary. The optional version 1 `weekly_bests` array carries exercise, base, reps, effort, previous and new loads and dates, plus the number of earlier matching dates. It omits workout names, source rows and file paths.
+
+Both Bridge refreshes and paired exchanges rebuild a verified cache once if it lacks `weekly_bests` or `sources`. A later workout can advance the source date while the recap still ends on Saturday. The [Bridge sync test](../tests/test_bridge_sync.py) checks this boundary and delivery to the phone with an unchanged HealthKit revision.
+
+[History.swift](../Dashboard/History.swift) validates bests against the full history and checks that overlapping weeks in new summaries agree on training counts. [WeeklyTakeaway.swift](../Dashboard/WeeklyTakeaway.swift) selects changes from the selected period and counts streaks from All. [WeeklyRecapSheet.swift](../Dashboard/WeeklyRecapSheet.swift) presents the evidence with local week markers. No new database tables, network requests or synced preferences are needed.
+
 ## Trust boundaries
 
 Source exports and generated history stay outside the repository. The Mac owns SQLite and report generation. The iPhone owns HealthKit access and its saved review. The paired transfer is local and encrypted. Review JSON contains personal data and must never become a test fixture or pull request artifact. Use synthetic fixtures and the checks in [Contributing](../CONTRIBUTING.md). See [decisions](Decisions.md) for the privacy rule governing the optional verifier summary.

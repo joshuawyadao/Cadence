@@ -94,6 +94,14 @@ Apple Health can include a food record on its own and again inside a correlation
 - For each source, sum daily intake and activity, average repeated measurements, and merge overlapping intervals of sleep ending on the same date. This is sleep by interval end date, not a reconstruction of whole nights. Other samples use the start date. Withhold ambiguous overlapping movement, energy and workout intervals. Distinct Food Log rows count as individual items. For repeated Quick Export cells on a date, the last valid entry wins. Check the report for skipped records and unsupported units.
 - The report selects one source per metric. Prefer a comparable series, then more weeks in the less-covered half, then more usable days, then Apple Health and finally a series with live data in this period. Missing days remain unknown. A weekly average or half-period average gives each logged day equal weight. The provisional minimum for comparison is data in three of six weeks in each half. Below that threshold show the latest logged week as a snapshot. Inspect day counts even when this threshold is met.
 
+## Weekly workout bests
+
+The native summary includes new highs for the final completed Sunday through Saturday. For each exercise, base weight, rep count and reported reps in reserve, Cadence compares the heaviest qualifying set that week with the heaviest one on **any earlier imported day before Sunday**. It uses standard sets with positive load and reps and nonnegative reported effort. Missing base weights match only each other. Missing effort cannot support a best, even in All.
+
+A first observation, a tie at two decimal places in pounds or a record after the report date cannot produce a best. Repeated sets on one day contribute one date. Equal highs use the first date that load appeared on each side. Correcting or replacing an export can change these results. This comparison applies only to the history available on the Mac.
+
+Earlier summaries open without bests. Regenerate the report or let the next Bridge refresh or paired update add this evidence. **Data sources** can show a more recent workout than the Saturday cutoff for the recap. The HTML review keeps its existing format.
+
 ## Check the result
 
 1. Run `python3 -m unittest discover -v` with the trusted Bridge source path on `PYTHONPATH` for full synthetic coverage.

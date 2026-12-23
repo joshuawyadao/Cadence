@@ -4,11 +4,13 @@ extension CheckDashboard {
     @MainActor
     static func checkSources(_ snapshot: DashboardSnapshot, folder: URL) throws {
         let legacy = try DashboardSnapshot.load(folder.appending(path: "legacy.json"))
-        precondition(legacy.sources == nil)
+        precondition(legacy.sources == nil && legacy.weeklyBests == nil)
         let end = Day.iso.date(from: "2024-06-29")!
         precondition(snapshot.sources?.apple.latest == end)
         precondition(snapshot.sources?.nutrition.latest == nil)
-        precondition(snapshot.sources?.workouts.latest == Day.adding(-5, to: end))
+        // Monday's best is followed by three bodyweight days, through Thursday.
+        precondition(snapshot.weeklyBests?.first?.recentDay == Day.adding(-5, to: end))
+        precondition(snapshot.sources?.workouts.latest == Day.adding(-2, to: end))
 
         let utc = TimeZone(secondsFromGMT: 0)!
         let noon = end.addingTimeInterval(12 * 3600)

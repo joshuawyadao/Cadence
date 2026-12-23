@@ -12,6 +12,7 @@ private actor TestEngine {
     let bundle: URL
     let home: URL
     var loseReceipt = false
+    var nextReview: Data?
 
     init(bundle: URL, home: URL) {
         self.bundle = bundle
@@ -19,6 +20,7 @@ private actor TestEngine {
     }
 
     func loseNextReceipt() { loseReceipt = true }
+    func deliverNextReview(_ review: Data) { nextReview = review }
 
     func importWorkouts(on date: String) throws {
         let workspace = home.appending(path: "Workout Bridge/local-data")
@@ -68,6 +70,12 @@ private actor TestEngine {
         if !body.isEmpty && loseReceipt {
             loseReceipt = false
             return Data("{}".utf8)
+        }
+        if !body.isEmpty, let review = nextReview {
+            nextReview = nil
+            var receipt = try JSONSerialization.jsonObject(with: result) as! [String: Any]
+            receipt["review"] = try JSONSerialization.jsonObject(with: review)
+            return try JSONSerialization.data(withJSONObject: receipt)
         }
         return result
     }
@@ -229,6 +237,45 @@ struct CheckPairedSync {
         precondition(exported.periods[1].training.reduce(0, +) == 2)
         precondition(offlineExport.periods[1].training == exported.periods[1].training)
         print("A local export reached the paired review once. Remote file requests were rejected.")
+
+        // Hold the report Saturday fixed even when this runs during a partial week.
+        // Keep the real revision, paired transport, phone validation and disk writes.
+        let fixtures = URL(fileURLWithPath: CommandLine.arguments[2])
+        let good = try Data(contentsOf: fixtures.appending(path: "fixture.json"))
+        await engine.deliverNextReview(good)
+        let recap = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+            HealthChanges(samples: [], deleted: [], anchors: anchors)
+        }
+        let afterRecap = try await trusted.revision()
+        precondition(afterRecap == afterExport, "A recap refresh must not advance the HealthKit revision")
+        guard let best = recap.weeklyBests?.first else { fatalError("Missing weekly best") }
+        precondition(recap.weeklyBests?.count == 1 && best.name == "Cable Row")
+        precondition(best.prior == 90 && best.recent == 95 && best.priorN == 11)
+        precondition(Day.iso.string(from: best.priorDay) == "2024-05-20")
+        precondition(Day.iso.string(from: best.recentDay) == "2024-06-24")
+        precondition(recap.periods[1].training.suffix(5) == [4, 4, 4, 4, 4])
+        precondition(recap.periods[1].metrics["steps"]?.weeks.suffix(2).allSatisfy { $0.days == 7 } == true)
+        precondition(recap.sources?.workouts.latest == Day.iso.date(from: "2024-06-27"))
+        restarted.stopListening()
+        let offlineRecap = try HealthSync.cachedReview(in: temp)
+        precondition(offlineRecap.weeklyBests?.first?.recent == best.recent)
+        precondition(offlineRecap.weeklyBests?.first?.recentDay == best.recentDay)
+        precondition(offlineRecap.periods[1].training == recap.periods[1].training)
+        precondition(offlineRecap.sources?.workouts == recap.sources?.workouts)
+        precondition(offlineRecap.periods[1].metrics["steps"]?.weeks.last?.average == 7660)
+        let savedRecap = try Data(contentsOf: temp.appending(path: "latest"))
+        await restarted.restore()
+        let invalid = try Data(contentsOf: fixtures.appending(path: "invalid-duplicate-best.json"))
+        await engine.deliverNextReview(invalid)
+        do {
+            _ = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+                HealthChanges(samples: [], deleted: [], anchors: anchors)
+            }
+            fatalError("An invalid weekly best replaced the offline recap")
+        } catch CocoaError.fileReadCorruptFile {}
+        let afterInvalid = try Data(contentsOf: temp.appending(path: "latest"))
+        precondition(afterInvalid == savedRecap)
+        print("Verified dated weekly bests, training streak data and source dates in an offline paired recap; rejected an invalid replacement.")
         restarted.disconnect()
         precondition(!restarted.ready && store.link == nil)
         do {

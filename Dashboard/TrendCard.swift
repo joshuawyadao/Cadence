@@ -256,7 +256,6 @@ struct Evidence: View {
     let trend: Trend
     let period: ReviewPeriod
     let marked: [Int: [WeekTag]]
-    let takeaway: WeeklyTakeaway?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -269,22 +268,17 @@ struct Evidence: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     Text(trend.source).font(.headline)
-                    if let takeaway {
-                        Text(takeaway.headline).font(.headline)
-                        Text(takeaway.detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(period.interval + " · \(trend.dates.count)/\(period.weeks*7) days")
+                    if trend.compare {
+                        Text("First \(period.half) weeks · \(trend.prior.days) days logged\nLast \(period.half) weeks · \(trend.recent.days) days logged")
                     } else {
-                        Text(period.interval + " · \(trend.dates.count)/\(period.weeks*7) days")
-                        if trend.compare {
-                            Text("First \(period.half) weeks · \(trend.prior.days) days logged\nLast \(period.half) weeks · \(trend.recent.days) days logged")
-                        } else {
-                            Text("Showing the latest logged week. There aren’t enough weeks with data in both halves to compare.")
-                        }
+                        Text("Showing the latest logged week. There aren’t enough weeks with data in both halves to compare.")
                     }
                     if trend.withheld > 0 {
                         Text("\(trend.withheld) days excluded across the full review due to conflicting or overlapping samples.")
                     }
                     Divider()
-                    ForEach((takeaway?.evidenceWeeks ?? trend.weeks.indices).reversed(), id: \.self) { i in
+                    ForEach(trend.weeks.indices.reversed(), id: \.self) { i in
                         week(i)
                         Divider()
                     }
@@ -298,24 +292,37 @@ struct Evidence: View {
     }
 
     private func week(_ i: Int) -> some View {
-        let item = trend.weeks[i]
         let start = Day.adding(7 * i, to: period.start)
         let end = Day.adding(6, to: start)
-        let days = trend.dates.filter { $0 >= start && $0 <= end }
         return VStack(alignment: .leading, spacing: 4) {
             Text(Day.range(start, end)).font(.headline)
             if let tags = marked[i] {
                 Label(tags.map(\.rawValue).joined(separator: " · "), systemImage: "flag.fill")
                     .font(.callout.weight(.medium))
             }
+            WeekReadings(trend: trend, index: i, start: start)
+            if period.weeks > 1 && period.weeks % 2 == 1 && i == period.half {
+                Text("Middle week · excluded from comparison").font(.caption)
+            }
+        }
+    }
+}
+
+struct WeekReadings: View {
+    let trend: Trend
+    let index: Int
+    let start: Date
+
+    var body: some View {
+        let item = trend.weeks[index]
+        let end = Day.adding(6, to: start)
+        let days = trend.dates.filter { $0 >= start && $0 <= end }.sorted()
+        VStack(alignment: .leading, spacing: 3) {
             if let value = item.average {
                 Text(trend.formatted(value) + " · \(item.days)/7 days" + (item.days < 7 ? " · Partial" : ""))
                 Text(days.map(Day.short.string).joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("No logged days").foregroundStyle(.secondary)
-            }
-            if takeaway == nil && period.weeks > 1 && period.weeks % 2 == 1 && i == period.half {
-                Text("Middle week · excluded from comparison").font(.caption)
             }
         }
     }

@@ -87,6 +87,25 @@ class AppSyncTests(unittest.TestCase):
             self.assertEqual(json.loads(exchange(poll, folder, end)), expected)
             self.assertEqual(json.loads(summary.read_bytes()), expected["review"])
 
+    def test_unchanged_sync_refreshes_older_review_without_weekly_bests(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            end = date(2024, 3, 30)
+            expected = json.loads(exchange(batch(samples=[sample()]), folder, end))
+            self.assertEqual(expected["review"]["weekly_bests"], [])
+            summary = folder / "Cadence.json"
+            legacy = dict(expected["review"])
+            legacy.pop("weekly_bests")
+            summary.write_text(json.dumps(legacy))
+            # Simulate a valid pre-upgrade cache, including its committed digest.
+            with closing(connect(folder / "history.sqlite")) as db, db:
+                remember_summary(db, summary.read_bytes())
+            os.utime(summary, None)
+            os.utime(folder / "Cadence.html", None)
+            receipt = json.loads(exchange(batch(parent=expected["revision"]), folder, end))
+            self.assertEqual(receipt, expected)
+            self.assertEqual(json.loads(summary.read_bytes()), expected["review"])
+
     def test_unchanged_sync_upgrades_a_history_without_a_summary_digest(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)

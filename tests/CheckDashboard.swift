@@ -31,6 +31,7 @@ struct CheckDashboard {
         precondition(Trend.duration(7.75) == "7 hr 45 min")
         precondition(Trend.duration(7.999) == "8 hr")
         checkTakeaways(period)
+        checkRecap(snapshot)
         var settings = CardSettings(raw: "invalid")
         precondition(settings.pins == ["weight", "steps", "sleep", "resting_hr"] && settings.targets.isEmpty)
         precondition(settings.secondary(Array(period.metrics.keys)) == ["expenditure", "calories", "protein"])
@@ -68,12 +69,16 @@ struct CheckDashboard {
         try checkUpgrade(in: folder, fixture: URL(fileURLWithPath: CommandLine.arguments[1]))
         try checkSummaryCoverage(in: folder)
         _ = NSApplication.shared
+        #if !FOREGROUND_CHECKS
+        precondition(NSApp.activationPolicy() == .prohibited && !NSApp.isActive)
+        #endif
         NSApp.finishLaunching()
         try checkSources(snapshot, folder: folder)
+        try renderRecap(snapshot, markers: restored, folder: folder)
         checkExpansionRow()
         checkCardActions(period, minimum)
         for item in snapshot.periods {
-            let content = DashboardContent(period: item, periods: snapshot.periods, width: 390,
+            let content = DashboardContent(period: item, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [], width: 390,
                                            selection: .constant(item.id), expanded: .constant(true),
                                            settingsRaw: .constant(settings.raw), markersRaw: .constant(restored.raw),
                                            sources: snapshot.sources, activity: nil, openSettings: { _ in })
@@ -84,7 +89,7 @@ struct CheckDashboard {
         settings.pins = CardSettings.defaults
         for width in [1080, 390, 1000, 1090] {
             let custom = width == 1000
-            let view = DashboardContent(period: period, periods: snapshot.periods, width: CGFloat(width),
+            let view = DashboardContent(period: period, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [], width: CGFloat(width),
                                         selection: .constant("12"), expanded: .constant(custom),
                                         settingsRaw: .constant(width == 1080 ? "" : settings.raw),
                                         markersRaw: .constant(custom ? restored.raw : ""),
@@ -127,9 +132,14 @@ struct CheckDashboard {
         for weeks in [1, 5] {
             let file = folder.appendingPathComponent("valid-\(weeks).json")
             let snapshot = try DashboardSnapshot.load(file)
+            precondition(snapshot.weeklyBests == nil)
             precondition(snapshot.periods.last?.weeks == weeks, "Wrong all-history length for \(weeks) weeks")
         }
-        for name in ["overcount", "missing-dates", "duplicate-date", "wrong-week", "one-week", "sparse-comparison"] {
+        let shared = try DashboardSnapshot.load(folder.appendingPathComponent("valid-shared-session.json"))
+        precondition(shared.weeklyBests?.count == 5, "Different matches may share a training day")
+        for name in ["overcount", "missing-dates", "duplicate-date", "wrong-week", "one-week", "sparse-comparison",
+                     "recent_day", "prior_day", "prior_n", "recent", "rir", "partial-best", "training-overlap",
+                     "duplicate-best", "prior-dates", "recent-dates"] {
             do {
                 _ = try DashboardSnapshot.load(folder.appendingPathComponent("invalid-\(name).json"))
                 preconditionFailure("Accepted inconsistent \(name) coverage")
@@ -211,6 +221,33 @@ struct CheckDashboard {
     }
 
     @MainActor
+    static func testWindow(for host: NSView) -> NSWindow {
+        let frame = NSRect(origin: .zero, size: host.fittingSize)
+        #if FOREGROUND_CHECKS
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        window.alphaValue = 0
+        window.orderFront(nil)
+        #else
+        let window = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+                             backing: .buffered, defer: false)
+        window.contentView = host
+        window.alphaValue = 0
+        window.hidesOnDeactivate = false
+        window.ignoresMouseEvents = true
+        window.hasShadow = false
+        let right = NSScreen.screens.map { $0.frame.maxX }.max() ?? 0
+        window.setFrameOrigin(NSPoint(x: right + 5000, y: 0))
+        precondition(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) })
+        window.orderBack(nil)
+        precondition(!NSApp.isActive && window.alphaValue == 0)
+        #endif
+        host.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
+        return window
+    }
+
+    @MainActor
     static func checkCardActions(_ period: ReviewPeriod, _ minimum: MetricTarget) {
         var evidence = 0
         var edits = 0
@@ -218,12 +255,7 @@ struct CheckDashboard {
                              target: minimum, marked: [:], showEvidence: { evidence += 1 }, editTarget: { edits += 1 })
             .frame(width: 250)
         let host = NSHostingView(rootView: card)
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
-                              styleMask: .borderless, backing: .buffered, defer: false)
-        window.contentView = host
-        window.alphaValue = 0
-        window.orderFront(nil)
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
+        let window = testWindow(for: host)
         click(window, x: 72, y: 20)
         precondition(edits == 1 && evidence == 0)
         click(window, x: 72, y: 110)
@@ -241,12 +273,7 @@ struct CheckDashboard {
                                expanded: binding, preview: "Estimated expenditure · 2,500 kcal/day · Last 6 weeks")
             .frame(width: 720, height: 46)
         let host = NSHostingView(rootView: row)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 46),
-                              styleMask: .borderless, backing: .buffered, defer: false)
-        window.contentView = host
-        window.alphaValue = 0
-        window.orderFront(nil)
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
+        let window = testWindow(for: host)
         host.layoutSubtreeIfNeeded()
         window.display()
         for x in [70, 300, 600, 700] {
@@ -265,7 +292,12 @@ struct CheckDashboard {
                                            modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                            windowNumber: window.windowNumber, context: nil,
                                            eventNumber: 0, clickCount: 1, pressure: 1)!
+            #if FOREGROUND_CHECKS
             NSApp.sendEvent(event)
+            #else
+            window.sendEvent(event)
+            precondition(!NSApp.isActive)
+            #endif
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.03))
         }
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.04))

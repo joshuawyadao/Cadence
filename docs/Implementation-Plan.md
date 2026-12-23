@@ -1,22 +1,23 @@
 # Plan
 
-Let an opted-in Mac catch up on a missed Saturday workout export when the desktop is available again, even days later.
+Automate the remaining Phase 4 recap checks on [PR #6](https://github.com/joshuawyadao/Cadence/pull/6) with synthetic history, an offscreen Mac harness and an isolated iPhone simulator.
 
 ## Scope
-- In: Local Saturday scheduling, persistent eligibility across sleep and relaunch, one pending export, Mac status and synthetic checks.
-- Out: Unlocking the Mac, changing permissions or live settings, new export formats, pairing changes, background services and coach workbook writes.
+- In: Reusable recap, accessibility, layout and offline delivery checks, focused fixes for reproduced failures, and verification guidance.
+- Out: Personal data, signed-in exports, foreground interaction, shared simulators, live devices, changing merge rules and merging the PR.
 
 ## Action items
-- [x] Trace the Saturday window, activation checks, workspace preferences and existing test and opt-in gates.
-- [x] Derive the latest due Saturday at 8 AM local time and persist a start boundary so turning on exports never triggers a run for a past week.
-- [x] Reuse the launch and periodic checks to catch up once when eligible, preserving foreground checks, manual retries and duplicate protection.
-- [x] Show “Waiting for Mac to unlock” in workout setup and Data sources, keeping saved reviews and iPhone status independent.
-- [x] Test locked sessions, relaunch, missed weeks, local time changes, failures, manual exports, cancellation, older preferences and status priority.
-- [x] Update README, Dashboard, Design, Architecture and Status with timing, recovery and device verification limits.
-- [x] Run the Bridge, dashboard, MacroFactor and paired sync checks, strict Python verification and isolated Mac and iPhone Simulator builds.
-- [x] Review scoped changes and save the branch without interacting with a signed-in account.
+- [x] Map the [dashboard](Dashboard.md#verification) and [sync](HealthSync.md#verify) checklists to the existing synthetic tests.
+- [x] Share deterministic summaries between native checks and preserve older files, invalid dates and duplicate best regressions.
+- [x] Cover Saturday completion and corrected workout evidence on an unchanged phone revision with the Python CI suite.
+- [x] Exercise the paired phone cache with weekly evidence and verify that an invalid update preserves the last good review.
+- [x] Exercise saved pin changes, markers, dated evidence, streak disclosure and bests across ranges using the production views.
+- [x] Check native accessibility output and larger text on an isolated simulator and run Mac checks without activating a window.
+- [x] Run strict Python verification, the applicable native suites and both builds. Record what still needs a real device.
+- [x] Configure the Mac, simulator and paired recap tests on pull requests and main with a standard GitHub-hosted macOS runner. Keep CI Verify and merge rules unchanged.
+- [x] Update the dashboard, pairing, status and contribution guides with reproducible commands and check the diff before pushing.
 
-All 99 strict Python tests passed with the pinned Bridge parser. The synthetic Bridge, dashboard, navigation, paired sync and one-time sync checks passed. The Mac Release build passed signature verification and the iPhone Simulator build succeeded. A signed-in export and a real lock and unlock still need [device verification](Dashboard.md#verification).
+Local verification covered 108 strict Python tests, Mac dashboard and workout checks, both sync paths, the isolated simulator with offline relaunch, the Mac Release signature and an iOS Simulator build. See [dashboard verification](Dashboard.md#verification) for the physical checks and the PR for hosted results.
 
 ## Open questions
 - None.
