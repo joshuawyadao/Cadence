@@ -53,6 +53,8 @@ Scan or paste the Terminal code, check the address and tap **Sync once**. Each t
 
 ## Verify
 
+The paired test sends a fixed synthetic weekly summary over the test connection without advancing the HealthKit revision. It stops the listener, reads back the cached workout date, best, training counts and step average, then verifies a duplicate best cannot replace that cache. The [iPhone simulator check](Dashboard.md#verification) separately reopens a synthetic receipt after relaunch. Neither check reads a real Health store.
+
 Run `sh tests/check_paired_sync.sh` on Mac for synthetic pairing, reconnects, retry timing, observer completions, recovery and disconnect. Run `sh tests/check_health_sync.sh` for the one-time transfer. See [Contributing](../CONTRIBUTING.md) for the Python suite.
 
 On a signed test iPhone with a separate history, check the camera, limited read access, first pairing, a correction, a deletion and an unchanged update. Restart both apps and verify reconnection without a code. Test background delivery on the device, offline viewing, Mac sleep and wake, login launch if enabled and disconnect. Check that totals do not double, unreadable measures stay missing and both reviews agree on dates. Never include codes or personal health records in test results.

@@ -6,6 +6,7 @@ import re
 from .calendar_reviews import calendar_reviews
 from .render import label
 from .review import all_weeks, review
+from .strength import weekly_bests
 
 
 # Order matters. Prefer specific patterns (e.g. wrist curls) over broader ones.
@@ -67,7 +68,8 @@ def snapshot(db, default_review):
         lifts = [dict(row, group=muscle(row["name"])) for row in entry["lifts"]]
         archive.append(dict(entry, metrics=metrics, lifts=lifts))
     return {"version": 1, "periods": result, "calendar_reviews": archive,
-            "sources": _source_dates(db, default_review["coverage"])}
+            "sources": _source_dates(db, default_review["coverage"]),
+            "weekly_bests": [] if result[1]["partial"] else weekly_bests(db, end)}
 
 
 def _source_dates(db, coverage):

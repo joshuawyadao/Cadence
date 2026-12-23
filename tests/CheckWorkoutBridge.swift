@@ -461,7 +461,9 @@ struct CheckWorkoutBridge {
 
     static func main() async throws {
         _ = NSApplication.shared
+        precondition(NSApp.activationPolicy() == .prohibited && !NSApp.isActive)
         NSApp.finishLaunching()
+        precondition(!NSApp.isActive)
         let suite = "Cadence.WorkoutBridge.Test.\(UUID())"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }

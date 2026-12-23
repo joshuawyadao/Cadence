@@ -7,12 +7,12 @@ The [README roadmap](../README.md#roadmap) is the source for phase boundaries. T
 ## Available in this revision
 
 - Local historical imports, a private SQLite history, and offline JSON and HTML reviews. The [history guide](History.md) explains supported fields and where coverage can be incomplete.
-- Mac and iPhone dashboards with selectable ranges, health cards, targets, weekly takeaway, week markers, and a strength map and list. The [dashboard guide](Dashboard.md) explains comparisons and native builds.
+- Mac and iPhone dashboards with selectable ranges, health cards, targets, week markers and a strength map and list. The [weekly recap](Dashboard.md#weekly-recap) shows related changes, training streaks and new logged bests when the evidence supports them. The [dashboard guide](Dashboard.md) explains comparisons and native builds.
 - [Calendar reviews](Dashboard.md#calendar-reviews) for months, quarters, half-years and years on Mac and iPhone and in the offline HTML report. The archive includes logged-day averages, training dates and matched lifts. Older summaries still open without it.
 - One-time pairing for local HealthKit changes and an offline iPhone review. The [pairing guide](HealthSync.md) explains awake Mac requirements, retries, recovery, and physical device verification.
 - On Mac, [connect verified Workout Bridge archives](Dashboard.md#connect-workout-bridge), preview the export screen, run a test export and optionally enable Saturday exports with [automatic catch-up](Dashboard.md#automatic-catch-up) after unlocking or reopening Cadence. The next successful paired sync can deliver the new weekly review to the iPhone.
 - [Source dates and sync warnings](Dashboard.md#data-sources) in the Mac and iPhone dashboard, including offline record ages and device-specific recovery guidance.
-- Synthetic Python and Swift checks. [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify) runs the strict Python suite with a pinned public workout parser on pushes and pull requests.
+- Synthetic Python and Swift checks. [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify) runs the strict Python suite with a pinned public workout parser on pushes and pull requests. [Native recap](../CONTRIBUTING.md#work-with-synthetic-data) checks the Mac dashboard, paired cache and isolated iPhone simulator on pull requests and pushes to main.
 
 ## Still to validate or build
 

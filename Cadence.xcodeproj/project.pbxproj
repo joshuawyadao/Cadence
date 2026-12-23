@@ -37,6 +37,7 @@
 		B42EFF03A5BFD2A3F951EFE4 /* SyncLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C54AC0DEC659388D4AC8EA9 /* SyncLink.swift */; };
 		B6471EF724C1ED7505552734 /* PeerTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD10BC279CE798FF68934417 /* PeerTransport.swift */; };
 		C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */; };
+		841EBEE219CB462D8A9103CA /* WeeklyRecapSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 841EBEE219CB462D8A9103CB /* WeeklyRecapSheet.swift */; };
 		F886CC314D37FBDE60AFB4BC /* HealthSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED64ED9BB01DE4B1808139A /* HealthSyncView.swift */; };
 /* End PBXBuildFile section */
 
@@ -55,6 +56,7 @@
 		49ACB3572D7DCE7F7DF2E579 /* MacroFactorExport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacroFactorExport.swift; sourceTree = "<group>"; };
 		AC1808D4D69741E98FAE5EC3 /* WorkoutSidebar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkoutSidebar.swift; sourceTree = "<group>"; };
 		1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeeklyTakeaway.swift; sourceTree = "<group>"; };
+		841EBEE219CB462D8A9103CB /* WeeklyRecapSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeeklyRecapSheet.swift; sourceTree = "<group>"; };
 		19BD1BF2E192C7894F28DCD2 /* History.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 		1AB2AB104BD80CD9CD31574A /* Cadence.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cadence.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		24B1BEF2AC59E3278766F4DF /* HealthObservation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthObservation.swift; sourceTree = "<group>"; };
@@ -105,6 +107,7 @@
 				8C2F5C89D033AD6C57283C9B /* TrendCard.swift */,
 				0677A21EAD131D6D1E3F7684 /* CardSettings.swift */,
 				1508FF25B9CE382281A2C51A /* WeeklyTakeaway.swift */,
+				841EBEE219CB462D8A9103CB /* WeeklyRecapSheet.swift */,
 				051385D2D108061EB340371D /* WeekMarkers.swift */,
 				E9CE13790A46CECCCD005936 /* MetricTarget.swift */,
 				F7F003E8A29AFFA174FDC19C /* HealthKitReader.swift */,
@@ -275,6 +278,7 @@
 				8580A062B8BCB99DEE8656EE /* TrendCard.swift in Sources */,
 				25E0C19A9A95AC739026C711 /* CardSettings.swift in Sources */,
 				C2C48CE45FEEBA1F196F470E /* WeeklyTakeaway.swift in Sources */,
+				841EBEE219CB462D8A9103CA /* WeeklyRecapSheet.swift in Sources */,
 				B3444AD78BA8F86E36DC7F4D /* WeekMarkers.swift in Sources */,
 				22A2EA38544E93E7F9A56A83 /* MetricTarget.swift in Sources */,
 				AAA8F5A8301F37F2194A7F2C /* HealthKitReader.swift in Sources */,

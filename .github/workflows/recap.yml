@@ -1,0 +1,28 @@
+name: Weekly recap
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  recap:
+    name: Native recap
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Check Mac dashboard, pins and keyboard shortcut offscreen
+        run: sh tests/check_dashboard.sh
+      - name: Verify paired delivery and offline cache recovery
+        run: sh tests/check_paired_sync.sh
+      - name: Check iPhone recap controls and maximum Dynamic Type after relaunch
+        run: sh tests/check_dashboard.sh --iphone

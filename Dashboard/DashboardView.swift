@@ -14,7 +14,8 @@ struct DashboardView: View {
             let width = min(1100, geo.size.width)
             if let period = snapshot.periods.first(where: { $0.id == selection }) {
                 ScrollView {
-                    DashboardContent(period: period, periods: snapshot.periods, width: width,
+                    DashboardContent(period: period, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [],
+                                     width: width,
                                      selection: $selection, expanded: $expanded,
                                      settingsRaw: $settingsRaw, markersRaw: $markersRaw,
                                      sources: snapshot.sources, activity: activity, openSettings: openSettings,
@@ -127,6 +128,7 @@ struct ExpansionRow: View {
 struct DashboardContent: View {
     let period: ReviewPeriod
     let periods: [ReviewPeriod]
+    let bests: [WeeklyBest]
     let width: CGFloat
     @Binding var selection: String
     @Binding var expanded: Bool
@@ -139,8 +141,7 @@ struct DashboardContent: View {
     @State private var showingSources = false
     @Environment(\.dynamicTypeSize) private var size
     private enum Sheet: Hashable, Identifiable {
-        case calendar
-        case settings(String?), markers, evidence(String, WeeklyTakeaway? = nil)
+        case settings(String?), markers, evidence(String), recap, calendar
         var id: Self { self }
     }
     @State private var sheet: Sheet?
@@ -159,6 +160,9 @@ struct DashboardContent: View {
         let markers = WeekMarkers(raw: markersRaw)
         let marked = markers.inPeriod(period)
         let secondary = settings.secondary(Array(period.metrics.keys))
+        let recap = periods.last.flatMap {
+            WeeklyRecap(period: period, history: $0, bests: bests, pins: settings.pins)
+        }
         VStack(alignment: .leading, spacing: tight ? 12 : 16) {
             CadenceHeader(period: period, compact: tight)
             TimelineView(.everyMinute) { context in
@@ -209,9 +213,7 @@ struct DashboardContent: View {
                 }
                 VStack(alignment: .leading, spacing: 6) { title; controls }
             }
-            if let takeaway = WeeklyTakeaway.make(period: period, pins: settings.pins) {
-                observation(takeaway)
-            }
+            if let recap { observation(recap) }
             grid(settings.pins, targets: settings.targets, marked: marked)
             if !secondary.isEmpty {
                 ExpansionRow(title: "Activity, nutrition & recovery", icon: "waveform.path.ecg",
@@ -233,9 +235,13 @@ struct DashboardContent: View {
                 CardSettingsSheet(settings: settings, metrics: available, editingTarget: key) { settingsRaw = $0.raw }
             case .markers:
                 WeekMarkersSheet(period: period, draft: markers) { markersRaw = $0.raw }
-            case .evidence(let key, let takeaway):
+            case .evidence(let key):
                 if let trend = period.metrics[key] {
-                    Evidence(trend: trend, period: period, marked: marked, takeaway: takeaway)
+                    Evidence(trend: trend, period: period, marked: marked)
+                }
+            case .recap:
+                if let recap {
+                    WeeklyRecapSheet(recap: recap, period: period, markers: markers)
                 }
             }
         }
@@ -254,13 +260,17 @@ struct DashboardContent: View {
         .font(.subheadline)
     }
 
-    private func observation(_ takeaway: WeeklyTakeaway) -> some View {
-        Button { sheet = .evidence(takeaway.key, takeaway) } label: {
+    private func observation(_ recap: WeeklyRecap) -> some View {
+        Button { sheet = .recap } label: {
             HStack(spacing: 12) {
                 Image(systemName: "calendar").font(.title2).foregroundStyle(.blue)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(takeaway.headline).font(.headline)
-                    Text(takeaway.detail).font(.caption).foregroundStyle(.secondary)
+                    Text("Weekly recap").font(.subheadline.weight(.semibold)).foregroundStyle(.blue)
+                    Text(recap.headline).font(.headline)
+                    Text(recap.detail).font(.caption).foregroundStyle(.secondary)
+                    if let preview = recap.preview {
+                        Text(preview).font(.subheadline.weight(.medium)).padding(.top, 2)
+                    }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
@@ -271,7 +281,7 @@ struct DashboardContent: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Show weekly evidence and source")
+        .accessibilityHint("Show the weekly recap, dates and sources")
     }
 
     private var picker: some View {

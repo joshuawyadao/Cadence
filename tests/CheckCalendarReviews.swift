@@ -14,7 +14,11 @@ extension CheckDashboard {
         precondition(Day.iso.string(from: may.firstEnd) == "2024-05-15")
         precondition(Day.iso.string(from: may.lastStart) == "2024-05-17")
         precondition(may.metrics["steps"]?.compare == true && may.metrics["weight"]?.compare == false)
-        precondition(may.training.count == 4 && may.lifts.count == 5)
+        // Four Mondays with matched lifts plus three bodyweight days in the streak.
+        precondition(may.training.map { Day.iso.string(from: $0) } ==
+                     ["2024-05-06", "2024-05-13", "2024-05-20", "2024-05-27",
+                      "2024-05-28", "2024-05-29", "2024-05-30"])
+        precondition(may.lifts.count == 5)
         precondition(months[0].partial && months[0].metrics["steps"]?.compare == false)
         precondition(months[0].lifts.isEmpty)
         let names = ["May 2024", "Q2 2024", "Jan–Jun 2024", "2024"]

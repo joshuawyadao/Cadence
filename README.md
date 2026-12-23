@@ -22,7 +22,7 @@ The app starts with weight, steps, sleep and resting heart rate. Choose **Custom
 
 Expand [**Data sources**](docs/Dashboard.md#data-sources) below the header to see the latest records, import times and sync warnings. The weekly charts still end on Saturday.
 
-Open the weekly takeaway to inspect its dates and source. The cards compare the most recent six weeks with the previous six by default.
+Open the [**Weekly recap**](docs/Dashboard.md#weekly-recap) to see what changed alongside your pinned measures, inspect the dates and sources, and check training streaks and new bests in your imported workouts. The cards compare the most recent six weeks with the previous six by default.
 
 Mark a cut or deload on the charts with **Week markers**. Expand **Activity, nutrition & recovery** for estimated expenditure, calories, protein and other available measures. The strength section compares loads at matched reps and effort.
 

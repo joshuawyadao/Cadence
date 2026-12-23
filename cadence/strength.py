@@ -74,3 +74,38 @@ def compare_lifts(db, start, end, half_days, *, match_effort=True):
                                    prior=median(first.values()), recent=median(last.values()),
                                    prior_n=a, recent_n=b)
     return [item for _, item in sorted(best.values(), key=lambda pair: pair[1]["name"])]
+
+
+def weekly_bests(db, end):
+    """New last-week load highs against earlier validated, matching sets."""
+    sunday = (end - timedelta(days=6)).isoformat()
+    before, latest = defaultdict(dict), defaultdict(dict)
+    for day, name, base, load, reps, rir in db.execute("""
+        SELECT day, exercise, base, load, reps, rir FROM sets
+        WHERE day <= ? AND lower(kind) IN ('standard', 'standard set')
+          AND load > 0 AND reps > 0 AND rir >= 0
+    """, (end.isoformat(),)):
+        if not (name and name.strip() and all(math.isfinite(x) for x in (load, reps, rir)) and
+                (base is None or math.isfinite(base))):
+            continue
+        key = (name, base, reps, rir)
+        days = latest[key] if day >= sunday else before[key]
+        days[day] = max(load, days.get(day, load))
+    result = []
+    for (name, base, reps, rir), recent_days in latest.items():
+        prior_days = before[(name, base, reps, rir)]
+        if not prior_days:
+            continue
+        prior = max(prior_days.values())
+        recent = max(recent_days.values())
+        if not round(recent, 2) > round(prior, 2) > 0:
+            continue
+        result.append(dict(
+            name=name, base=base, reps=reps, rir=rir,
+            prior=round(prior, 2), recent=round(recent, 2),
+            prior_day=min(day for day, load in prior_days.items() if load == prior),
+            recent_day=min(day for day, load in recent_days.items() if load == recent),
+            prior_n=len(prior_days),
+        ))
+    return sorted(result, key=lambda item: (item["name"], item["base"] is None,
+                                            item["base"] or 0, item["reps"], item["rir"]))
