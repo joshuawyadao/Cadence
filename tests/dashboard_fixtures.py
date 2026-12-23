@@ -154,6 +154,14 @@ def generate(folder, db):
             steps["prior"], steps["recent"] = steps["weeks"][0], steps["weeks"][-1]
         write("invalid-" + case, bad)
 
+    # Python keeps these two spellings distinct even though they display alike.
+    with closing(connect(":memory:")) as exercises:
+        for day in ("2024-05-02", "2024-05-29"):
+            for name in ("Caf\u00e9 press", "Cafe\u0301 press"):
+                exercises.execute("INSERT INTO sets VALUES(NULL,?, '', ?, 'Standard',0,50,8,2)",
+                                  (day, name))
+        write("valid-calendar-spellings", snapshot(exercises, review(exercises, end)))
+
 
 if __name__ == "__main__":
     with closing(connect(":memory:")) as database:

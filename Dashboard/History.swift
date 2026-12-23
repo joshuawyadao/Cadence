@@ -327,11 +327,12 @@ struct CalendarReview: Decodable {
 
         let first = training.filter { $0 <= firstEnd }.count
         let last = training.filter { $0 >= lastStart }.count
-        var seen = [String: Set<Double?>]()
+        // Match Python's exact spelling, as WeeklyBest does for the same export.
+        var seen = [Data: Set<Double?>]()
         return lifts.allSatisfy { lift in
             lift.reps > 0 && lift.rir != nil && lift.prior > 0 && lift.recent > 0 &&
             lift.priorN > 0 && lift.priorN <= first && lift.recentN > 0 && lift.recentN <= last &&
-            seen[lift.name, default: []].insert(lift.base).inserted
+            seen[Data(lift.name.utf8), default: []].insert(lift.base).inserted
         }
     }
 

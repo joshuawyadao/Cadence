@@ -5,6 +5,9 @@ extension CheckDashboard {
     static func checkCalendar(_ snapshot: DashboardSnapshot, folder: URL) throws {
         let legacy = try DashboardSnapshot.load(folder.appending(path: "legacy.json"))
         precondition(legacy.calendarReviews == nil)
+        let spellings = try DashboardSnapshot.load(folder.appending(path: "valid-calendar-spellings.json"))
+        let namesByBytes = spellings.calendarReviews?.first?.lifts.map { Data($0.name.utf8) } ?? []
+        precondition(Set(namesByBytes).count == 2, "Both exported exercise spellings must survive")
         let reviews = snapshot.calendarReviews!
         let selection = CalendarSelection()
         let months = selection.choices(in: reviews)
