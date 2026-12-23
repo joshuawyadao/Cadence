@@ -38,3 +38,11 @@ span { display: inline-block; color: var(--accent); font-weight: 600; float: rig
 table { font-size: .9rem; text-align: left; width: 100%; border-collapse: collapse; min-width: 670px }
 th, td { padding: 12px 10px 12px 0; border-bottom: 1px solid var(--rule) }
 @media (max-width: 720px) { span { float: none; display: block } }
+.calendar-group, .calendar-period { margin: 12px 0; padding: 0 14px;
+  border: 1px solid var(--rule); border-radius: 14px; background: var(--paper) }
+.calendar-group > summary, .calendar-period > summary { min-height: 44px; display: list-item }
+.calendar-period section { margin: 12px 0 }
+.calendar-period h4 { margin: 0 0 6px; font-size: 1rem }
+.calendar-period article strong { font-size: 1.2rem }
+.calendar-period article p, .calendar-period > p { margin: 6px 0 }
+.calendar-period details p { overflow-wrap: anywhere }

@@ -11,13 +11,15 @@ The Mac keeps a private local history. After [one-time pairing](HealthSync.md), 
 ## Review and layout
 
 - Default to 12 weeks. Offer 4 weeks, 26 weeks and all available history. The all-history range must grow with available data.
-- Compare the first and last equal halves of a selected period. Omit a middle week when the period has an odd number of weeks.
+- Compare the first and last equal halves of a weekly range. Omit a middle week when the range has an odd number of weeks.
+- Offer a separate [calendar archive](Dashboard.md#calendar-reviews) for months, quarters, half-years and years. Keep real calendar boundaries even when they split a week. Show the overall logged-day average and compare equal numbers of days only in completed periods with enough evidence. Keep incomplete periods available as snapshots.
 - Lead the native dashboard with weight, steps, sleep and resting heart rate. Let the reader pin and reorder four cards. Each comparable card shows a recent average, a weekly chart, a prior average and a signed change with units, with dates and logging coverage available for inspection.
 - Give each measure its own consistent chart color. Beneath the chart, pair a symbol and text with green for meeting a personal target, red for missing it and gray for unset targets or insufficient data. Show a one-week snapshot when history is short and mark partial weeks.
 - Allow a minimum, maximum or range for each measure. Compare the displayed average with the chosen target. Leave every measure neutral until the reader sets a target. Keep targets independent of card order and week markers.
 - Keep calorie and protein intake in the expandable section by default. Make the entire row clickable and preview the recent estimated expenditure there when available.
 - Lead the [weekly recap](Dashboard.md#weekly-recap) with one pinned observation and link it to specific weeks and sources. Include logged training milestones and related changes with enough shared dates. Keep this comparison separate from the longer trends. Allow local flags for cuts, deloads, training blocks and travel without inferring that an event caused a change.
 - Use simple typography, restrained colors, light and dark appearances, clear controls, and responsive phone and Mac layouts. Leave day pickers and training-volume cards off the home screen.
+- Use standard SwiftUI controls and labels on both platforms. Cadence relies on the operating system for VoiceOver behavior. Custom VoiceOver integration and testing are outside the product scope.
 - Avoid an overall health score. Keep limitations close to the relevant observation. Test whether a reader can grasp the main changes in five seconds.
 
 ## Strength view
@@ -56,4 +58,4 @@ The Saturday schedule uses [automatic catch-up](Dashboard.md#automatic-catch-up)
 
 The [source panel](Dashboard.md#data-sources) distinguishes a gap in recorded activity from a failed transfer. Show dates for all sources, label saved files and keep recovery actions in the existing setup sheets. A rest week alone does not establish an export failure.
 
-Later work adds nutrition updates, configurable schedules and longer monthly and annual reviews. Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.
+Later work adds nutrition updates and configurable schedules. Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.

@@ -179,6 +179,10 @@ struct CheckPairedSync {
         first.stopListening()
         let cached = try HealthSync.cachedReview(in: temp)
         precondition(cached.periods[1].metrics["steps"]?.recent.average == 300)
+        precondition(cached.calendarReviews?.count == 4)
+        precondition(cached.calendarReviews?.allSatisfy {
+            $0.metrics["steps"]?.overall.average == 300 && $0.training.isEmpty
+        } == true)
         let persisted = try Data(contentsOf: temp.appending(path: "latest"))
         precondition(!String(decoding: persisted, as: UTF8.self).contains(sampleID.uuidString))
         print("Paired once, rejected reuse and restored the offline review.")
@@ -225,6 +229,10 @@ struct CheckPairedSync {
         precondition(refreshed.sources?.workouts.imported != nil)
         precondition(offline.sources?.workouts == refreshed.sources?.workouts)
         precondition(offline.sources?.apple == recovered.sources?.apple)
+        precondition(offline.calendarReviews?.count == 4)
+        precondition(offline.calendarReviews?.allSatisfy {
+            $0.training == [Day.iso.date(from: day)!] && $0.metrics["steps"]?.overall.average == 450
+        } == true)
         print("Imported a verified Bridge archive and delivered it to the offline phone cache without new Health data.")
         try await engine.exportWorkouts(on: Day.iso.string(from: Day.adding(-7, to: Date())))
         let exported = try await resumed.update(trusted, journalURL: progress) { anchors, _ in

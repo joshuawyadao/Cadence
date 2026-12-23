@@ -30,6 +30,7 @@ def _current_review(db, database: Path, report: Path, summary: Path, end: date):
             raise ValueError("The summary does not match this history.")
         data = json.loads(encoded)
         if (data["version"] != 1 or
+                not isinstance(data.get("calendar_reviews"), list) or
                 set(data.get("sources", {})) != {"apple", "nutrition", "workouts"} or
                 not isinstance(data.get("weekly_bests"), list) or
                 [p["id"] for p in data["periods"]] !=

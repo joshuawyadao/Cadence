@@ -37,6 +37,11 @@ def matched_lifts(db, start, end, *, match_effort=True):
     if days < 14 or days % 7:
         return []
     half_days = (days // 14) * 7
+    return compare_lifts(db, start, end, half_days, match_effort=match_effort)
+
+
+def compare_lifts(db, start, end, half_days, *, match_effort=True):
+    """Use the same set selection for calendar days and whole-week windows."""
     recent_start = end - timedelta(days=half_days - 1)
     series = defaultdict(lambda: ({}, {}))
     for day, lift, base, load, reps, rir in db.execute("""

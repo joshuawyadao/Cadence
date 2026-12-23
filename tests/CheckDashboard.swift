@@ -73,6 +73,7 @@ struct CheckDashboard {
         precondition(NSApp.activationPolicy() == .prohibited && !NSApp.isActive)
         #endif
         NSApp.finishLaunching()
+        try checkCalendar(snapshot, folder: folder)
         try checkSources(snapshot, folder: folder)
         try renderRecap(snapshot, markers: restored, folder: folder)
         checkExpansionRow()
@@ -81,7 +82,8 @@ struct CheckDashboard {
             let content = DashboardContent(period: item, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [], width: 390,
                                            selection: .constant(item.id), expanded: .constant(true),
                                            settingsRaw: .constant(settings.raw), markersRaw: .constant(restored.raw),
-                                           sources: snapshot.sources, activity: nil, openSettings: { _ in })
+                                           sources: snapshot.sources, activity: nil, openSettings: { _ in },
+                                           calendarReviews: snapshot.calendarReviews)
                 .frame(width: 390)
             let image = ImageRenderer(content: content).cgImage
             precondition(image?.width == 390 && (image?.height ?? 0) > 500)
@@ -93,7 +95,8 @@ struct CheckDashboard {
                                         selection: .constant("12"), expanded: .constant(custom),
                                         settingsRaw: .constant(width == 1080 ? "" : settings.raw),
                                         markersRaw: .constant(custom ? restored.raw : ""),
-                                        sources: snapshot.sources, activity: SyncActivity(), openSettings: { _ in })
+                                        sources: snapshot.sources, activity: SyncActivity(), openSettings: { _ in },
+                                        calendarReviews: snapshot.calendarReviews)
                 .frame(width: CGFloat(width))
                 .background(Color.surface)
                 .environment(\.colorScheme, width == 390 ? .dark : .light)

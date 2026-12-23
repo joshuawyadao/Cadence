@@ -16,6 +16,7 @@ private struct Failure: Error, CustomStringConvertible {
 private struct RecapScenario: View {
     @State private var snapshot: DashboardSnapshot?
     @State private var details = false
+    @State private var calendarDetails = false
     @AppStorage("overviewSettings") private var settings = ""
     @AppStorage("weekMarkers") private var markers = ""
     @Environment(\.dynamicTypeSize) private var size
@@ -27,7 +28,15 @@ private struct RecapScenario: View {
             if let snapshot {
                 let period = snapshot.periods[1]
                 let bests = snapshot.weeklyBests ?? []
-                if details {
+                if calendarDetails {
+                    // Mount the full review content to inspect rows below the sheet's viewport.
+                    if let reviews = snapshot.calendarReviews {
+                        CalendarReviewBrowser(reviews: reviews, settings: CardSettings(raw: settings),
+                                              markers: WeekMarkers(raw: markers))
+                            .padding(16).frame(width: geometry.size.width)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if details {
                     // Host the entire scroll content so the test can inspect offscreen rows too.
                     if let recap = WeeklyRecap(period: period, history: snapshot.periods.last!,
                                                bests: bests, pins: CardSettings(raw: settings).pins) {
@@ -38,7 +47,8 @@ private struct RecapScenario: View {
                     DashboardContent(period: period, periods: snapshot.periods, bests: bests,
                                      width: geometry.size.width, selection: .constant("12"),
                                      expanded: .constant(false), settingsRaw: $settings, markersRaw: $markers,
-                                     sources: snapshot.sources, activity: nil, openSettings: { _ in })
+                                     sources: snapshot.sources, activity: nil, openSettings: { _ in },
+                                     calendarReviews: snapshot.calendarReviews)
                         .frame(width: geometry.size.width).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -105,25 +115,69 @@ private struct RecapScenario: View {
             let weeks = labels().filter { $0.hasPrefix("Week ending ") }
             return weeks == [29, 22, 15, 8, 1].map { "Week ending Jun \($0), 2024 · 4 days" }
         }
-        guard let window = window else { throw Failure("No test window") }
-        for row in elements(in: window) {
-            let rect = row.accessibilityFrame
-            guard !rect.isEmpty, rect.minX >= -1, rect.maxX <= window.bounds.width + 1 else {
-                throw Failure("Unexpected horizontal layout \(row.accessibilityLabel ?? "?") \(rect)")
-            }
-        }
+        try checkLayout()
         let expanded = try await element("5 weeks in a row", trait: .button)
         _ = expanded.accessibilityActivate()
         try await wait("streak to collapse") {
             let text = labels()
             return text.contains("Dates and sources") && !text.contains { $0.hasPrefix("Week ending ") }
         }
+        details = false
         if !offline {
             var cards = CardSettings(raw: settings)
             cards.replace(at: 1, with: "calories")
             settings = cards.raw
-            details = false
             _ = try await element("209 kcal higher", trait: .button)
+        }
+        try await checkCalendar(offline: offline)
+    }
+
+    private func checkCalendar(offline: Bool) async throws {
+        let button = try await element("Calendar reviews", trait: .button)
+        _ = button.accessibilityActivate()
+        _ = try await element("Calendar reviews", trait: .header)
+        let done = try await element("Done", trait: .button)
+        _ = done.accessibilityActivate()
+        try await wait("calendar sheet to close") { !labels().contains("Done") }
+        if !offline {
+            var flags = WeekMarkers(raw: markers)
+            flags.toggle(.deload, ending: Day.iso.date(from: "2024-05-04")!)
+            markers = flags.raw
+        }
+        calendarDetails = true
+        _ = try await element("May 2024", trait: .button)
+        let previous = try await element("Previous review", trait: .button)
+        _ = previous.accessibilityActivate()
+        _ = try await element("April 2024", trait: .button)
+        let next = try await element("Next review", trait: .button)
+        _ = next.accessibilityActivate()
+        _ = try await element("May 2024", trait: .button)
+        for (name, title) in [("Quarter", "Q2 2024"), ("Half-year", "Jan–Jun 2024"),
+                              ("Year", "2024"), ("Month", "May 2024")] {
+            let control = try await element(name, trait: .button)
+            _ = control.accessibilityActivate()
+            try await wait("show " + title) { labels().contains(title) }
+        }
+        _ = try await element("Daily averages", trait: .header)
+        let flags = try await element("Week markers", trait: .button)
+        _ = flags.accessibilityActivate()
+        try await wait("markers") { labels().contains { $0.contains("Deload") } }
+        let lifts = try await element("Matched lifts", trait: .button)
+        _ = lifts.accessibilityActivate()
+        try await wait("lifts") { labels().contains { $0.contains("Cable Row") } }
+        let evidence = try await element("Source and dates", trait: .button)
+        _ = evidence.accessibilityActivate()
+        try await wait("source") { labels().contains { $0.contains("Apple Health · Sample") } }
+        try checkLayout()
+    }
+
+    private func checkLayout() throws {
+        guard let window = window else { throw Failure("No test window") }
+        for row in elements(in: window) {
+            let rect = row.accessibilityFrame
+            guard !rect.isEmpty, rect.minX >= -1, rect.maxX <= window.bounds.width + 1 else {
+                throw Failure("Unexpected horizontal layout \(row.accessibilityLabel ?? "?") \(rect)")
+            }
         }
     }
 

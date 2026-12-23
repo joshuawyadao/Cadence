@@ -89,6 +89,16 @@ Before displaying a review, Cadence checks that each measure’s logged dates ar
 - Select a body region or use the named menu or List. One primary muscle is estimated per exercise using common movement terms. Cadence looks for whole words such as “row” and “rows” so “narrow grip” alone cannot classify a lift as a back exercise. Unrecognized names appear under Other in the list and menu. Additional weighted exercises that meet the comparison rules remain visible. Opposing changes produce Mixed. No match means there is too little comparable evidence. Limited matches show a single-date warning.
 - The goal counts weeks with at least four distinct logged training days. The dashboard uses Sunday through Saturday. Coach weeks remain Monday through Sunday. Cadence does not change workouts or coach workbooks.
 
+## Calendar reviews
+
+Choose **Calendar reviews** below **Data sources**. The sheet starts with the most recent finished month with records, or the current month if that is all you have. Use the arrows for adjacent recorded periods, or open the date menu to jump. Switch between **Month**, **Quarter**, **Half-year** and **Year** to explore the same point in history. Closing the sheet preserves your weekly range.
+
+The large value is the average over all logged days in the displayed dates. The colored strip shows where records exist. Expand **Source and dates** to inspect the source, withheld count, logged dates and coverage in each half. A signed change compares the two half-period averages. The [calendar rules](History.md#calendar-periods) explain middle days, source choices, sparse data and snapshots through Saturday.
+
+Available pinned measures appear first. Expand **Training days logged**, **Matched lifts** or **Week markers** when present. Markers belong to the period containing their week-ending Saturday. Markers and pins stay on this device. Calendar reviews leave weekly targets unchanged.
+
+The button appears when the summary contains a calendar period with usable records. An older file still opens in the weekly view. Generate a new review on Mac or sync again with the updated Mac app to get the archive. The paired iPhone keeps it available offline.
+
 ## Personal targets
 
 Choose **Customize → Targets**, or select the status beneath a chart to put that measure first in the editor. Set **At least**, **At most** or **Range** and enter the values in the units shown. For durations, enter hours and minutes such as 7:30 or decimal hours such as 7.5. Range endpoints count as on target. Choose **No target** to remove one setting or **Clear targets** to clear the measures available in this review. **Save** applies changes. **Cancel** discards them.
@@ -139,8 +149,14 @@ Run `sh tests/check_workout_bridge.sh` to simulate missed Saturdays and relaunch
 
 The Mac check delivers clicks directly to an offscreen panel for charts, target indicators and the full disclosure row. It checks the recap’s Return shortcut, saved pin changes across all four ranges, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
 
+The [calendar checks](../tests/CheckCalendarReviews.swift) cover period selection, pinned order, week-ending markers, the Done shortcut, narrow layouts, legacy files and invalid calendar evidence. The paired check reads calendar averages and workout dates from the offline cache.
+
 The [recap checks](../tests/CheckWeeklyRecap.swift) cover overlapping dates, insufficient coverage, incompatible units, workout-only weeks, streaks across ranges and synthetic recap layouts. The decoder accepts earlier files and allows multiple lifts on one day. It rejects duplicate bests for the same exercise, base, reps and effort, more distinct best dates than logged training days in any week, and inconsistent training counts across overlapping weeks in new summaries.
 
-Run `sh tests/check_dashboard.sh --iphone` for the [isolated simulator check](../tests/CheckRecapIOS.swift). It opens and dismisses the recap through the dashboard’s accessibility controls. It hosts the complete detail view separately to check offscreen rows, sources, marker, both best dates and all five weeks of an expandable streak. A second launch reads the synthetic offline cache and saved pin in dark mode with increased contrast and maximum Dynamic Type. The test checks accessible text and horizontal bounds. It cannot hear VoiceOver or judge visual clarity.
+Run `sh tests/check_dashboard.sh --iphone` for the [isolated simulator check](../tests/CheckRecapIOS.swift). It opens and dismisses both reviews through the dashboard’s accessibility controls. It hosts the complete detail views separately to check offscreen rows, sources, markers, both best dates and all five weeks of an expandable streak. Calendar checks switch between all four lengths, browse adjacent months and expand matched lifts. A second launch reads the synthetic offline cache and saved pin in dark mode with increased contrast and maximum Dynamic Type. The test checks accessible text and horizontal bounds but cannot judge visual clarity.
 
-For the remaining recap check, open one synced review on a physical iPhone, go offline and reopen it. Compare one observation with the Mac. Check VoiceOver reading order and Mac keyboard focus through the recap and Done. Use the [pairing checklist](HealthSync.md#verify) for changes to physical HealthKit delivery. For broader dashboard changes, also compare a selected muscle in both Map and List.
+On a physical iPhone, open a synced review, go offline and reopen it. Compare a weekly observation, a completed month and an in-progress period with the Mac. Check dates, sources and training counts. Use the [pairing checklist](HealthSync.md#verify) for changes to physical HealthKit delivery.
+
+On Mac, check keyboard focus through both review sheets, including the calendar menu, evidence disclosures and Done.
+
+For broader dashboard changes, also compare a selected muscle in both Map and List.

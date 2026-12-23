@@ -25,7 +25,8 @@ class AppSyncTests(unittest.TestCase):
                                UNLOCALIZED_RESOURCES_FOLDER_PATH="Cadence.app/Contents/Resources")
             subprocess.run(["sh", str(root / "tools/bundle_history.sh")], env=environment, check=True)
             history = resources / "History"
-            expected = {"__init__", "__main__", "app_sync", "bridge_sync", "bridge_workspace", "dashboard", "healthkit",
+            expected = {"__init__", "__main__", "app_sync", "bridge_sync", "bridge_workspace", "calendar_reviews",
+                        "dashboard", "healthkit",
                         "render", "review", "store", "strength", "workout_export"}
             self.assertEqual({p.stem for p in (history / "cadence").glob("*.py")}, expected)
             self.assertEqual({p.name for p in (history / "cadence/_bridge").iterdir()},
@@ -124,13 +125,19 @@ class AppSyncTests(unittest.TestCase):
             self.assertEqual(summary.stat().st_mtime_ns, modified)
 
     def test_unchanged_sync_upgrades_verified_review_without_source_metadata_once(self):
+        self.check_metadata_upgrade("sources")
+
+    def test_unchanged_sync_upgrades_verified_review_without_calendar_once(self):
+        self.check_metadata_upgrade("calendar_reviews")
+
+    def check_metadata_upgrade(self, field):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
             end = date(2024, 3, 30)
             expected = json.loads(exchange(batch(samples=[sample()]), folder, end))
             summary = folder / "Cadence.json"
             old = expected["review"].copy()
-            old.pop("sources")
+            old.pop(field)
             encoded = json.dumps(old).encode()
             summary.write_bytes(encoded)
             with closing(connect(folder / "history.sqlite")) as db, db:

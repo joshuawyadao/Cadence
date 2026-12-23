@@ -45,6 +45,20 @@ def summarize(values):
     return {"average": fmean(logged) if logged else None, "days": len(logged)}
 
 
+def daily_observations(db, start, end):
+    """Share effective source days, including withheld values, across review types."""
+    rows = db.execute("""
+        SELECT * FROM review_samples WHERE day BETWEEN ? AND ?
+        ORDER BY day, family, metric, source
+    """, (start.isoformat(), end.isoformat()))
+    for (day, family, metric, source), group in groupby(
+        rows, lambda r: (r["day"], r["family"], r["metric"], r["source"])
+    ):
+        records = list(group)
+        yield (date.fromisoformat(day), family, metric, source, records[0]["unit"],
+               daily(metric, records), any(row["live"] for row in records))
+
+
 def health(db, start, end):
     weeks = ((end - start).days + 1) // 7
     half_weeks = weeks // 2
@@ -61,18 +75,10 @@ def health(db, start, end):
         key = (row["family"], row["metric"], row["source"])
         series[key] = dict(row, days=[None] * period_days, withheld=0, live=False)
 
-    rows = db.execute("""
-        SELECT * FROM review_samples WHERE day BETWEEN ? AND ?
-        ORDER BY day, family, metric, source
-    """, (start.isoformat(), end.isoformat()))
-    for (day, family, metric, source), group in groupby(
-        rows, lambda r: (r["day"], r["family"], r["metric"], r["source"])
-    ):
+    for day, family, metric, source, _, value, live in daily_observations(db, start, end):
         item = series[family, metric, source]
-        records = list(group)
-        value = daily(metric, records)
-        item["live"] |= any(row["live"] for row in records)
-        item["days"][(date.fromisoformat(day) - start).days] = value
+        item["live"] |= live
+        item["days"][(day - start).days] = value
         item["withheld"] += int(value is None)
 
     selected = {}

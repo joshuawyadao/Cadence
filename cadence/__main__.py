@@ -70,7 +70,7 @@ def _generate(db, end, report, summary, payload=None):
         data = review(db, end)
         result = snapshot(db, data)
         encoded = json.dumps(result, allow_nan=False, separators=(",", ":"))
-        page = render(data)
+        page = render(data, result["calendar_reviews"])
         remember_summary(db, encoded.encode("utf-8"))
     write_private(summary, encoded)
     write_private(report, page)

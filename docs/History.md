@@ -41,6 +41,16 @@ Save any past review you want to keep in a separate private location. Quit Caden
 
 [Data sources](Dashboard.md#data-sources) uses the newest stored day across the full history of each source, even for an earlier review. Apple Health combines XML with HealthKit corrections and deletions. Workout dates require a positive rep count. A repeated import of unchanged data leaves the import time intact.
 
+## Calendar periods
+
+Find **Calendar reviews** after Coverage in the offline report. Expand a period length and then a date range. The [native dashboard](Dashboard.md#calendar-reviews) uses the same results.
+
+- A month starts on its first day. Quarters start in January, April, July and October. Half-years start in January and July. Years start in January. Include periods with a usable health or nutrition day or a positive-rep workout date, even before the first workout. Omit empty periods.
+- Stop at the selected Saturday. If the period continues past that date, or the final Saturday is still in progress, show a snapshot only. An earlier `--ending` date never pulls later records into the archive.
+- Each measure averages its usable daily values with equal weight. Missing and withheld days contribute nothing to either the sum or the day count. A recorded zero still counts. The full average includes an odd middle day. Comparisons use the first and last equal numbers of days, skipping that middle day. For example, May compares May 1–15 with May 17–31. May 16 still counts toward the full average.
+- Show a change only after the period ends and at least half of each side’s days have records, rounded up. That means eight logged days on each side in May. Prefer a source that qualifies, then more days on the thinner side among qualifying sources, then more usable days overall. For snapshots, favor the most usable days. Break ties by preferring Apple Health and then live coverage. Source choices can differ across periods. Never add two sources for the same measure.
+- Count each positive-rep training date once. Completed periods use the same day halves for [matched lifts](#check-the-result), always requiring matching reported reps in reserve. The daily heaviest matching standard set contributes to the median. A single date on either side is marked as limited evidence. Missing workouts do not establish rest days.
+
 ## Export checklist
 
 | File | What Cadence uses |
@@ -92,7 +102,7 @@ Apple Health can include a food record on its own and again inside a correlation
 - SQLite stores the file hash and import time, source names, original units, normalized values and available record identifiers. Apple XML timestamps retain their original offsets and named time zone when available. HealthKit uses sample time zone metadata or the phone’s current zone. Workbook totals and workouts use source calendar dates without an inferred time zone.
 - Within an Apple source and metric, repeated sync IDs or UUIDs count once. Without an ID the reader compares start, end, normalized value and unit. Conflicting values under one ID withhold the affected day. Without identifiers, identical events cannot be distinguished from duplicates. Different apps are never added together. The source name may represent multiple devices.
 - For each source, sum daily intake and activity, average repeated measurements, and merge overlapping intervals of sleep ending on the same date. This is sleep by interval end date, not a reconstruction of whole nights. Other samples use the start date. Withhold ambiguous overlapping movement, energy and workout intervals. Distinct Food Log rows count as individual items. For repeated Quick Export cells on a date, the last valid entry wins. Check the report for skipped records and unsupported units.
-- The report selects one source per metric. Prefer a comparable series, then more weeks in the less-covered half, then more usable days, then Apple Health and finally a series with live data in this period. Missing days remain unknown. A weekly average or half-period average gives each logged day equal weight. The provisional minimum for comparison is data in three of six weeks in each half. Below that threshold show the latest logged week as a snapshot. Inspect day counts even when this threshold is met.
+- The weekly report selects one source per metric. Prefer a comparable series, then more weeks in the less-covered half, then more usable days, then Apple Health and finally a series with live data in this period. Missing days remain unknown. A weekly average or half-period average gives each logged day equal weight. The provisional minimum for comparison is data in three of six weeks in each half. Below that threshold show the latest logged week as a snapshot. Inspect day counts even when this threshold is met.
 
 ## Weekly workout bests
 
@@ -100,7 +110,7 @@ The native summary includes new highs for the final completed Sunday through Sat
 
 A first observation, a tie at two decimal places in pounds or a record after the report date cannot produce a best. Repeated sets on one day contribute one date. Equal highs use the first date that load appeared on each side. Correcting or replacing an export can change these results. This comparison applies only to the history available on the Mac.
 
-Earlier summaries open without bests. Regenerate the report or let the next Bridge refresh or paired update add this evidence. **Data sources** can show a more recent workout than the Saturday cutoff for the recap. The HTML review keeps its existing format.
+Earlier summaries open without bests. Regenerate the report or let the next Bridge refresh or paired update add this evidence. **Data sources** can show a more recent workout than the Saturday cutoff for the recap. Weekly bests appear in the native recap only.
 
 ## Check the result
 
