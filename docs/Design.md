@@ -19,6 +19,7 @@ The Mac keeps a private local history. After [one-time pairing](HealthSync.md), 
 - Keep calorie and protein intake in the expandable section by default. Make the entire row clickable and preview the recent estimated expenditure there when available.
 - Lead the [weekly recap](Dashboard.md#weekly-recap) with one pinned observation and link it to specific weeks and sources. Include logged training milestones and related changes with enough shared dates. Keep this comparison separate from the longer trends. Allow local flags for cuts, deloads, training blocks and travel without inferring that an event caused a change.
 - Use simple typography, restrained colors, light and dark appearances, clear controls, and responsive phone and Mac layouts. Leave day pickers and training-volume cards off the home screen.
+- Use standard SwiftUI controls and labels on both platforms. Cadence relies on the operating system for VoiceOver behavior. Custom VoiceOver integration and testing are outside the product scope.
 - Avoid an overall health score. Keep limitations close to the relevant observation. Test whether a reader can grasp the main changes in five seconds.
 
 ## Strength view
