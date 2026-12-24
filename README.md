@@ -34,11 +34,13 @@ Open [**Calendar reviews**](docs/Dashboard.md#calendar-reviews) below **Data sou
 
 ## Roadmap
 
-| Phase | What it will deliver |
+**Feature development is paused after Phase 5.** Weekly updates, trends and calendar reviews continue as configured. [Maintenance](docs/Status.md#maintenance) focuses on keeping those workflows reliable and private.
+
+| Phase | Available today |
 | --- | --- |
 | 1 · Historical data | Read local Apple Health and MacroFactor exports on Mac, identify gaps and duplicates, and verify a 12-week comparison. |
 | 2 · Dashboard | Explore trends and matched lifts in light and dark layouts on Mac and iPhone. |
-| 3 · Automation | Paired HealthKit updates, offline iPhone reviews and validated Workout Bridge archives are available. The Mac can export workouts on demand or on an opt-in Saturday schedule with automatic catch-up. The dashboard flags old records and sync problems. Nutrition automation and configurable scheduling are planned. |
+| 3 · Automation | Paired HealthKit updates, offline iPhone reviews and validated Workout Bridge archives are available. The Mac can export workouts on demand or on an opt-in Saturday schedule with automatic catch-up. The dashboard flags old records and sync problems. Nutrition uses [manual workbook imports](docs/History.md#run-a-review). |
 | 4 · Insights | Put weekly changes in context with training milestones and related trends. |
 | 5 · Reviews | Browse calendar months, quarters, half-years and years on Mac, iPhone and in the offline report. |
 

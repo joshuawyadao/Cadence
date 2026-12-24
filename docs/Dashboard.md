@@ -145,7 +145,7 @@ xcodebuild -project Cadence.xcodeproj -scheme Cadence -configuration Debug \
 
 Keep simulator signing enabled so Xcode embeds the simulated app identifier and HealthKit entitlements. Run `sh tests/check_paired_sync.sh` and `sh tests/check_health_sync.sh` for encrypted transfers with synthetic changes. Verify HealthKit background delivery on a physical device.
 
-Run `sh tests/check_workout_bridge.sh` to simulate missed Saturdays and relaunches. For a live check after a verified test and opt-in, leave the Mac locked across a scheduled time. Unlock it later and confirm one new **Last successful export**, the expected workout date and no repeat on the next check. Confirm the updated review on iPhone after the next sync.
+Run `sh tests/check_workout_bridge.sh` to simulate missed Saturdays and relaunches. Verify the [installed Saturday schedule](#verify-a-saturday-export) separately.
 
 The Mac check delivers clicks directly to an offscreen panel for charts, target indicators and the full disclosure row. It checks the recap’s Return shortcut, saved pin changes across all four ranges, steps migration, target editing and removal, inclusive boundaries, time entry, chart colors, marker removal across ranges, weekly comparisons and incomplete histories. It also loads one-week and odd-length histories and verifies that contradictory dates, counts and comparisons are rejected.
 
@@ -157,6 +157,11 @@ Run `sh tests/check_dashboard.sh --iphone` for the [isolated simulator check](..
 
 On a physical iPhone, open a synced review, go offline and reopen it. Compare a weekly observation, a completed month and an in-progress period with the Mac. Check dates, sources and training counts. Use the [pairing checklist](HealthSync.md#verify) for changes to physical HealthKit delivery.
 
-On Mac, check keyboard focus through both review sheets, including the calendar menu, evidence disclosures and Done.
+On Mac, check keyboard focus through both review sheets, including the calendar menu, evidence disclosures and Done. For broader dashboard changes, also compare a selected muscle in both Map and List.
 
-For broader dashboard changes, also compare a selected muscle in both Map and List.
+### Verify a Saturday export
+
+1. After a [verified test and opt-in](#export-workouts-from-the-mac), check the selected range, pounds, dates and sets. Note **Last successful export** in **Data sources**. Leave Cadence running and lock the Mac across Saturday at 8 AM local time. An earlier Saturday export already covers that week.
+2. Unlock the Mac when ready. Let Workouts stay in front during the export. Confirm one new **Last successful export** and the expected latest workout date. Avoid a manual export during this check.
+3. Wait for **Bridge checked** to advance again, normally after about two minutes. Confirm that Workouts does not launch another export and that **Last successful export** stays unchanged.
+4. After the next paired sync, compare the workout date on the iPhone and Mac. If there was a change, verify the updated review reached the phone. An identical log can verify the export but leaves delivery of changed content untested.

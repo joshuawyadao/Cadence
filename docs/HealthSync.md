@@ -58,3 +58,10 @@ The paired test sends a fixed synthetic weekly summary over the test connection 
 Run `sh tests/check_paired_sync.sh` on Mac for synthetic pairing, reconnects, retry timing, observer completions, recovery and disconnect. Run `sh tests/check_health_sync.sh` for the one-time transfer. See [Contributing](../CONTRIBUTING.md) for the Python suite.
 
 On a signed test iPhone with a separate history, check the camera, limited read access, first pairing, a correction, a deletion and an unchanged update. Restart both apps and verify reconnection without a code. Test background delivery on the device, offline viewing, Mac sleep and wake, login launch if enabled and disconnect. Check that totals do not double, unreadable measures stay missing and both reviews agree on dates. Never include codes or personal health records in test results.
+
+### Verify background delivery
+
+1. Keep the paired Mac awake with Cadence running on the same network. Finish a foreground sync on the iPhone and note **Last import** for Apple Health under **Data sources** on the Mac.
+2. Return to the iPhone Home Screen. Leave Cadence in the background without force-quitting it. Wait for a new reading of an allowed measure, such as steps, after that first sync has finished.
+3. Before reopening Cadence on the phone, confirm that **Last import** advanced on the Mac. Avoid file imports and manual transfers during the check. **Last sync** can advance on an unchanged exchange. A new chart point may also fall after the review Saturday.
+4. Record the outcome without values or timestamps. If the change appears only after reopening Cadence, record foreground catch-up and leave background delivery unverified. iOS controls timing and can defer access while locked.

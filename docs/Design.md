@@ -58,4 +58,4 @@ The Saturday schedule uses [automatic catch-up](Dashboard.md#automatic-catch-up)
 
 The [source panel](Dashboard.md#data-sources) distinguishes a gap in recorded activity from a failed transfer. Show dates for all sources, label saved files and keep recovery actions in the existing setup sheets. A rest week alone does not establish an export failure.
 
-Later work adds nutrition updates and configurable schedules. Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.
+Automatic nutrition imports and configurable schedules are deferred under the [maintenance policy](Status.md#maintenance). Associations between health measures need cautious language and relevant context such as training phases, travel, or deloads.

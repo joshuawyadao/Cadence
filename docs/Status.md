@@ -1,8 +1,14 @@
 # Project status
 
-Responsible role — project maintainers · Last reviewed — December 22, 2026
+Responsible role — project maintainers · Last reviewed — December 23, 2026
 
 The [README roadmap](../README.md#roadmap) is the source for phase boundaries. This page describes the current public implementation and its verification limits. Review the linked guides and current code before treating an item as complete in a later release.
+
+## Maintenance
+
+Feature work is paused after [Phase 5](../README.md#roadmap). Keep the weekly check-in working, including existing local sync, Saturday exports, trends and offline reviews. Prioritize reproducible bugs, data accuracy, privacy, compatibility and recovery. Preserve the existing [release checks](Decisions.md#release-ready-main) for fixes.
+
+Automatic nutrition imports and configurable schedules are deferred. Revisit features only when repeated use reveals a specific manual task, a decision the review cannot support or a gap in accuracy or reliability.
 
 ## Available in this revision
 
@@ -14,12 +20,15 @@ The [README roadmap](../README.md#roadmap) is the source for phase boundaries. T
 - [Source dates and sync warnings](Dashboard.md#data-sources) in the Mac and iPhone dashboard, including offline record ages and device-specific recovery guidance.
 - Synthetic Python and Swift checks. [CI Verify](../CONTRIBUTING.md#reproduce-ci-verify) runs the strict Python suite with a pinned public workout parser on pushes and pull requests. [Native recap](../CONTRIBUTING.md#work-with-synthetic-data) checks the Mac dashboard, paired cache and isolated iPhone simulator on pull requests and pushes to main.
 
-## Still to validate or build
+## Reliability checks
 
-- Validate the actual export range, dates, units and sets on a supported Mac before relying on the [Saturday schedule](Dashboard.md#export-workouts-from-the-mac). Verify one foreground export after a real lock and unlock. Synthetic tests cover timing and duplicate prevention without operating an account.
-- Nutrition automation and configurable scheduling remain roadmap work. See the [README](../README.md#roadmap) and [design brief](Design.md#bridge-and-later-phases).
-- Real export coverage varies by source and day. A passing synthetic suite cannot prove personal history completeness. Use the checks in the [history guide](History.md#check-the-result) before interpreting a review.
-- Background HealthKit delivery and native interactions need checks on the target devices. The [dashboard](Dashboard.md#verification) and [pairing](HealthSync.md#verify) guides list those checks.
-- The optional counts-only verifier result is developer tooling. See [decisions](Decisions.md#counts-only-verification-result) and the [contribution guide](../CONTRIBUTING.md#reproduce-ci-verify). It does not establish release readiness.
+The December 23 check of [Phase 5](https://github.com/joshuawyadao/Cadence/commit/c8bd37bf668e833e7363e04a80a0ab6405c43a54) passed all 119 Python tests with the pinned parser. The Swift checks passed for paired sync, one-time transfer, Workout Bridge, export guards, the offscreen Mac dashboard and the isolated iPhone simulator. See [Contributing](../CONTRIBUTING.md#work-with-synthetic-data) to repeat them.
+
+The following live checks remain open.
+
+- **HealthKit background delivery.** Confirm the Mac receives a new change while Cadence stays in the background on a physical iPhone. Follow the [background check](HealthSync.md#verify-background-delivery). [Phase 5 offline verification](https://github.com/joshuawyadao/Cadence/pull/7) used a synthetic update.
+- **Saturday export.** Leave the Mac locked across Saturday at 8 AM local time. Confirm one export after unlock, then check the paired review. Follow the [Saturday check](Dashboard.md#verify-a-saturday-export). The [earlier live check](https://github.com/joshuawyadao/Cadence/pull/5) used a simulated Saturday clock.
+
+Report only the outcome and any limits. Keep records, logs and device details private. Real coverage varies by source and day. Use the [history checks](History.md#check-the-result) before interpreting a review.
 
 Main is ready for a release decision only after the intended changes have passed CI Verify, received review, and had relevant device and privacy checks recorded. A roadmap entry or a passing automated check alone does not make that claim.
