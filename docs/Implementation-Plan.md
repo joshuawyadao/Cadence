@@ -1,20 +1,19 @@
 # Plan
 
-Check Phase 5 sync and export reliability, record the evidence and pause feature development while weekly reviews continue.
+Make the existing Mac and iPhone weekly check-in quicker to read, clearer after a sync and easier to resume.
 
 ## Scope
-- In: Existing background HealthKit delivery, Saturday workout catch-up, paired reviews and maintenance guidance.
-- Out: New features, schedule changes, health data in the repository and changes to coach workbooks.
+- In: A four-pin weekly snapshot, paired Apple Health exchange results and device-local dashboard range and expansion preferences.
+- Out: New data sources, schedule changes, coach workbooks, new screens, target changes and live installs. Keep the two physical checks in [Status](Status.md#reliability-checks) open.
 
 ## Action items
-- [x] Confirm the merged Phase 5 base, installed build and schedule prerequisites without exposing private records.
-- [x] Run the paired and one-time sync checks, Workout Bridge checks and export guards with synthetic inputs.
-- [x] Run the offscreen dashboard, isolated iPhone simulator and strict Python suite with the pinned parser per CONTRIBUTING.md. Reuse existing tests because the maintenance decision changes no executable behavior.
-- [x] Verify the Phase 5 Mac build and install it with a recoverable copy of the prior app, preserving existing preferences and pairing.
-- [ ] Verify a new HealthKit change reaches the Mac while Cadence stays in the background on a physical iPhone. Exclude foreground refreshes.
-- [ ] Observe the installed app across a real Saturday at 8 AM, including unlock, one successful export, no repeat and delivery of the updated review to the phone.
-- [x] Update README.md, docs/Design.md and docs/Status.md for maintenance. Keep outstanding checks explicit and separate from release readiness.
-- [x] Clarify live evidence in docs/HealthSync.md and docs/Dashboard.md. Check links, whitespace and the branch diff for private material before sharing.
+- [x] Confirm the current maintenance branch, app contracts and synthetic test paths.
+- [ ] Add the weekly snapshot in WeeklyTakeaway and WeeklyRecapSheet with CheckWeeklyRecap coverage for ordered pins, units, missing readings, partial weeks and sparse comparisons.
+- [ ] In parallel in this checkout, have the lead distinguish changed and unchanged successful paired exchanges on both devices, preserve failure and cache handling and test with CheckPairedSync and CheckSourceFreshness.
+- [ ] Restore the selected range and both dashboard disclosures locally. Test defaults, invalid selections and relaunch with CheckDashboard and CheckRecapIOS.
+- [ ] Update README, Dashboard, HealthSync, Design, Architecture and Status to explain the three changes, compatibility and evidence limits.
+- [ ] Run the offscreen Mac dashboard, paired and one-time sync, isolated iPhone relaunch, both native builds and strict Python CI Verify using the pinned parser.
+- [ ] Review links, privacy and the integrated diff before saving the branch.
 
 ## Open questions
 - None.
