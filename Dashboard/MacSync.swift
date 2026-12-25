@@ -11,7 +11,7 @@ final class MacSync: ObservableObject {
     @Published private(set) var starting = false
     @Published private(set) var ready = false
     @Published private(set) var working = false
-    @Published private(set) var lastSync: Date?
+    @Published private(set) var lastSync: HealthSyncStatus?
     @Published private(set) var problem: String?
 
     private let store: PairingStore
@@ -157,15 +157,32 @@ final class MacSync: ObservableObject {
         }
     }
 
+    // Compare the same batch and receipt, even if the listener restarted after
+    // the probe. Only decode the headers, away from the main actor.
+    private nonisolated static func change(for data: Data, receipt: Data) async -> HealthSyncStatus.Change? {
+        struct Batch: Decodable { let id: UUID; let parent: String }
+        struct Receipt: Decodable { let revision: String }
+        let decoder = JSONDecoder()
+        guard let batch = try? decoder.decode(Batch.self, from: data),
+              let result = try? decoder.decode(Receipt.self, from: receipt),
+              result.revision != "-",
+              result.revision == batch.parent || result.revision == batch.id.uuidString.lowercased()
+        else { return nil }
+        return HealthSyncStatus.Change(previous: batch.parent, accepted: result.revision)
+    }
+
     private func handle(_ data: Data, service: UUID) async throws -> Data {
         guard activeService == service, ready, !working else { throw LinkError.busy }
         working = true
         defer { working = false }
         do {
             let result = try await engine(data)
+            let change = data.isEmpty ? nil : await Self.change(for: data, receipt: result)
             guard activeService == service else { throw LinkError.unavailable }
-            if !data.isEmpty { lastSync = Date() }
-            problem = nil
+            if let change {
+                lastSync = HealthSyncStatus(date: Date(), change: change)
+                problem = nil
+            }
             return result
         } catch {
             problem = Self.message(for: error)
@@ -218,7 +235,12 @@ struct MacSyncView: View {
                     .foregroundStyle(sync.ready ? Color.green : Color.secondary)
                 Text("Keep Cadence running on this Mac. Your iPhone will send Health changes and receive a refreshed review when both devices are available.")
                 if sync.working { ProgressView("Updating history…").controlSize(.small) }
-                else if let date = sync.lastSync { Text("Last sync \(date.formatted())").foregroundStyle(.secondary) }
+                else if let last = sync.lastSync {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Last sync \(last.date.formatted())").foregroundStyle(.secondary)
+                        if let change = last.change { Text(change.rawValue) }
+                    }
+                }
                 else if sync.ready { Text("Waiting for your iPhone").foregroundStyle(.secondary) }
                 HStack {
                     if !sync.ready { Button("Retry") { Task { await sync.restore() } } }

@@ -44,11 +44,8 @@ private struct RecapScenario: View {
                             .padding(20).frame(width: geometry.size.width)
                     }
                 } else {
-                    DashboardContent(period: period, periods: snapshot.periods, bests: bests,
-                                     width: geometry.size.width, selection: .constant("12"),
-                                     expanded: .constant(false), settingsRaw: $settings, markersRaw: $markers,
-                                     sources: snapshot.sources, activity: nil, openSettings: { _ in },
-                                     calendarReviews: snapshot.calendarReviews)
+                    DashboardOverview(snapshot: snapshot, width: geometry.size.width, activity: nil,
+                                      openSettings: { _ in })
                         .frame(width: geometry.size.width).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -80,6 +77,12 @@ private struct RecapScenario: View {
               contrast == (offline ? .increased : .standard) else {
             throw Failure("Unexpected simulator display settings \(size), \(scheme), \(contrast)")
         }
+        try await checkPreferences(restored: offline)
+        if offline {
+            let range = try await element("12 weeks", trait: .button)
+            _ = range.accessibilityActivate()
+            try await wait("restore 12-week fixture") { labels().contains { $0.contains("First 6 weeks") } }
+        }
         let lead = offline ? "209 kcal higher" : "more steps per logged day"
         let button = try await element(lead, trait: .button)
         guard button.accessibilityHint?.contains("recap") == true else { throw Failure("Missing recap hint") }
@@ -98,10 +101,12 @@ private struct RecapScenario: View {
             markers = flags.raw
         }
         details = true
+        _ = try await element("Weekly snapshot", trait: .header)
         _ = try await element("Dates and sources", trait: .header)
         let streak = try await element("5 weeks in a row", trait: .button)
         let text = labels()
-        for value in [lead, "Jun 22, 2024 · Deload", "New logged best · Cable Row", "95 lb · Jun 24, 2024",
+        let snapshotChange = offline ? "+209 kcal" : "+1,239 steps"
+        for value in [lead, snapshotChange, "7/7 logged days", "Jun 22, 2024 · Deload", "New logged best · Cable Row", "95 lb · Jun 24, 2024",
                       "Previous best · 90 lb on May 20, 2024", "11 earlier matching days",
                       "8 reps · 2 reps in reserve · Base 0 lb", "6,421 steps", "7,660 steps",
                       "Jun 16, Jun 17, Jun 18, Jun 19, Jun 20, Jun 21, Jun 22",
@@ -130,6 +135,37 @@ private struct RecapScenario: View {
             _ = try await element("209 kcal higher", trait: .button)
         }
         try await checkCalendar(offline: offline)
+        if !offline {
+            calendarDetails = false
+            let sections = ["Saved review", "Activity, nutrition & recovery", "Training goal"]
+            for title in sections {
+                let control = try await element(title, trait: .button)
+                _ = control.accessibilityActivate()
+                try await wait("expand " + title) { isExpanded(title) }
+            }
+            let range = try await element("4 weeks", trait: .button)
+            _ = range.accessibilityActivate()
+            try await wait("range change") { labels().contains { $0.contains("First 2 weeks") } }
+            try await checkPreferences(restored: true)
+        }
+    }
+
+    private func isExpanded(_ title: String) -> Bool {
+        guard let window else { return false }
+        return elements(in: window).contains {
+            $0.accessibilityLabel?.hasPrefix(title) == true && $0.accessibilityValue == "Expanded"
+        }
+    }
+
+    private func checkPreferences(restored: Bool) async throws {
+        let range = try await element(restored ? "4 weeks" : "12 weeks", trait: .button)
+        guard range.accessibilityTraits.contains(.selected) else { throw Failure("Wrong dashboard range") }
+        for title in ["Saved review", "Activity, nutrition & recovery", "Training goal"] {
+            let control = try await element(title, trait: .button)
+            guard control.accessibilityValue == (restored ? "Expanded" : "Collapsed") else {
+                throw Failure("Wrong disclosure state for " + title)
+            }
+        }
     }
 
     private func checkCalendar(offline: Bool) async throws {

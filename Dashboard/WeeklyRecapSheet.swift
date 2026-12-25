@@ -24,6 +24,48 @@ struct WeeklyRecapSheet: View {
     }
 }
 
+private struct SnapshotLine: View {
+    let row: WeeklySnapshotRow
+
+    private var measure: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(row.title).font(.subheadline.weight(.semibold))
+            if let coverage = row.coverage {
+                Text(coverage).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func values(_ alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            Text(row.average).font(.headline)
+            Text(row.change).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .monospacedDigit()
+    }
+
+    var body: some View {
+        let style = MetricStyle.forKey(row.key)
+        HStack(spacing: 10) {
+            Image(systemName: style.icon).foregroundStyle(style.color)
+                .frame(width: 24).accessibilityHidden(true)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    measure.fixedSize()
+                    Spacer(minLength: 8)
+                    values(.trailing).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    measure
+                    values(.leading)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.vertical, 9)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct WeeklyRecapDetails: View {
     let recap: WeeklyRecap
     let period: ReviewPeriod
@@ -33,6 +75,21 @@ struct WeeklyRecapDetails: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(Day.range(Day.adding(-6, to: recap.end), recap.end))
                 .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            if !recap.snapshot.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Weekly snapshot").font(.headline).accessibilityAddTraits(.isHeader)
+                    Text("Daily averages vs. last week. Changes need at least 5 logged days in each week.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    VStack(spacing: 0) {
+                        ForEach(recap.snapshot, id: \.key) { row in
+                            if row.key != recap.snapshot.first?.key { Divider() }
+                            SnapshotLine(row: row)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
             if let lead = recap.lead {
                 Text(lead.headline).font(.headline)
                 Text(lead.detail).font(.subheadline).foregroundStyle(.secondary)

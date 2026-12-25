@@ -130,7 +130,10 @@ struct SourceStatusView: View {
             if let activity = overview.activity {
                 if row.id == .health && activity.paired {
                     if let sync = activity.lastSync {
-                        timestamp("Last sync", sync)
+                        timestamp("Last sync", sync.date)
+                        if let change = sync.change {
+                            detail("Result", change.rawValue)
+                        }
                     } else {
                         Text("Waiting for a sync on this device.").foregroundStyle(.secondary)
                     }

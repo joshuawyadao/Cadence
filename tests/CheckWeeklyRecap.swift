@@ -62,6 +62,7 @@ extension CheckDashboard {
         }
         precondition(training([4, 0, 5, 4])?.goalWeeks == [4, 5])
         precondition(training([4, 3, 4])?.goalWeeks == [4])
+        precondition(training([1])?.snapshot.isEmpty == true)
         precondition(training([1])?.headline == "1 training day logged")
         precondition(training([4, 0]) == nil && training([0]) == nil)
         precondition(training([4, 4], partial: true) == nil && training([4], partial: nil) == nil)
@@ -92,6 +93,51 @@ extension CheckDashboard {
         precondition(changes.lead?.key == "steps")
         precondition(changes.related.map(\.key) == ["protein", "sleep"])
         precondition(changes.related.last!.headline.contains("30 min less"))
+        let pinned = health(metrics, pins: ["sleep", "steps", "body_fat", "weight"])!
+        precondition(pinned.snapshot.map(\.key) == ["sleep", "steps", "body_fat", "weight"])
+        precondition(pinned.snapshot[0].average == "6 hr 30 min" &&
+                     pinned.snapshot[0].change == "-30 min" &&
+                     pinned.snapshot[0].coverage == "5/7 logged days")
+        precondition(pinned.snapshot[1].change == "+500 steps")
+        precondition(pinned.snapshot[2].average == "No logged days" &&
+                     pinned.snapshot[2].change == "No comparison")
+        precondition(health(["steps": steps, "body_fat": metric(20, 19.5, "%")],
+                            pins: ["steps", "body_fat"])!.snapshot[1].change == "-0.5 percentage points")
+        precondition(health(["steps": metric(5000, 5000, "count"), "sleep": sleep],
+                            pins: ["steps", "sleep"])!.snapshot[0].change == "Unchanged")
+        precondition(health(["weight": metric(150.004, 150.106, "lb")],
+                            pins: ["weight"])!.snapshot[0].change == "+0.1 lb")
+        precondition(health(["weight": metric(150.006, 150.004, "lb")],
+                            pins: ["weight"])!.snapshot[0].change == "Unchanged")
+        let sparse = health(["steps": steps, "protein": metric(90, 120, "g", days: 4)],
+                            pins: ["steps", "protein"])!
+        precondition(sparse.snapshot[1].average == "120 g" &&
+                     sparse.snapshot[1].coverage == "4/7 logged days" &&
+                     sparse.snapshot[1].change == "Limited data")
+        precondition(health(metrics, partial: true, pins: ["steps"])!.snapshot[0].change ==
+                     "Partial week")
+        precondition(health(metrics, partial: nil, pins: ["steps"])!.snapshot[0].change ==
+                     "Week completion unknown")
+        let oneWeekStart = Day.adding(-6, to: four.end)
+        let oneWeekSummary = Summary(average: 5500, days: 5)
+        let oneWeekTrend = Trend(title: "Steps", unit: "count", source: "Example",
+                                 prior: Summary(average: nil, days: 0), recent: oneWeekSummary,
+                                 weeks: [oneWeekSummary],
+                                 dates: (0..<5).map { Day.adding($0, to: oneWeekStart) },
+                                 compare: false, withheld: 0)
+        let oneWeek = ReviewPeriod(id: "all", start: oneWeekStart, end: four.end,
+                                   training: [0], effort: false, partial: false,
+                                   metrics: ["steps": oneWeekTrend], lifts: [])
+        precondition(oneWeek.isConsistent)
+        precondition(WeeklySnapshotRow(key: "steps", period: oneWeek).change == "No previous week")
+        let noRecent = Trend(title: "Steps", unit: "count", source: "Example",
+                             prior: Summary(average: 5000, days: 5),
+                             recent: Summary(average: nil, days: 0),
+                             weeks: [Summary(average: 5000, days: 5), Summary(average: nil, days: 0)],
+                             dates: (0..<5).map { Day.adding($0, to: start) },
+                             compare: false, withheld: 0)
+        precondition(health(["steps": noRecent, "sleep": sleep],
+                            pins: ["steps", "sleep"])!.snapshot[0].average == "No logged days")
         precondition(health(metrics, pins: ["sleep", "steps"])?.lead?.key == "sleep")
         precondition(health(["steps": steps, "sleep": metric(7, 6.5, "h", offset: 2)])!.related.isEmpty)
         precondition(health(["steps": steps, "sleep": metric(7, 6.5, "min")])!.related.isEmpty)

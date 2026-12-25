@@ -32,7 +32,8 @@ extension CheckDashboard {
         precondition(review(fresh).alertCount == 0)
         precondition(review(stale).alertCount == 3)
         precondition(review(stale).rows[0].dates?.imported == noon)
-        precondition(review(stale, SyncActivity(paired: true, lastSync: noon, lastCheck: noon)).alertCount == 3)
+        let success = HealthSyncStatus(date: noon, change: .unchanged)
+        precondition(review(stale, SyncActivity(paired: true, lastSync: success, lastCheck: noon)).alertCount == 3)
         precondition(review(fresh, now: Day.adding(7, to: noon)).reviewBehind)
         precondition(!review(fresh, now: Day.adding(6, to: noon)).reviewBehind)
         let saved = review(fresh, nil, now: Day.adding(14, to: noon))
@@ -47,16 +48,21 @@ extension CheckDashboard {
                          zone: TimeZone(identifier: "America/Los_Angeles")!)
         precondition(dst.rows[0].daysAgo == 2 && dst.alertCount == 1)
 
-        var live = SyncActivity(paired: true, lastSync: noon, lastCheck: noon, lastExport: noon, weekly: true)
+        var live = SyncActivity(paired: true, lastSync: success, lastCheck: noon, lastExport: noon, weekly: true)
+        precondition(review(fresh, live).activity?.lastSync?.change?.rawValue == "No changes to Health data")
+        live.lastSync = HealthSyncStatus(date: noon, change: .updated)
+        precondition(review(fresh, live).activity?.lastSync?.change?.rawValue == "Health data updated")
+        precondition(saved.activity == nil, "A manually opened review has no live sync result")
         live.healthProblem = "Waiting for your Mac."
         precondition(review(fresh, live).alertCount == 1)
         live.healthProblem = nil
         live.backgroundUnavailable = true
         precondition(review(fresh, live).rows[0].warning?.title == "Background sync off")
         live.backgroundUnavailable = false
-        live.lastSync = noon.addingTimeInterval(-48 * 3600)
+        live.lastSync = HealthSyncStatus(date: noon.addingTimeInterval(-48 * 3600), change: nil)
+        precondition(review(fresh, live).activity?.lastSync?.change == nil)
         precondition(review(fresh, live).rows[0].warning?.title == "Sync delayed")
-        live.lastSync = noon
+        live.lastSync = success
         live.lastExport = Day.adding(-8, to: noon)
         precondition(review(fresh, live).rows[2].warning?.title == "Export overdue")
         live.exportProblem = "Earlier export failed."

@@ -87,10 +87,63 @@ struct WeeklyTakeaway: Hashable {
     }
 }
 
+/// The four pinned measures in their saved order. Weekly comparisons use each
+/// measure's own logged days and are independent of the longer card comparison.
+struct WeeklySnapshotRow {
+    let key: String
+    let title: String
+    let average: String
+    let change: String
+    let coverage: String?
+
+    init(key: String, period: ReviewPeriod) {
+        self.key = key
+        let trend = period.metrics[key]
+        title = CardSettings.title(key, trend: trend)
+        guard let trend, let current = trend.weeks.last, current.days > 0,
+              let value = current.average, value.isFinite else {
+            average = "No logged days"
+            change = "No comparison"
+            coverage = nil
+            return
+        }
+        average = trend.formatted(value)
+        coverage = "\(current.days)/7 logged days"
+        guard period.partial == false else {
+            change = period.partial == true ? "Partial week" : "Week completion unknown"
+            return
+        }
+        guard period.weeks >= 2, trend.weeks.count >= 2 else {
+            change = "No previous week"
+            return
+        }
+        let previous = trend.weeks[trend.weeks.count - 2]
+        guard previous.days >= 5, current.days >= 5,
+              let prior = previous.average, prior.isFinite else {
+            change = "Limited data"
+            return
+        }
+        let delta = trend.displayValue(value - prior)
+        guard delta.isFinite else {
+            change = "No comparison"
+            return
+        }
+        if delta == 0 {
+            change = "Unchanged"
+        } else if trend.unit == "h" {
+            change = "\((delta * 60).rounded().display(0, signed: true)) min"
+        } else {
+            let unit = trend.unit == "%" ? "percentage points" : trend.unitLabel
+            change = "\(delta.display(trend.precision, signed: true)) \(unit)"
+        }
+    }
+}
+
 /// The selected range determines the health sources. Training milestones always
 /// use the complete imported history ending on the same Saturday.
 struct WeeklyRecap {
     let lead: WeeklyTakeaway?
+    let snapshot: [WeeklySnapshotRow]
     let related: [WeeklyTakeaway]
     let bests: [WeeklyBest]
     let trainingDays: Int
@@ -104,6 +157,7 @@ struct WeeklyRecap {
         let days = finished ? history.training.last ?? 0 : 0
         guard lead != nil || days > 0 else { return nil }
         self.lead = lead
+        snapshot = lead == nil ? [] : pins.map { WeeklySnapshotRow(key: $0, period: period) }
         end = period.end
         trainingDays = days
         goalWeeks = finished ? Array(history.training.reversed().prefix { $0 >= 4 }) : []

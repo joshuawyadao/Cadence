@@ -52,7 +52,12 @@ struct HealthSyncView: View {
         Group {
             Section {
                 Label("Paired with your Mac", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                if let date = sync.lastSync { LabeledContent("Last sync", value: date.formatted()) }
+                if let last = sync.lastSync {
+                    LabeledContent("Last sync", value: last.date.formatted())
+                    if let change = last.change {
+                        LabeledContent("Result", value: change.rawValue)
+                    }
+                }
                 if sync.working { ProgressView("Checking for updates…") }
                 else { Button("Sync now") { Task { await sync.refresh() } } }
                 if let latest = sync.latest {

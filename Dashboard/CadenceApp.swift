@@ -168,8 +168,8 @@ struct DashboardWindow: View {
             }
         }
         #else
-        .onReceive(mac.$lastSync) { date in
-            if date != nil && !manualReview { load(local, manual: false) }
+        .onReceive(mac.$lastSync) { status in
+            if status != nil && !manualReview { load(local, manual: false) }
         }
         .onReceive(bridge.$refreshed) { count in
             if count > 0 && !manualReview { load(local, manual: false) }
@@ -205,7 +205,7 @@ struct Guide: View {
                     Text("Choose Customize to pin four measures or set targets. Select the status under any graph to edit that target directly. Choose At least, At most or Range. Choose No target to remove it, then Save.")
                     Text("Chart colors identify each measure. The status compares the average shown on the card with your target. A green check means on target. A red arrow means above or below your target. Gray means no target or limited data.")
                     Text("Each measure uses a single source. A comparison needs logged days in at least half of the weeks on both sides. Otherwise you’ll see the latest logged week. A missing day stays unknown. A logged day may still be incomplete.")
-                    Text("Select the weekly takeaway for its source and dates. It compares the last two weeks only with at least five logged days in each and a finished week. Otherwise you may see one week’s average. Select a card for the full range.")
+                    Text("Select the weekly takeaway for a snapshot of your pinned measures, sources and dates. Changes compare the last two weeks when the latest week is finished and each has at least five logged days. Select a card for the full range.")
                     Text("Week markers add flags to the charts. Open a card to see each flag’s label. To remove one, open Week markers, choose Edit for that week and uncheck it, then Save.")
                     Text("Strength").font(.headline)
                     Text("We match the exercise, equipment base weight and reps, favoring repeat dates. Short ranges also match reps in reserve (RIR). We compare the median of each day’s heaviest matching standard set. One session means one training date.")

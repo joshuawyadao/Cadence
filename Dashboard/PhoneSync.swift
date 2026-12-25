@@ -37,7 +37,7 @@ final class PhoneSync: ObservableObject {
     @Published private(set) var paired = UserDefaults.standard.bool(forKey: PhoneSync.enabled)
     @Published private(set) var working = false
     @Published private(set) var latest: DashboardSnapshot?
-    @Published private(set) var lastSync: Date?
+    @Published private(set) var lastSync: HealthSyncStatus?
     @Published private(set) var problem: String?
     private var inFlight: Task<Void, Never>?
     private var waitingForUnlock = false
@@ -55,8 +55,10 @@ final class PhoneSync: ObservableObject {
               let folder = try? HealthSync.storage(),
               let cached = try? HealthSync.cachedReview(in: folder) else { return }
         latest = cached
-        lastSync = try? folder.appending(path: "latest").resourceValues(forKeys: [.contentModificationDateKey])
-            .contentModificationDate
+        if let date = try? folder.appending(path: "latest").resourceValues(forKeys: [.contentModificationDateKey])
+            .contentModificationDate {
+            lastSync = HealthSyncStatus(date: date, change: nil)
+        }
     }
 
     private func observe() {
@@ -124,8 +126,9 @@ final class PhoneSync: ObservableObject {
             }
             do {
                 guard let link = try store.load() else { throw LinkError.keychain }
-                latest = try await HealthSync.shared.sync(with: link)
-                lastSync = Date()
+                let result = try await HealthSync.shared.sync(with: link)
+                latest = result.review
+                lastSync = HealthSyncStatus(date: Date(), change: result.change)
                 problem = nil
             } catch {
                 guard UIApplication.shared.isProtectedDataAvailable else {

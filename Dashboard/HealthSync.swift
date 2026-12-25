@@ -69,6 +69,7 @@ struct HealthJournal: Codable {
 }
 
 actor HealthSync {
+    typealias SyncResult = (review: DashboardSnapshot, change: HealthSyncStatus.Change)
     static let shared = HealthSync()
     private var busy = false
 
@@ -87,11 +88,11 @@ actor HealthSync {
         try await reconcile(at: journalURL, paired: false, revision: { pairing.revision }, read: read) {
             payload, saveProgress in
             try await pairing.send(payload, onVerified: saveProgress)
-        }
+        }.review
     }
 
     func update(_ link: SyncLink, journalURL: URL,
-                read: ([String: Data], Date) async throws -> HealthChanges) async throws -> DashboardSnapshot {
+                read: ([String: Data], Date) async throws -> HealthChanges) async throws -> SyncResult {
         try await reconcile(at: journalURL, paired: true, revision: { try await link.revision() }, read: read) {
             payload, saveProgress in
             // The revision probe already authenticated the Mac with the saved device key.
@@ -103,7 +104,7 @@ actor HealthSync {
     private func reconcile(at journalURL: URL, paired: Bool, revision: () async throws -> String,
                            read: ([String: Data], Date) async throws -> HealthChanges,
                            send: (Data, @escaping @Sendable () throws -> Void) async throws -> Data)
-        async throws -> DashboardSnapshot {
+        async throws -> SyncResult {
         guard !busy else { throw HealthSyncError.busy }
         busy = true
         defer { busy = false }
@@ -125,7 +126,7 @@ actor HealthSync {
         let (accepted, review) = try proposed.accepting(response)
         try Self.save(accepted, to: journalURL)
         if paired { try Self.write(response, to: journalURL.deletingLastPathComponent().appending(path: "latest")) }
-        return review
+        return (review, .init(previous: current, accepted: accepted.confirmed.revision))
     }
 
     private static func save(_ journal: HealthJournal, to url: URL) throws {
@@ -157,7 +158,7 @@ actor HealthSync {
         return folder
     }
 
-    func sync(with link: SyncLink) async throws -> DashboardSnapshot {
+    func sync(with link: SyncLink) async throws -> SyncResult {
         let folder = try Self.storage()
         return try await update(link, journalURL: folder.appending(path: "progress")) { anchors, since in
             try await HealthKitReader().read(from: anchors, since: since, requestAccess: false)

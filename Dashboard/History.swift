@@ -79,6 +79,23 @@ struct DashboardSnapshot: Decodable {
     }
 }
 
+// Local to a paired exchange. A workout-only refresh can deliver a different
+// review even though the HealthKit revision stayed the same.
+struct HealthSyncStatus: Equatable {
+    enum Change: String {
+        case updated = "Health data updated"
+        case unchanged = "No changes to Health data"
+
+        init(previous: String, accepted: String) {
+            self = previous == accepted ? .unchanged : .updated
+        }
+    }
+
+    let date: Date
+    // A restored cache has a timestamp but no record of the previous revision.
+    let change: Change?
+}
+
 struct SourceHistory: Decodable {
     let apple, nutrition, workouts: SourceDates
 }

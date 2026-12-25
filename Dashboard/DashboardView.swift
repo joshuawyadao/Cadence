@@ -4,28 +4,42 @@ struct DashboardView: View {
     let snapshot: DashboardSnapshot
     let activity: SyncActivity?
     let openSettings: (DataSource) -> Void
-    @State private var selection = "12"
-    @State private var expanded = false
-    @AppStorage("overviewSettings") private var settingsRaw = ""
-    @AppStorage("weekMarkers") private var markersRaw = ""
 
     var body: some View {
         GeometryReader { geo in
             let width = min(1100, geo.size.width)
-            if let period = snapshot.periods.first(where: { $0.id == selection }) {
-                ScrollView {
-                    DashboardContent(period: period, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [],
-                                     width: width,
-                                     selection: $selection, expanded: $expanded,
-                                     settingsRaw: $settingsRaw, markersRaw: $markersRaw,
-                                     sources: snapshot.sources, activity: activity, openSettings: openSettings,
-                                     calendarReviews: snapshot.calendarReviews)
-                        .frame(width: width)
-                        .frame(maxWidth: .infinity)
-                }
+            ScrollView {
+                DashboardOverview(snapshot: snapshot, width: width, activity: activity, openSettings: openSettings)
+                    .frame(width: width)
+                    .frame(maxWidth: .infinity)
             }
         }
         .background(Color.surface.ignoresSafeArea())
+    }
+}
+
+struct DashboardOverview: View {
+    let snapshot: DashboardSnapshot
+    let width: CGFloat
+    let activity: SyncActivity?
+    let openSettings: (DataSource) -> Void
+    @AppStorage("dashboardRange") private var savedRange = "12"
+    @AppStorage("dashboardActivityExpanded") private var expanded = false
+    @AppStorage("overviewSettings") private var settingsRaw = ""
+    @AppStorage("weekMarkers") private var markersRaw = ""
+
+    static func selectedPeriod(_ id: String, in periods: [ReviewPeriod]) -> ReviewPeriod? {
+        periods.first { $0.id == id } ?? periods.first { $0.id == "12" }
+    }
+
+    var body: some View {
+        if let period = Self.selectedPeriod(savedRange, in: snapshot.periods) {
+            DashboardContent(period: period, periods: snapshot.periods, bests: snapshot.weeklyBests ?? [],
+                             width: width, selection: Binding(get: { period.id }, set: { savedRange = $0 }),
+                             expanded: $expanded, settingsRaw: $settingsRaw, markersRaw: $markersRaw,
+                             sources: snapshot.sources, activity: activity, openSettings: openSettings,
+                             calendarReviews: snapshot.calendarReviews)
+        }
     }
 }
 
@@ -138,7 +152,7 @@ struct DashboardContent: View {
     let activity: SyncActivity?
     let openSettings: (DataSource) -> Void
     let calendarReviews: [CalendarReview]?
-    @State private var showingSources = false
+    @AppStorage("dashboardSourcesExpanded") private var showingSources = false
     @Environment(\.dynamicTypeSize) private var size
     private enum Sheet: Hashable, Identifiable {
         case settings(String?), markers, evidence(String), recap, calendar

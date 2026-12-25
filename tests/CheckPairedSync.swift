@@ -169,13 +169,15 @@ struct CheckPairedSync {
                          zone: "UTC", unit: "count", value: value)
         }
         let phone = HealthSync()
-        let initial = try await phone.update(trusted, journalURL: progress) { anchors, _ in
+        let (initial, initialChange) = try await phone.update(trusted, journalURL: progress) { anchors, _ in
             precondition(anchors.isEmpty)
             return HealthChanges(samples: [record(300)], deleted: [], anchors: ["steps": Data([1])])
         }
         precondition(initial.periods[1].metrics["steps"]?.recent.average == 300)
+        precondition(initialChange == .updated && first.lastSync?.change == initialChange)
+        let priorSuccess = first.lastSync
         let revision = try await trusted.revision()
-        precondition(revision != "-")
+        precondition(revision != "-" && first.lastSync == priorSuccess, "A probe must not publish a success")
         first.stopListening()
         let cached = try HealthSync.cachedReview(in: temp)
         precondition(cached.periods[1].metrics["steps"]?.recent.average == 300)
@@ -191,12 +193,13 @@ struct CheckPairedSync {
         await restarted.restore()
         precondition(restarted.ready && restarted.invitation == nil)
         let resumed = HealthSync()
-        _ = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+        let poll = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
             precondition(anchors["steps"] == Data([1]))
             return HealthChanges(samples: [], deleted: [], anchors: anchors)
         }
         let unchanged = try await trusted.revision()
-        precondition(unchanged == revision && restarted.lastSync != nil)
+        precondition(unchanged == revision && poll.change == .unchanged && restarted.lastSync?.change == poll.change)
+        let lastSuccess = restarted.lastSync
         await engine.loseNextReceipt()
         do {
             _ = try await resumed.update(trusted, journalURL: progress) { _, _ in
@@ -206,21 +209,25 @@ struct CheckPairedSync {
         } catch is DecodingError {}
         let safe = try Data(contentsOf: temp.appending(path: "latest"))
         precondition(safe == persisted)
-        let recovered = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+        precondition(restarted.lastSync == lastSuccess, "Invalid receipt must not advance sync status")
+        let (recovered, recoveryChange) = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
             precondition(anchors["steps"] == Data([2]))
             return HealthChanges(samples: [], deleted: [], anchors: anchors)
         }
         precondition(recovered.periods[1].metrics["steps"]?.recent.average == 450)
+        precondition(recoveryChange == .unchanged && restarted.lastSync?.change == recoveryChange)
         print("Reconnected without a code, kept an unchanged revision and recovered a lost receipt.")
         let beforeWorkouts = try await trusted.revision()
         try await engine.importWorkouts(on: day)
-        let refreshed = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+        let (refreshed, workoutChange) = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
             precondition(anchors["steps"] == Data([2]))
             return HealthChanges(samples: [], deleted: [], anchors: anchors)
         }
         let afterWorkouts = try await trusted.revision()
         let offline = try HealthSync.cachedReview(in: temp)
         precondition(beforeWorkouts == afterWorkouts)
+        precondition(workoutChange == .unchanged && restarted.lastSync?.change == workoutChange,
+                     "New workouts must not imply new Health data")
         precondition(refreshed.periods[1].metrics["steps"]?.recent.average == 450)
         precondition(refreshed.periods[1].training.reduce(0, +) == 1)
         precondition(offline.periods[1].training == refreshed.periods[1].training)
@@ -235,7 +242,7 @@ struct CheckPairedSync {
         } == true)
         print("Imported a verified Bridge archive and delivered it to the offline phone cache without new Health data.")
         try await engine.exportWorkouts(on: Day.iso.string(from: Day.adding(-7, to: Date())))
-        let exported = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+        let (exported, _) = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
             precondition(anchors["steps"] == Data([2]))
             return HealthChanges(samples: [], deleted: [], anchors: anchors)
         }
@@ -251,7 +258,7 @@ struct CheckPairedSync {
         let fixtures = URL(fileURLWithPath: CommandLine.arguments[2])
         let good = try Data(contentsOf: fixtures.appending(path: "fixture.json"))
         await engine.deliverNextReview(good)
-        let recap = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+        let (recap, _) = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
             HealthChanges(samples: [], deleted: [], anchors: anchors)
         }
         let afterRecap = try await trusted.revision()
@@ -273,6 +280,10 @@ struct CheckPairedSync {
         precondition(offlineRecap.periods[1].metrics["steps"]?.weeks.last?.average == 7660)
         let savedRecap = try Data(contentsOf: temp.appending(path: "latest"))
         await restarted.restore()
+        // The phone may have probed before the receiver restarted.
+        let batch = HealthBatch(parent: afterRecap, samples: [], deleted: [])
+        _ = try await trusted.request(JSONEncoder().encode(batch))
+        precondition(restarted.lastSync?.change == .unchanged)
         let invalid = try Data(contentsOf: fixtures.appending(path: "invalid-duplicate-best.json"))
         await engine.deliverNextReview(invalid)
         do {
@@ -284,8 +295,19 @@ struct CheckPairedSync {
         let afterInvalid = try Data(contentsOf: temp.appending(path: "latest"))
         precondition(afterInvalid == savedRecap)
         print("Verified dated weekly bests, training streak data and source dates in an offline paired recap; rejected an invalid replacement.")
+        let deletion = try await resumed.update(trusted, journalURL: progress) { anchors, _ in
+            HealthChanges(samples: [], deleted: [HealthDeletion(id: sampleID, metric: "steps")], anchors: anchors)
+        }
+        precondition(deletion.change == .updated && restarted.lastSync?.change == deletion.change)
+        let beforeFailure = restarted.lastSync
+        do {
+            _ = try await trusted.request(Data("invalid".utf8))
+            fatalError("An invalid batch succeeded")
+        } catch {}
+        precondition(restarted.problem != nil && restarted.lastSync == beforeFailure)
+        print("Verified changed, unchanged, deletion-only and failed exchanges on both devices.")
         restarted.disconnect()
-        precondition(!restarted.ready && store.link == nil)
+        precondition(!restarted.ready && store.link == nil && restarted.lastSync == nil)
         do {
             _ = try await trusted.request(Data(), timeout: 2)
             fatalError("Revoked device still has access.")

@@ -26,7 +26,7 @@ enum DataSource: CaseIterable {
 // pairing or Bridge workspace with a file opened through Choose summary.
 struct SyncActivity {
     var paired = false
-    var lastSync: Date?
+    var lastSync: HealthSyncStatus?
     var healthProblem: String?
     var backgroundUnavailable = false
     var lastCheck: Date?
@@ -44,7 +44,7 @@ struct SyncActivity {
             if backgroundUnavailable {
                 return SourceWarning("Background sync off", "Open Cadence on your iPhone to sync while background updates are unavailable.")
             }
-            if paired, let lastSync, now.timeIntervalSince(lastSync) >= 48 * 3600 {
+            if paired, let lastSync, now.timeIntervalSince(lastSync.date) >= 48 * 3600 {
                 return SourceWarning("Sync delayed", "Open Cadence on both devices on the same Wi-Fi to catch up.")
             }
         case .workouts:

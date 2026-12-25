@@ -4,7 +4,7 @@ struct StrengthSection: View {
     let period: ReviewPeriod
     let compact: Bool
     @State private var list = false
-    @State private var showTraining = false
+    @AppStorage("dashboardTrainingExpanded") private var showTraining = false
     @State private var selected = ""
 
     private var group: String { selected.isEmpty ? period.lifts.first?.group ?? "Chest" : selected }

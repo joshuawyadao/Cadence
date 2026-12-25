@@ -7,6 +7,10 @@ struct CheckDashboard {
     static func main() throws {
         let snapshot = try DashboardSnapshot.load(URL(fileURLWithPath: CommandLine.arguments[1]))
         precondition(snapshot.periods.map(\.id) == ["4", "12", "26", "all"])
+        precondition(DashboardOverview.selectedPeriod("unknown", in: snapshot.periods)?.id == "12")
+        for period in snapshot.periods {
+            precondition(DashboardOverview.selectedPeriod(period.id, in: snapshot.periods)?.id == period.id)
+        }
         let period = snapshot.periods[1]
         precondition(period.weeks == 12 && period.half == 6 && period.effort)
         precondition(snapshot.periods[3].effort == false)
