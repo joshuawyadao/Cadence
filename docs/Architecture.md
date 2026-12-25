@@ -1,6 +1,6 @@
 # Architecture
 
-Responsible role — application maintainers · Last reviewed — December 22, 2026
+Responsible role — application maintainers · Last reviewed — December 25, 2026
 
 Cadence has a local Python history engine and a shared SwiftUI dashboard for Mac and iPhone. The [README](../README.md) gives the product view. The [design brief](Design.md) explains the user-facing rules.
 
@@ -57,7 +57,9 @@ The Mac can refresh the paired review after a workout import even when the Healt
 
 The iPhone reads supported HealthKit measures. `Dashboard/PhoneSync.swift` manages foreground and background retry, while `Dashboard/HealthSync.swift` prepares changes. The paired local transport crosses to `Dashboard/MacSync.swift` and `Dashboard/HistoryEngine.swift`, which invokes the bundled Python engine through `cadence/app_sync.py`. The Mac applies changes, regenerates its review, and sends a verified summary back to the phone for offline use. See the [pairing guide](HealthSync.md) for discovery, security, timing, and recovery behavior.
 
-`Dashboard/History.swift` decodes and validates summaries before `Dashboard/DashboardView.swift` displays them. Native card settings, targets, and week markers are local preferences described in the [dashboard guide](Dashboard.md). A manually opened summary can be shown without replacing the paired review. The prior Saturday database and summary formats remain part of the upgrade path.
+Each device compares the Health revision before a paired update with the revision in the Mac’s receipt. The phone publishes its result after verifying and saving the review. A probe alone never records a sync. The result stays in memory and requires no change to the exchange, cache or database formats.
+
+`Dashboard/History.swift` decodes and validates summaries before `Dashboard/DashboardView.swift` displays them. The selected range, dashboard expansion states, card settings, targets and week markers are local preferences described in the [dashboard guide](Dashboard.md). A manually opened summary can be shown without replacing the paired review. The prior Saturday database and summary formats remain part of the upgrade path.
 
 ## Weekly insights
 
@@ -65,7 +67,7 @@ The Mac calculates [weekly workout bests](History.md#weekly-workout-bests) in `c
 
 Both Bridge refreshes and paired exchanges rebuild a verified cache once if it lacks `weekly_bests`, `calendar_reviews` or `sources`. A later workout can advance the source date while the recap still ends on Saturday. The [Bridge sync test](../tests/test_bridge_sync.py) checks this boundary and delivery to the phone with an unchanged HealthKit revision.
 
-[History.swift](../Dashboard/History.swift) validates bests against the full history and checks that overlapping weeks in new summaries agree on training counts. [WeeklyTakeaway.swift](../Dashboard/WeeklyTakeaway.swift) selects changes from the selected period and counts streaks from All. [WeeklyRecapSheet.swift](../Dashboard/WeeklyRecapSheet.swift) presents the evidence with local week markers. No new database tables, network requests or synced preferences are needed.
+[History.swift](../Dashboard/History.swift) validates bests against the full history and checks that overlapping weeks in new summaries agree on training counts. [WeeklyTakeaway.swift](../Dashboard/WeeklyTakeaway.swift) builds the snapshot from the last two weekly summaries in pin order, selects the headline independently and counts streaks from All. [WeeklyRecapSheet.swift](../Dashboard/WeeklyRecapSheet.swift) presents the evidence with local week markers. No new database tables, network requests or synced preferences are needed.
 
 ## Trust boundaries
 

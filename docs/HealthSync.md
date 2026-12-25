@@ -24,6 +24,8 @@ If you only used Terminal transfers, those codes were disposable. Use the in-app
 - **Last sync** is the last successful exchange. The review ends on the most recent Saturday, inclusive. Later days appear in the next review. If you opened a file manually, return to **Open synced review** on iPhone or press **⌘R** on Mac to see the current review.
 - The initial read starts on the Sunday 26 weeks before the current week in the phone’s time zone. Further reads keep that lower bound and track changes separately for each measure. For older records, other Apple measures, workouts and nutrition, use [file imports](History.md).
 
+The pairing sheet and **Data sources** show the result of the latest successful paired exchange in this session. **Health data updated** includes corrections and deletions. **No changes to Health data** means the Mac received no Health changes during that exchange. The phone may still receive a new workout review. Restoring an offline review brings back its sync time without guessing the result.
+
 [Data sources](Dashboard.md#data-sources) flags a paired sync delayed by at least 48 hours when a previous success is known. The Mac tracks successful exchanges in the current session. The phone can restore its last sync from the offline review. An exchange with no new samples updates the sync time while preserving the record and import dates. Check the panel on the affected device for connection errors or unavailable background updates.
 
 ## Disconnect or troubleshoot
@@ -55,7 +57,7 @@ Scan or paste the Terminal code, check the address and tap **Sync once**. Each t
 
 The paired test sends a fixed synthetic weekly summary over the test connection without advancing the HealthKit revision. It stops the listener, reads back the cached workout date, best, training counts and step average, then verifies a duplicate best cannot replace that cache. The [iPhone simulator check](Dashboard.md#verification) separately reopens a synthetic receipt after relaunch. Neither check reads a real Health store.
 
-Run `sh tests/check_paired_sync.sh` on Mac for synthetic pairing, reconnects, retry timing, observer completions, recovery and disconnect. Run `sh tests/check_health_sync.sh` for the one-time transfer. See [Contributing](../CONTRIBUTING.md) for the Python suite.
+Run `sh tests/check_paired_sync.sh` on Mac for synthetic pairing, reconnects, retry timing, observer completions, recovery, changed and unchanged results, deletion-only updates, workout-only refreshes and disconnect. Run `sh tests/check_health_sync.sh` for the one-time transfer. See [Contributing](../CONTRIBUTING.md) for the Python suite.
 
 On a signed test iPhone with a separate history, check the camera, limited read access, first pairing, a correction, a deletion and an unchanged update. Restart both apps and verify reconnection without a code. Test background delivery on the device, offline viewing, Mac sleep and wake, login launch if enabled and disconnect. Check that totals do not double, unreadable measures stay missing and both reviews agree on dates. Never include codes or personal health records in test results.
 

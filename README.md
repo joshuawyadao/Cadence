@@ -20,13 +20,13 @@ On Mac, open **MacroFactor** to [connect a MacroFactor Workout Bridge workspace]
 
 The app starts with weight, steps, sleep and resting heart rate. Choose **Customize** to pin different measures, change their order or set personal targets. Each chart keeps its color. Select the status below it to set a minimum, maximum or range for the displayed average.
 
-Expand [**Data sources**](docs/Dashboard.md#data-sources) below the header to see the latest records, import times and sync warnings. The weekly charts still end on Saturday.
+Expand [**Data sources**](docs/Dashboard.md#data-sources) below the header to see the latest records, import times, sync warnings and whether the last paired sync received changes from Apple Health. The weekly charts still end on Saturday.
 
-Open the [**Weekly recap**](docs/Dashboard.md#weekly-recap) to see what changed alongside your pinned measures, inspect the dates and sources, and check training streaks and new bests in your imported workouts. The cards compare the most recent six weeks with the previous six by default.
+Open the [**Weekly recap**](docs/Dashboard.md#weekly-recap) to compare all four pinned averages with the week before. Check the logged days, related changes, training streaks and new bests in your imported workouts. The cards compare the most recent six weeks with the previous six by default.
 
 Mark a cut or deload on the charts with **Week markers**. Expand **Activity, nutrition & recovery** for estimated expenditure, calories, protein and other available measures. The strength section compares loads at matched reps and effort.
 
-Explore 4, 12 or 26 weeks, or the full training history. Choose a muscle on the front or back map, or from the equivalent list, to inspect matching sessions. The [design brief](docs/Design.md) explains how Cadence works alongside the independent MacroFactor Workout Bridge.
+Explore 4, 12 or 26 weeks, or the full training history. Each device remembers your range and which dashboard sections you left open. Choose a muscle on the front or back map, or from the equivalent list, to inspect matching sessions. The [design brief](docs/Design.md) explains how Cadence works alongside the independent MacroFactor Workout Bridge.
 
 ## Calendar reviews
 
